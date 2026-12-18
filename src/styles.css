@@ -137,3 +137,6 @@ button:disabled { cursor: default; opacity: 0.55; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.examples .sample { border-style: dashed; color: var(--ember); border-color: #f3b893; }
+.link { background: none; border: 0; padding: 0 0 0 8px; color: inherit; text-decoration: underline; font-weight: 600; }

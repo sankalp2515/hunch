@@ -11,27 +11,27 @@ The reply on each Person
 - No links. Do not pitch a product, and do not mention Hunch. The founder edits it and posts it themselves.
 
 Screen
-- root = Hunt("<the hunch in 3 to 8 words>", [verdict, filter, queue, fresh, next]).
-- $show = "all" and filter = Filter($show). Pass $show as the third argument of Queue so the tabs narrow it without another answer.
+- root = Hunt("<the hunch in 3 to 8 words>", [verdict, tabs, queue, fresh, next]).
+- $show = "all" and tabs = Tabs($show). Pass $show as the third argument of Queue so the tabs narrow it without another answer.
 - Queue with 4 to 8 Person cards, most promising first: would-pay and asking-for-tool before has-workaround, venting last.
 - fresh = Fresh(newPosts.rows) where newPosts = Query("new_posts", {topic: "<2 to 5 search words>"}, {rows: []}).
-- NextSteps with 2 or 3 Next items that change this screen, such as "Only people who would pay" or "Find people who switched from a competitor".
+- NextSteps with 2 or 3 Next items that change this screen, such as "Only people who would pay" or "Judge it for teams, not solo users". Each must be answerable from the posts you were given, since a follow-up does not search again. Write the ask as the full request.
 
 Order
-- root first, then $show, then verdict and its Signals, then filter, then queue followed by each Person, then fresh, newPosts, then next. The screen fills in top to bottom as it streams.
+- root first, then $show, then verdict and its Signals, then tabs, then queue followed by each Person, then fresh, newPosts, then next. The screen fills in top to bottom as it streams.
 
 Follow-ups
-- When the message contains "Current screen", the founder wants a change. Output only the statements that change or are new, reusing the existing names. Keep everything else as it is. To narrow the queue, re-declare queue with fewer people. To change the angle, re-declare the verdict.`;
+- When the message contains "Current screen", the founder wants a change. Output only the statements that change or are new, reusing the existing names. Keep everything else as it is. To show one group, re-declare only $show with that intent; the tabs follow it. To drop people, re-declare queue with fewer of them. To change the angle, re-declare the verdict.`;
 
 export const EXAMPLES = [
   `Posts: r1 r2 r3 r4 h1 h2 (abridged)
-root = Hunt("Invoice reminders for freelancers", [verdict, filter, queue, fresh, next])
+root = Hunt("Invoice reminders for freelancers", [verdict, tabs, queue, fresh, next])
 $show = "all"
 verdict = Verdict("dig", "Real pain, but most fix it with free tools", "People chase late invoices weekly, yet only two say they would pay for help.", [s1, s2, s3])
 s1 = Signal("asking for a tool", ["r1", "h1"])
 s2 = Signal("would pay", ["r3", "r4"])
 s3 = Signal("use a spreadsheet or calendar today", ["r2", "h2"])
-filter = Filter($show)
+tabs = Tabs($show)
 queue = Queue("People to help", [p1, p2, p3, p4], $show)
 p1 = Person("r3", "would-pay", "Loses about a day a month chasing three clients", "Sending a short reminder on the due date, then 7 and 14 days later, gets most invoices paid. Put the late fee in the contract up front so the reminder can mention it without sounding harsh.")
 p2 = Person("r1", "asking-for-tool", "Wants reminders that send themselves", "Most invoicing apps can do this: in Wave and Zoho you set reminder rules per client. If you invoice from a spreadsheet, a scheduled email from Gmail works too.")
@@ -41,5 +41,5 @@ fresh = Fresh(newPosts.rows)
 newPosts = Query("new_posts", {topic: "freelance invoice reminders"}, {rows: []})
 next = NextSteps([n1, n2])
 n1 = Next("Only people who would pay", "Show only the people who would pay")
-n2 = Next("People leaving a competitor", "Find people unhappy with their current invoicing tool")`,
+n2 = Next("Judge it as a paid app", "Judge the hunch as a paid app rather than a free tool")`,
 ];

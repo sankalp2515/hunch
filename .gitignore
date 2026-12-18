@@ -5,3 +5,4 @@ dist
 !.env.example
 .vercel
 fixtures/recorded-*.json
+.claude

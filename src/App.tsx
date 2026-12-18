@@ -5,8 +5,8 @@ import { HuntCtx } from "./openui/context";
 import { library } from "./openui/library";
 import type { HuntEvent, Post, ReceiptLine } from "./openui/types";
 
+const SAMPLE_HUNCH = "An SDK that lets AI apps answer with real UI instead of walls of text";
 const EXAMPLES = [
-  "An SDK that lets AI apps answer with real UI instead of walls of text",
   "Invoice reminders for freelancers",
   "A tool that turns meeting notes into Jira tickets",
 ];
@@ -36,9 +36,11 @@ export function App() {
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<ReceiptLine[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [replay, setReplay] = useState(false);
+  const [sample, setSample] = useState<string | null>(null);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [followup, setFollowup] = useState("");
+  /** Bumped when a patch re-declares a $variable, so the renderer starts from the new defaults. */
+  const [generation, setGeneration] = useState(0);
   const [done, setDone] = useState(loadDone);
   const abort = useRef<AbortController | null>(null);
 
@@ -53,16 +55,15 @@ export function App() {
   const ctx = useMemo(() => ({ posts: byId, done, markDone }), [byId, done, markDone]);
 
   const onEvent = (e: HuntEvent) => {
-    if (e.t === "status") {
-      setStatus(e.text);
-      if (/replay/i.test(e.text)) setReplay(true);
-    } else if (e.t === "receipt") setReceipt((r) => [...r, e.line]);
+    if (e.t === "status") setStatus(e.text);
+    else if (e.t === "sample") setSample(e.note);
+    else if (e.t === "receipt") setReceipt((r) => [...r, e.line]);
     else if (e.t === "posts") setPosts(e.posts);
     else if (e.t === "build") setStatus("Building your screen");
     else if (e.t === "fail") setError(e.text);
   };
 
-  async function start(text: string) {
+  async function start(text: string, asSample = false) {
     const h = text.trim();
     if (!h || streaming) return;
     abort.current?.abort();
@@ -74,10 +75,10 @@ export function App() {
     setPosts([]);
     setError("");
     setEdit(null);
-    setReplay(false);
+    setSample(null);
     setStreaming(true);
     try {
-      const final = await streamHunt({ hunch: h }, { onEvent, onProgram: setShown }, abort.current.signal);
+      const final = await streamHunt({ hunch: h, sample: asSample }, { onEvent, onProgram: setShown }, abort.current.signal);
       setProgram(final);
       setShown(final);
     } catch (e) {
@@ -98,12 +99,15 @@ export function App() {
     const before = program;
     try {
       // While the patch streams the old screen stays; the patch is merged once it is complete.
-      const patch = await streamHunt({ hunch: asked, program: before, followup: f, posts }, { onEvent, onProgram: () => {} }, abort.current.signal);
+      const patch = await streamHunt({ hunch: asked, program: before, followup: f, posts, sample: sample !== null }, { onEvent, onProgram: () => {} }, abort.current.signal);
       const merged = mergeStatements(before, patch);
       setEdit({ statements: statements(patch), patchTokens: tokens(patch), fullTokens: tokens(merged) });
-      setProgram(merged);
-      setShown(merged);
-      setFollowup("");
+      if (patch.trim()) {
+        if (/^\s*\$\w+\s*=/m.test(patch)) setGeneration((g) => g + 1);
+        setProgram(merged);
+        setShown(merged);
+        setFollowup("");
+      }
     } catch (e) {
       if (!abort.current.signal.aborted) setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -111,6 +115,10 @@ export function App() {
       setStatus("");
     }
   }
+
+  const isSample = sample !== null;
+  // A new provider object makes the Renderer fetch its queries again, so it only changes with the mode.
+  const tools = useMemo(() => ({ new_posts: (args: Record<string, unknown>) => newPosts(args, isSample) }), [isSample]);
 
   const spent = receipt.reduce((s, l) => s + (l.cost ?? 0), 0);
   const runs = receipt.filter((l) => l.step === "run");
@@ -135,6 +143,7 @@ export function App() {
               {EXAMPLES.map((x) => (
                 <button type="button" key={x} onClick={() => { setHunch(x); void start(x); }}>{x}</button>
               ))}
+              <button type="button" className="sample" onClick={() => { setHunch(SAMPLE_HUNCH); void start(SAMPLE_HUNCH, true); }}>See a sample hunt, no key needed</button>
             </div>
           )}
         </form>
@@ -142,14 +151,20 @@ export function App() {
         {started && (
           <main className="layout">
             <section className="screen" aria-live="polite">
-              {error && <p className="error">{error}</p>}
+              {error && (
+                <p className="error">
+                  {error}
+                  {!sample && /sample/i.test(error) && <button className="link" onClick={() => { setHunch(SAMPLE_HUNCH); void start(SAMPLE_HUNCH, true); }}>Open the sample</button>}
+                </p>
+              )}
               {!shown && !error && <div className="waiting"><span className="pulse" /> {status || "Starting"}</div>}
               {shown && (
                 <Renderer
+                  key={generation}
                   library={library}
                   response={shown}
                   isStreaming={streaming && !program}
-                  toolProvider={{ new_posts: newPosts }}
+                  toolProvider={tools}
                   onAction={(event) => {
                     if (event.type === "continue_conversation") void change(event.humanFriendlyMessage);
                     if (event.type === "open_url") window.open(String((event.params as { url?: string }).url), "_blank", "noopener");
@@ -170,8 +185,8 @@ export function App() {
             </section>
 
             <aside className="receipt">
-              <h2>Monid receipt {replay && <span className="badge">Replay</span>}</h2>
-              <p className="receipt-sub">Every tool the agent found and ran. Costs come from Monid's billing record, not the model.</p>
+              <h2>Monid receipt {sample !== null && <span className="badge">Sample</span>}</h2>
+              <p className="receipt-sub">{sample ?? "Every tool the agent found and ran. Costs come from Monid's billing record, not the model."}</p>
               <ol>
                 {receipt.map((l, i) => (
                   <li key={i} className={`r-${l.step}${l.ok ? "" : " r-fail"}`}>

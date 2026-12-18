@@ -90,7 +90,7 @@ const Person = defineComponent({
 const Queue = defineComponent({
   name: "Queue",
   description:
-    "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Filter narrows the queue without another answer.",
+    "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Tabs narrow the queue without another answer.",
   props: z.object({ title: z.string(), people: z.array(Person.ref), show: z.string().optional() }),
   component: ({ props, renderNode }) => {
     const people = list(props.people);
@@ -105,8 +105,8 @@ const Queue = defineComponent({
   },
 });
 
-const Filter = defineComponent({
-  name: "Filter",
+const Tabs = defineComponent({
+  name: "Tabs",
   description: "Tabs that filter the Queue by intent. Bind `value` to $show, declared as $show = \"all\".",
   props: z.object({ value: reactive(z.string()) }),
   component: ({ props }) => {
@@ -214,8 +214,8 @@ const Fresh = defineComponent({
 
 const Hunt = defineComponent({
   name: "Hunt",
-  description: "The whole answer: the Verdict, then the Filter, the Queue, Fresh, and NextSteps, in that order.",
-  props: z.object({ hunch: z.string(), blocks: z.array(z.union([Verdict.ref, Filter.ref, Queue.ref, Fresh.ref, NextSteps.ref])) }),
+  description: "The whole answer: the Verdict, then the Tabs, the Queue, Fresh, and NextSteps, in that order.",
+  props: z.object({ hunch: z.string(), blocks: z.array(z.union([Verdict.ref, Tabs.ref, Queue.ref, Fresh.ref, NextSteps.ref])) }),
   component: ({ props, renderNode }) => (
     <div className="hunt">
       {renderNode(list(props.blocks))}
@@ -225,5 +225,5 @@ const Hunt = defineComponent({
 
 export const library = createLibrary({
   root: "Hunt",
-  components: [Hunt, Verdict, Signal, Filter, Queue, Person, Fresh, NextSteps, Next],
+  components: [Hunt, Verdict, Signal, Tabs, Queue, Person, Fresh, NextSteps, Next],
 });

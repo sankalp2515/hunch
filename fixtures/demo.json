@@ -1,0 +1,240 @@
+{
+ "hunch": "An SDK that lets AI apps answer with real UI instead of walls of text",
+ "note": "Saved sample. The posts are real Reddit and Hacker News posts fetched on 18 Dec 2026 (through Firecrawl's Reddit and HN providers, not Monid, so there is no receipt), with usernames removed. The screen and both follow-ups were written by Claude Sonnet using Hunch's own prompt. Run your own hunch for a live search through Monid.",
+ "events": [
+  {
+   "t": "status",
+   "text": "Sample hunt"
+  },
+  {
+   "t": "posts",
+   "posts": [
+    {
+     "source": "reddit",
+     "title": "AI users tired of verbose chatbot responses",
+     "text": "",
+     "url": "https://www.reddit.com/comments/1wzdpth/",
+     "community": "r/Artificials",
+     "date": "2026-10-06T20:42:47.000Z",
+     "score": 130,
+     "comments": 46,
+     "id": "r1"
+    },
+    {
+     "source": "reddit",
+     "title": "How do you actually eliminate AI-generated UI slop when building a generative UI engine?",
+     "text": "Hey everyone, I'm currently building a side project called Becomes, an experimental generative website that transforms itself in real time based on what each visitor wants it to become. For example, if someone wants a CRM, the website transforms into a CRM. If someone wants a SaaS platform, an e-commerce store, or a portfolio, it adapts accordingly. Unlike traditional AI website builders, everything happens directly on the live website without a separate preview sandbox. Each visitor gets their own independent experience and can modify individual components, layouts, animations, and functionality using natural language. However, I'm struggling with the quality of the generated UI. Despite implementing: 100+ structural layout prompts Multiple UI libraries and component registries Frontend and UI/UX design skills Anti-slop instructions Custom design systems and themes Structured JSON generation Dynamic component rendering The output still looks like typical AI-generated slop rather than a professionally designed SaaS product. My current stack is Next.js, React, Tailwind CSS, and NVIDIA NIM (Nemotron for UI generation and FLUX for images). I'm trying to achieve the quality of professi",
+     "url": "https://www.reddit.com/comments/1ye2mg7/",
+     "community": "r/reactjs",
+     "date": "2026-12-06T05:55:36.000Z",
+     "score": 0,
+     "comments": 20,
+     "id": "r2"
+    },
+    {
+     "source": "reddit",
+     "title": "Walls of AI text.",
+     "text": "I don't have a problem with people using AI to clarify their thoughts and explain something. But why does it have to turn into a never ending scroll of text? The shit keep going. AI can condense those thoughts, it can make something clearer without a wall of boring, pretentious text. Get to the fkin point. Edit - Typo.",
+     "url": "https://www.reddit.com/comments/1yl9b5m/",
+     "community": "r/PetPeeves",
+     "date": "2026-12-15T06:12:21.000Z",
+     "score": 0,
+     "comments": 17,
+     "id": "r4"
+    },
+    {
+     "source": "reddit",
+     "title": "How do you get AI to generate UI that actually feels designed?",
+     "text": "I’m building a dashboard-style app (React + Tailwind), mostly focused on content consumption, and I’ve been trying to use AI to generate the UI directly in code. The issue is… everything looks “fine”, but nothing feels designed. It’s always clean spacing decent components modern-ish look …but: no strong hierarchy no real visual meaning no sense of product thinking behind it It feels like a okayish design, not like something a real designer crafted. I’ve tried: giving it references (Linear, Airbnb, etc.) prompting with design systems / structure asking for UX reasoning, not just visuals generating directly in React + Tailwind trying different models Maybe I’m using AI wrong. Feels like I’m missing a key mental model / workflow here, not just a better prompt How do you do your designs?",
+     "url": "https://www.reddit.com/comments/1swf8hx/",
+     "community": "r/ClaudeAI",
+     "date": "2026-04-26T18:21:33.000Z",
+     "score": 26,
+     "comments": 32,
+     "id": "r5"
+    },
+    {
+     "source": "reddit",
+     "title": "I got tired of AI-generated UI that all looks the same, so I hand-built a React component library",
+     "text": "Hey r/reactjs, Over the last months I noticed that most new UIs (including a lot of mine) started to look the same: same gradients, same cards, same generated feel. So I started building components by hand again, with more care for the small things: spacing, motion, empty states, dark mode. That turned into affectUI: 54 components, blocks, illustrations and motion effects for React. A few things I cared about: One file per component. Each piece is a single .tsx file with its styles inside. It only imports from react: no Tailwind requirement, no wrapper library, no runtime. Install with the shadcn CLI (npx shadcn@latest add https://www.affectui.com/r/ .json) or just copy the file. Light and dark built in, and motion respects prefers-reduced-motion. Live previews for everything, so you can click through each piece before copying it. 27 of the 54 items are free to copy and keep, no account needed. There's also a paid tier for the rest. I'd really appreciate honest feedback: Which components feel useful, and which feel like noise? Is the \"one file, no dependencies\" approach something you'd actually want, or do you prefer Tailwind-based ones? What's missing that you keep rebuilding in e",
+     "url": "https://www.reddit.com/comments/1wyhmn8/",
+     "community": "r/reactjs",
+     "date": "2026-10-05T19:21:30.000Z",
+     "score": 0,
+     "comments": 19,
+     "id": "r8"
+    },
+    {
+     "source": "hn",
+     "title": "OpenUI: Open Standard for Generative UI",
+     "text": "",
+     "url": "https://news.ycombinator.com/item?id=48770133",
+     "community": "Hacker News",
+     "date": "2026-07-03T02:48:58.000Z",
+     "score": 34,
+     "comments": 13,
+     "id": "h3"
+    },
+    {
+     "source": "reddit",
+     "title": "Designing generative UI that compose themselves",
+     "text": "I've been working on a side project exploring Generative UI, and wanted to share what I've built so far. 👀 (free open source) https://github.com/yair-foundation/gen-ui-by-g1-labs The idea is simple: instead of responding with a wall of text, AI agents can generate actual interactive UI directly in the chat. Think scrollable product cards, airplane seat maps, boarding passes, charts, sprint boards, and more. What I've built: A library of 120+ UI components, each with its own schema and guidelines for when (and when not) to use it. The ability to generate entirely new interfaces on the fly, based on context, even when no existing component fits. How it works: Jev figures out the user's intent and which UI components make sense for the request. The LLM then composes the interface in real time, as the conversation unfolds. It's agent-agnostic, so it's not tied to any specific model or agent. I've attached a video showing it in action. Would love to hear what you think, especially where you see this being useful (or where it might fall apart). If anyone wants to play around with the Playground: https://gen-ui-kit.vercel.app/playground",
+     "url": "https://www.reddit.com/comments/1xbzzk8/",
+     "community": "r/uidesign",
+     "date": "2026-10-21T21:27:08.000Z",
+     "score": 6,
+     "comments": 3,
+     "id": "r11"
+    },
+    {
+     "source": "reddit",
+     "title": "What is the best way to render math heavy markdown files generated by LLM?",
+     "text": "Saving an answer from ChatGPT (say) using the save button and copying into a text document results in a markdown file which uses some LaTeX syntax but some other stuff that interferes with the LaTeX. What is the best way to read this file? Things I've tried: Latex -- The other stuff interferes with the compiling Obsidian -- Suggested by Google but didn't work Manually search and replace the other stuff. Very time consuming.",
+     "url": "https://www.reddit.com/comments/1tt5r7r/",
+     "community": "r/math",
+     "date": "2026-05-31T20:01:00.000Z",
+     "score": 0,
+     "comments": 7,
+     "id": "r12"
+    },
+    {
+     "source": "reddit",
+     "title": "Your local model can now render interactive charts, clickable diagrams, and forms that talk back to the AI — no cloud required",
+     "text": "Anthropic recently shipped interactive artifacts in Claude — charts, diagrams, visualizations rendered right in the chat. Cool feature, locked to one provider. (source) I wanted the same thing for whatever model I'm running. So I built it. It's called Inline Visualizer, it's BSD-3 licensed, and it works with any model that supports tool calling — Qwen, Mistral, Gemma, DeepSeek, Gemini, Claude, GPT, doesn't matter. What it actually does: It gives your model a design system and a rendering tool. The model writes HTML/SVG fragments, the tool wraps them in a themed shell with dark mode support, and they render inline in chat. No iframes-within-iframes mess, no external services, no API keys. The interesting part is the JS bridge it injects: elements inside the visualization can send messages back to the chat. Click a node in an architecture diagram and your model gets asked about that component. Fill out a quiz and the model grades your answers. Pick preferences in a form and the model gives you a tailored recommendation. It turns diagrams into conversation interfaces. Some things it can render: Architecture diagrams where clicking a node asks the AI about it Chart.js dashboards with p",
+     "url": "https://www.reddit.com/comments/1ryz423/",
+     "community": "r/LocalLLaMA",
+     "date": "2026-03-20T15:19:38.000Z",
+     "score": 87,
+     "comments": 25,
+     "id": "r15"
+    },
+    {
+     "source": "hn",
+     "title": "Show HN: OpenUI – A code-like rendering spec for Generative UI",
+     "text": "",
+     "url": "https://news.ycombinator.com/item?id=47336804",
+     "community": "Hacker News",
+     "date": "2026-03-11T15:22:03.000Z",
+     "score": 8,
+     "comments": 0,
+     "id": "h5"
+    },
+    {
+     "source": "reddit",
+     "title": "Do you let your agent generate UI from scratch, or give it a component library?",
+     "text": "I'm curious how people here handle UI with Codex. Generating from scratch is fast, but the results drift toward the same layout: centered hero, gradient, three icon cards. Starting from existing components looks more designed, but the agent has to find and adapt them, and that's another step that can go wrong. I'm biased, since I build a component library (VantaUI) with an MCP server so agents can search it and install components directly. In my use, starting from real components wins for anything a user sees, and generating wins for internal tools where nobody cares how it looks. Where do you land? And if you give your agent references, what form works best: screenshots, a component library, or a written style guide?",
+     "url": "https://www.reddit.com/comments/1ykp5rb/",
+     "community": "r/ChatGPTCoding",
+     "date": "2026-12-14T15:06:19.000Z",
+     "score": 1,
+     "comments": 6,
+     "id": "r17"
+    },
+    {
+     "source": "reddit",
+     "title": "I got tired of AI walls of text, so I built a chatbot that texts like a friend",
+     "text": "Every time I ask ChatGPT something simple I get five paragraphs, bullet points and a summary of the summary. So I built Vetrino: an AI that replies in short bubbles, like a friend on WhatsApp would. What it does: short answers, split into bubbles, no essays remembers what matters about you (and you can see/delete every memory in the sidebar) voice notes both ways, photos, PDFs searches the web when it actually needs to, and sends real links add it to your Home Screen and it works like an app He’s also a little 3D glass character who reacts to the chat. It’s a free beta, no signup: 10 messages a day per person while I keep costs at zero. 👉 https://chat.vetrino.chat I’d love brutal feedback: where does it feel dumb, where does it feel like a friend, what would make you come back tomorrow?",
+     "url": "https://www.reddit.com/comments/1xn6nn4/",
+     "community": "r/SideProject",
+     "date": "2026-11-03T22:03:53.000Z",
+     "score": 0,
+     "comments": 6,
+     "id": "r19"
+    },
+    {
+     "source": "reddit",
+     "title": "With Generative UI, the sky is the limit.",
+     "text": "Lately, I have been experimenting with Generative UI for grammar lessons in my Flutter Finnish 🇫🇮 language learning app, and the UX impact is huge! The Goal: Explain complex Finnish grammar in a way that feels visual, interactive, and easily digestible on mobile. ❌ BEFORE: I generated grammar content using Gemini as Markdown and rendered it via a Markdown widget in Flutter. It got the job done, but it still felt like reading a textbook—just headings, long paragraphs, and basic tables. ✅ AFTER: I built a catalog of high-quality, custom grammar UI components. Now, instead of returning text, Gemini composes real UI. If I input a topic like “Finnish vowel harmony,” GenUI returns structured A2UI output via stream chunks. Flutter reads this and renders a visually engaging, perfectly formatted lesson real-time. If you are worried about LLM latency or token usage, here is the workaround: As the admin, I generate the lesson once, cache the model’s A2UI output in Firebase Firestore, and reuse it. The next time a user opens the lesson, the app reads the cached UI from Firestore and renders it instantly. Here is the Demo!",
+     "url": "https://www.reddit.com/comments/1u8br3m/",
+     "community": "r/FlutterDev",
+     "date": "2026-06-17T14:28:05.000Z",
+     "score": 0,
+     "comments": 3,
+     "id": "r23"
+    },
+    {
+     "source": "reddit",
+     "title": "My tool renders LLM output contain code as markdown which increase risk of XSS. How do I secure the app?",
+     "text": "I am building a site in Next.js with BYOK feature. The users can connect to their LLM provider directly. I don't store their API keys at all, the keys are stored locally in localstorage. I don't want to be responsible to their API keys. I have a ChatBox component and I want it to render LLM coding response using markdown. How do I best protect myself from XSS attacks? I was thinking using react-markdown to sanitize the returned response by refusing to treat text as html. Then I can use react-syntax-highlighter to display the output. Would this be enough? Should I scrape the idea of formatting LLM response as markdown all together?",
+     "url": "https://www.reddit.com/comments/1t3v2xs/",
+     "community": "r/webdev",
+     "date": "2026-05-04T21:18:33.000Z",
+     "score": 0,
+     "comments": 6,
+     "id": "r24"
+    },
+    {
+     "source": "reddit",
+     "title": "Designing generative UI that composes itself (Open Source)",
+     "text": "I've been working on a side project exploring Generative UI, and wanted to share what I've built so far. 👀 (free open source) https://github.com/yair-foundation/gen-ui-by-g1-labs The idea is simple: instead of responding with a wall of text, AI agents can generate actual interactive UI directly in the chat. Think scrollable product cards, airplane seat maps, boarding passes, charts, sprint boards, and more. What I've built: A library of 120+ UI components, each with its own schema and guidelines for when (and when not) to use it. The ability to generate entirely new interfaces on the fly, based on context, even when no existing component fits. How it works: Jev figures out the user's intent and which UI components make sense for the request. The LLM then composes the interface in real time, as the conversation unfolds. It's agent-agnostic, so it's not tied to any specific model or agent. I've attached a video showing it in action. Would love to hear what you think, especially where you see this being useful (or where it might fall apart). If anyone wants to play around with the Playground: https://gen-ui-kit.vercel.app/playground",
+     "url": "https://www.reddit.com/comments/1xbzq3q/",
+     "community": "r/UX_Design",
+     "date": "2026-10-21T21:16:42.000Z",
+     "score": 7,
+     "comments": 0,
+     "id": "r28"
+    },
+    {
+     "source": "reddit",
+     "title": "Do you know of any terminal for Windows that renders Markdown from LLMs?",
+     "text": "I would like to find a terminal capable of rendering Markdown, so that I can view text from an LLM or agent with proper formatting rather than seeing the raw syntax, which makes it harder to read sometimes.",
+     "url": "https://www.reddit.com/comments/1y7iodf/",
+     "community": "r/LocalLLM",
+     "date": "2026-11-28T10:07:13.000Z",
+     "score": 0,
+     "comments": 8,
+     "id": "r29"
+    },
+    {
+     "source": "reddit",
+     "title": "Locally running OSS Generative UI framework",
+     "text": "I'm building an OSS Generative UI framework called OpenUI that lets AI Agents respond with charts and form based on context instead of text. Demo shown is Qwen3.5 35b A3b running on my mac. Laptop choked due to recording lol. Check it out here https://github.com/thesysdev/openui/",
+     "url": "https://www.reddit.com/comments/1rr90e0/",
+     "community": "r/LocalLLM",
+     "date": "2026-03-11T22:40:58.000Z",
+     "score": 5,
+     "comments": 7,
+     "id": "r31"
+    }
+   ]
+  },
+  {
+   "t": "build"
+  }
+ ],
+ "program": "root = Hunt(\"An SDK that lets AI apps answer with real UI instead of walls of text\", [verdict, tabs, queue, fresh, next])\n$show = \"all\"\nverdict = Verdict(\"dig\", \"Real pain, but crowded and no one says they'd pay\", \"People do hate walls of AI text, and builders keep making generative UI. Most of it is free open source, and no post mentions paying.\", [s1, s2, s3])\ns1 = Signal(\"tired of walls of AI text\", [\"r1\", \"r4\", \"r19\"])\ns2 = Signal(\"builders already shipping free generative UI\", [\"r11\", \"r15\", \"r28\", \"r31\", \"h3\"])\ns3 = Signal(\"struggling to make generated UI look designed\", [\"r2\", \"r5\", \"r17\"])\ntabs = Tabs($show)\nqueue = Queue(\"People to help\", [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10], $show)\np1 = Person(\"r2\", \"asking-for-tool\", \"Wants to stop generated UI from looking like slop\", \"Don't let the model write markup. Give it a fixed set of components with schemas and design tokens built in, so it only picks and fills them. Validate the output against the schema and reject anything off-library.\")\np2 = Person(\"r5\", \"asking-for-tool\", \"Generated dashboards look fine but not designed\", \"Constrain it to a small set of opinionated components that already have hierarchy built in, and let the model only choose and fill them. Free-form generation drifts to generic. Reuse one strong product's spacing and type tokens for the designed feel.\")\np3 = Person(\"r17\", \"asking-for-tool\", \"Unsure whether agents should generate UI or use a component library\", \"A library wins when the agent can only compose from it, because layout drift disappears. Keep the set small, add a short usage note to each component, and have the agent pick components before writing any code.\")\np4 = Person(\"r24\", \"asking-for-tool\", \"Needs to render LLM markdown without XSS risk\", \"Render markdown to text nodes, never raw HTML. react-markdown does this by default, so don't enable raw HTML plugins. Block javascript: links, add a Content Security Policy, and show code blocks as plain text.\")\np5 = Person(\"r12\", \"asking-for-tool\", \"Needs LLM markdown with heavy math to read properly\", \"Use a viewer with KaTeX or MathJax support. Ask the model to write math only inside $...$ and $$...$$ delimiters, and strip stray formatting characters before rendering so they don't break the LaTeX.\")\np6 = Person(\"r29\", \"asking-for-tool\", \"Wants a Windows terminal that renders markdown from LLMs\", \"Windows Terminal won't render markdown on its own. Pipe the output through a renderer like glow, which shows headings, lists and code formatted in the terminal.\")\np7 = Person(\"r19\", \"has-workaround\", \"Built a chatbot that replies in short bubbles\", \"Short bubbles fix length. The next problem is answers that need a table or choices. Keep plain text for chat and use a structured card for comparisons, so it doesn't slide back into walls of text.\")\np8 = Person(\"r23\", \"has-workaround\", \"Moved grammar lessons from markdown to generative UI\", \"Keep the component set small per lesson type and have the model fill structured fields. Validate against a schema, and fall back to plain markdown when a generation fails so the lesson always renders.\")\np9 = Person(\"r1\", \"venting\", \"Tired of verbose chatbot answers\", \"Put it in your custom instructions: answer first in two sentences, no recap, expand only when asked. Most chatbots follow that better from settings than from each prompt.\")\np10 = Person(\"r4\", \"venting\", \"Annoyed by never-ending AI text\", \"For your own AI use, set a hard limit like 'answer in under 100 words, no recap'. Hard length limits work better than asking it to be concise.\")\nfresh = Fresh(newPosts.rows)\nnewPosts = Query(\"new_posts\", {topic: \"generative UI AI chat answers\"}, {rows: []})\nnext = NextSteps([n1, n2, n3])\nn1 = Next(\"Only people asking for a tool\", \"Show only the people asking for a tool\")\nn2 = Next(\"Judge it as a paid product\", \"Judge the hunch as a paid product rather than free open source\")\nn3 = Next(\"Narrow to design quality\", \"Narrow the hunch to making generated UI look designed\")\n",
+ "fresh": [
+  {
+   "source": "reddit",
+   "title": "71 word reply took 14%",
+   "text": "",
+   "url": "https://www.reddit.com/comments/1ymsdj3/",
+   "community": "r/ChatGPT",
+   "date": "2026-12-17T03:11:14.000Z",
+   "score": 22,
+   "comments": 18,
+   "id": "f16"
+  },
+  {
+   "source": "reddit",
+   "title": "An 80-year-old's plain-English guide to getting honest answers from AI (and stopping it from guessing)",
+   "text": "",
+   "url": "https://www.reddit.com/comments/1yg87ev/",
+   "community": "r/GPT",
+   "date": "2026-12-08T21:01:13.000Z",
+   "score": 20,
+   "comments": 16,
+   "id": "f22"
+  }
+ ],
+ "followups": [
+  {
+   "ask": "Show only the people asking for a tool",
+   "patch": "root = Hunt(\"An SDK that lets AI apps answer with real UI instead of walls of text\", [verdict, tabs, queue, fresh, next])\n$show = \"asking-for-tool\"\nverdict = Verdict(\"dig\", \"Real pain, but crowded and no one says they'd pay\", \"People do hate walls of AI text, and builders keep making generative UI. Most of it is free open source, and no post mentions paying.\", [s1, s2, s3])\ns1 = Signal(\"tired of walls of AI text\", [\"r1\", \"r4\", \"r19\"])\ns2 = Signal(\"builders already shipping free generative UI\", [\"r11\", \"r15\", \"r28\", \"r31\", \"h3\"])\ns3 = Signal(\"struggling to make generated UI look designed\", [\"r2\", \"r5\", \"r17\"])\ntabs = Tabs($show)\nqueue = Queue(\"People to help\", [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10], $show)\nfresh = Fresh(newPosts.rows)\nnewPosts = Query(\"new_posts\", {topic: \"generative UI AI chat answers\"}, {rows: []})\nnext = NextSteps([n1, n2, n3])\n"
+  },
+  {
+   "ask": "Judge the hunch as a paid product rather than free open source",
+   "patch": "root = Hunt(\"An SDK that lets AI apps answer with real UI instead of walls of text\", [verdict, tabs, queue, fresh, next])\nverdict = Verdict(\"pass\", \"As a paid SDK: free rivals, no one says they'd pay\", \"People dislike walls of text, but the builders in these posts ship generative UI as free open source, and nobody says they'd pay for an SDK.\", [s1, s2, s3])\ns1 = Signal(\"free open-source rivals already ship this\", [\"r11\", \"r15\", \"r28\", \"r31\", \"h3\", \"h5\"])\ns2 = Signal(\"the pain is real but unpaid\", [\"r1\", \"r4\", \"r19\"])\ns3 = Signal(\"only paid angle seen: component libraries sold to builders\", [\"r8\", \"r17\"])\nn2 = Next(\"Look for a paid niche\", \"Find a narrow niche where people would pay, like design quality or a hosted service\")\n"
+  }
+ ]
+}

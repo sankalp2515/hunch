@@ -1,11 +1,12 @@
 import { generateSystemPrompt } from "@openuidev/lang-core";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import demo from "../fixtures/demo.json" with { type: "json" };
 import spec from "../src/openui/spec.json" with { type: "json" };
-import { EXAMPLES, INSTRUCTIONS } from "../src/openui/prompt";
-import type { HuntEvent, HuntRequest, Post, ReceiptLine } from "../src/openui/types";
-import { ask, firstObject, modelReady, withModel } from "./models";
-import { HN, REDDIT, findTool, monidReady, search, type Tool } from "./monid";
-import { forPrompt, number } from "./posts";
+import { EXAMPLES, INSTRUCTIONS } from "../src/openui/prompt.js";
+import type { HuntEvent, HuntRequest, Post, ReceiptLine } from "../src/openui/types.js";
+import { ask, firstObject, modelReady, withModel } from "./models.js";
+import { HN, REDDIT, findTools, monidReady, search, type Tool } from "./monid.js";
+import { forPrompt, interleave, number, reachable } from "./posts.js";
 
 /** Marks a line of the stream as an event instead of program text. */
 export const EVENT = "\u001e";
@@ -33,6 +34,7 @@ export function parseRequest(body: unknown): HuntRequest {
     program: typeof b.program === "string" ? b.program.slice(0, 16000) : undefined,
     followup: typeof b.followup === "string" ? b.followup.trim().slice(0, 300) : undefined,
     posts,
+    sample: b.sample === true,
   };
 }
 
@@ -55,14 +57,12 @@ export async function plan(hunch: string, signal?: AbortSignal): Promise<Plan> {
 /** Searches Reddit (three angles) and Hacker News through Monid, in parallel. */
 export async function gather(p: Plan, emit: (e: HuntEvent) => void, signal?: AbortSignal): Promise<Post[]> {
   const line = (l: ReceiptLine) => emit({ t: "receipt", line: l });
-  const [reddit, hn] = await Promise.all([findTool(REDDIT, line, signal).catch(() => null), findTool(HN, line, signal).catch(() => null)]);
-  const jobs: Promise<Omit<Post, "id">[]>[] = [];
-  if (reddit) for (const q of p.reddit) jobs.push(search(REDDIT, reddit, q, "relevance", line, signal).catch(() => []));
-  if (hn) jobs.push(search(HN, hn, p.hn, "relevance", line, signal).catch(() => []));
-  const found = (await Promise.all(jobs)).flat();
-  // Recent posts first, so the people are reachable today.
-  found.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
-  return number(found, 30);
+  const [reddit, hn] = await Promise.all([findTools(REDDIT, line, signal).catch(() => []), findTools(HN, line, signal).catch(() => [])]);
+  const found = await Promise.all([
+    ...p.reddit.map((q) => search(REDDIT, reddit, q, "relevance", line, signal).catch(() => [])),
+    search(HN, hn, p.hn, "relevance", line, signal).catch(() => []),
+  ]);
+  return number(interleave(found.map((l) => l.filter((x) => reachable(x)))), 36);
 }
 
 export function userMessage(req: HuntRequest, posts: Post[]): string {
@@ -71,19 +71,32 @@ export function userMessage(req: HuntRequest, posts: Post[]): string {
   return lines.join("\n");
 }
 
-async function replay(write: (s: string) => void, signal?: AbortSignal) {
-  const file = JSON.parse(await readFile(new URL("../fixtures/demo.json", import.meta.url), "utf8")) as { events: HuntEvent[]; program: string };
-  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  write(`${EVENT}${JSON.stringify({ t: "status", text: "Replay of a recorded hunt" } satisfies HuntEvent)}\n`);
-  for (const e of file.events) {
-    if (signal?.aborted) return;
-    write(`${EVENT}${JSON.stringify(e)}\n`);
-    await pause(e.t === "receipt" ? 220 : 60);
+interface Sample { hunch: string; note: string; events: HuntEvent[]; program: string; fresh: Post[]; followups: { ask: string; patch: string }[] }
+const SAMPLE = demo as unknown as Sample;
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Streams the saved sample the way a live answer arrives. The page labels it as a sample. */
+async function playSample(req: HuntRequest, write: (s: string) => void, signal?: AbortSignal) {
+  const event = (e: HuntEvent) => write(`${EVENT}${JSON.stringify(e)}\n`);
+  event({ t: "sample", note: SAMPLE.note });
+  let text = SAMPLE.program;
+  if (req.followup) {
+    const f = SAMPLE.followups.find((x) => x.ask.toLowerCase() === req.followup?.toLowerCase());
+    if (!f) return event({ t: "fail", text: "This is a saved sample, so only its suggested changes work. Run your own hunch to change the screen freely." });
+    event({ t: "build" });
+    text = f.patch;
+  } else {
+    for (const e of SAMPLE.events) {
+      if (signal?.aborted) return;
+      event(e);
+      await pause(e.t === "receipt" ? 220 : 80);
+    }
   }
-  for (let i = 0; i < file.program.length; i += 24) {
+  for (let i = 0; i < text.length; i += 24) {
     if (signal?.aborted) return;
-    write(file.program.slice(i, i + 24));
-    await pause(18);
+    write(text.slice(i, i + 24));
+    await pause(14);
   }
 }
 
@@ -101,8 +114,8 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
         write(`${EVENT}${JSON.stringify(e)}\n`);
       };
       try {
-        if (process.env.HUNCH_FIXTURE === "1" && !req.program) {
-          await replay(write, signal);
+        if (req.sample) {
+          await playSample(req, write, signal);
           return controller.close();
         }
         let posts = req.posts ?? [];
@@ -142,17 +155,12 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
   });
 }
 
-let redditTool: Tool | null = null;
+let redditTools: Tool[] = [];
 
 /** The new_posts tool behind Query("new_posts"): newest Reddit posts, no model call. */
 export async function fresh(topic: string, signal?: AbortSignal): Promise<{ rows: Post[] }> {
-  if (process.env.HUNCH_FIXTURE === "1") {
-    const file = JSON.parse(await readFile(new URL("../fixtures/demo.json", import.meta.url), "utf8")) as { fresh?: Post[] };
-    return { rows: file.fresh ?? [] };
-  }
-  redditTool ??= await findTool(REDDIT, () => {}, signal);
-  if (!redditTool) return { rows: [] };
-  const posts = await search(REDDIT, redditTool, topic.slice(0, 80), "new", () => {}, signal);
+  if (!redditTools.length) redditTools = await findTools(REDDIT, () => {}, signal);
+  const posts = await search(REDDIT, redditTools, topic.slice(0, 80), "new", () => {}, signal);
   return { rows: number(posts, 8).map((p) => ({ ...p, id: `f${p.id.slice(1)}` })) };
 }
 
@@ -176,7 +184,6 @@ export async function handle(request: Request, route: "hunt" | "fresh"): Promise
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) return new Response("Send JSON", { status: 415 });
   const ip = request.headers.get("x-real-ip") ?? "local";
-  const live = process.env.HUNCH_FIXTURE !== "1";
   let body: unknown;
   try {
     body = await request.json();
@@ -186,7 +193,8 @@ export async function handle(request: Request, route: "hunt" | "fresh"): Promise
   if (route === "fresh") {
     const topic = String((body as { topic?: unknown })?.topic ?? "").trim();
     if (!topic) return json({ rows: [] });
-    if (live && !monidReady()) return json({ rows: [] });
+    if ((body as { sample?: unknown }).sample === true) return json({ rows: SAMPLE.fresh });
+    if (!monidReady()) return json({ rows: [] });
     if (!allow(ip)) return json({ rows: [] }, 429);
     return json(await fresh(topic, request.signal).catch(() => ({ rows: [] })));
   }
@@ -196,8 +204,8 @@ export async function handle(request: Request, route: "hunt" | "fresh"): Promise
   } catch (e) {
     return new Response(e instanceof Error ? e.message : "Bad request", { status: 400 });
   }
-  if (live && (!modelReady() || !monidReady())) return new Response("The server is missing its model or Monid key.", { status: 503 });
-  if (!allow(ip)) return new Response("Too many hunts. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
+  if (!req.sample && (!modelReady() || !monidReady())) return new Response("Live hunts are off on this server: it has no model or Monid key yet. The sample hunt still works.", { status: 503 });
+  if (!req.sample && !allow(ip)) return new Response("Too many hunts. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
   return new Response(hunt(req, request.signal), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
   });

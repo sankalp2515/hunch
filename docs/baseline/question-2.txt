@@ -1,0 +1,2 @@
+I am thinking of building: Invoice reminders for freelancers.
+Is it worth building? Find me 5 real people on Reddit or Hacker News who have this problem right now. For each, give a link to their post and quote their exact words.

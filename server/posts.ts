@@ -1,4 +1,4 @@
-import type { Post } from "../src/openui/types";
+import type { Post } from "../src/openui/types.js";
 
 type Json = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
@@ -32,13 +32,13 @@ export function rowsOf(output: unknown): Json[] {
 
 /** A Reddit post from the ScrapeCreators search payload, or null if it lacks what a card needs. */
 export function redditPost(r: Json): Omit<Post, "id"> | null {
-  const id = str(r.id);
+  const id = str(r.id).replace(/^t3_/, "");
   const title = clean(str(r.title));
   if (!title) return null;
   const permalink = str(r.permalink);
-  const url = permalink ? `https://www.reddit.com${permalink.startsWith("/") ? "" : "/"}${permalink}` : id ? `https://www.reddit.com/comments/${id}/` : str(r.url);
+  const url = permalink ? `https://www.reddit.com${permalink.startsWith("/") ? "" : "/"}${permalink}` : id ? `https://www.reddit.com/comments/${id}/` : str(r.url).replace(/^https:\/\/(old|new|m)\./, "https://www.");
   if (!/^https:\/\/(www\.)?reddit\.com\//.test(url)) return null;
-  const sub = str(r.subreddit) || str(r.subreddit_name_prefixed).replace(/^r\//, "");
+  const sub = (str(r.subreddit) || str(r.subreddit_name_prefixed)).replace(/^r\//, "");
   return {
     source: "reddit",
     title,
@@ -70,15 +70,26 @@ export function hnPost(r: Json): Omit<Post, "id"> | null {
   };
 }
 
-/** Drops repeats by link and gives each post a short id the model cites: r1, r2… for Reddit, h1, h2… for HN. */
+/** Takes turns between searches, so every angle is represented and each keeps its relevance order. */
+export function interleave<T>(lists: T[][]): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < Math.max(0, ...lists.map((l) => l.length)); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}
+
+/** True for posts recent enough that a reply still makes sense. Undated posts are kept. */
+export const reachable = (p: { date?: string }, now = Date.now(), days = 365) => !p.date || now - new Date(p.date).getTime() < days * 86_400_000;
+
+/** Drops repeats, by link and by cross-posted title, and gives each post a short id the model cites: r1, r2… for Reddit, h1, h2… for HN. */
 export function number(items: Omit<Post, "id">[], max = 30): Post[] {
   const seen = new Set<string>();
   const counts = { reddit: 0, hn: 0 };
   const out: Post[] = [];
   for (const p of items) {
     const key = p.url.replace(/\/$/, "").toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const title = `${p.author ?? ""}|${p.title.toLowerCase()}`;
+    if (seen.has(key) || seen.has(title)) continue;
+    seen.add(key).add(title);
     counts[p.source]++;
     out.push({ ...p, id: `${p.source === "hn" ? "h" : "r"}${counts[p.source]}` });
     if (out.length >= max) break;
@@ -92,7 +103,7 @@ export function forPrompt(posts: Post[], now = Date.now()): string {
     .map((p) => {
       const days = p.date ? Math.max(0, Math.round((now - new Date(p.date).getTime()) / 86_400_000)) : undefined;
       const meta = [p.community, days !== undefined ? `${days}d ago` : "", p.score != null ? `${p.score} pts` : "", p.comments != null ? `${p.comments} comments` : ""].filter(Boolean).join(", ");
-      return `${p.id} [${meta}] ${p.title}${p.text ? `\n   ${p.text.slice(0, 500)}` : ""}`;
+      return `${p.id} [${meta}] ${p.title.slice(0, 200)}${p.text ? `\n   ${p.text.slice(0, 500)}` : ""}`;
     })
     .join("\n");
 }

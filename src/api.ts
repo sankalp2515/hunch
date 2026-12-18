@@ -38,8 +38,8 @@ export async function streamHunt(req: HuntRequest, h: StreamHandlers, signal?: A
   return program;
 }
 
-export async function newPosts(args: Record<string, unknown>): Promise<{ rows: Post[] }> {
-  const res = await fetch("/api/fresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: String(args.topic ?? "") }) });
+export async function newPosts(args: Record<string, unknown>, sample = false): Promise<{ rows: Post[] }> {
+  const res = await fetch("/api/fresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: String(args.topic ?? ""), sample }) });
   if (!res.ok) return { rows: [] };
   return res.json();
 }

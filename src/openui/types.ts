@@ -28,6 +28,8 @@ export interface ReceiptLine {
 
 export type HuntEvent =
   | { t: "status"; text: string }
+  /** The answer is the saved sample, not a live hunt. */
+  | { t: "sample"; note: string }
   | { t: "receipt"; line: ReceiptLine }
   | { t: "posts"; posts: Post[] }
   | { t: "build" }
@@ -41,4 +43,6 @@ export interface HuntRequest {
   followup?: string;
   /** Posts already on screen, sent back so a follow-up needs no new fetch. */
   posts?: Post[];
+  /** Play the saved sample instead of searching. Costs nothing and needs no key. */
+  sample?: boolean;
 }

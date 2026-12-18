@@ -2,8 +2,8 @@
   "root": "Hunt",
   "components": {
     "Hunt": {
-      "signature": "Hunt(hunch: string, blocks: (Verdict | Filter | Queue | Fresh | NextSteps)[])",
-      "description": "The whole answer: the Verdict, then the Filter, the Queue, Fresh, and NextSteps, in that order."
+      "signature": "Hunt(hunch: string, blocks: (Verdict | Tabs | Queue | Fresh | NextSteps)[])",
+      "description": "The whole answer: the Verdict, then the Tabs, the Queue, Fresh, and NextSteps, in that order."
     },
     "Verdict": {
       "signature": "Verdict(stance: \"build\" | \"dig\" | \"pass\", headline: string, reason: string, signals: Signal[])",
@@ -13,13 +13,13 @@
       "signature": "Signal(label: string, posts: string[])",
       "description": "One piece of evidence behind the verdict. `posts` lists the ids of the posts that show it; the app counts them and links them, so never write a number yourself."
     },
-    "Filter": {
-      "signature": "Filter(value: $binding<string>)",
+    "Tabs": {
+      "signature": "Tabs(value: $binding<string>)",
       "description": "Tabs that filter the Queue by intent. Bind `value` to $show, declared as $show = \"all\"."
     },
     "Queue": {
       "signature": "Queue(title: string, people: Person[], show?: string)",
-      "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Filter narrows the queue without another answer."
+      "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Tabs narrow the queue without another answer."
     },
     "Person": {
       "signature": "Person(post: string, intent: \"asking-for-tool\" | \"would-pay\" | \"has-workaround\" | \"venting\", need: string, reply: string)",
@@ -51,8 +51,8 @@
       "Signal": {
         "$ref": "#/$defs/Signal"
       },
-      "Filter": {
-        "$ref": "#/$defs/Filter"
+      "Tabs": {
+        "$ref": "#/$defs/Tabs"
       },
       "Queue": {
         "$ref": "#/$defs/Queue"
@@ -74,7 +74,7 @@
       "Hunt",
       "Verdict",
       "Signal",
-      "Filter",
+      "Tabs",
       "Queue",
       "Person",
       "Fresh",
@@ -97,7 +97,7 @@
                   "$ref": "#/$defs/Verdict"
                 },
                 {
-                  "$ref": "#/$defs/Filter"
+                  "$ref": "#/$defs/Tabs"
                 },
                 {
                   "$ref": "#/$defs/Queue"
@@ -117,7 +117,7 @@
           "blocks"
         ],
         "additionalProperties": false,
-        "description": "The whole answer: the Verdict, then the Filter, the Queue, Fresh, and NextSteps, in that order."
+        "description": "The whole answer: the Verdict, then the Tabs, the Queue, Fresh, and NextSteps, in that order."
       },
       "Verdict": {
         "type": "object",
@@ -172,7 +172,7 @@
         "additionalProperties": false,
         "description": "One piece of evidence behind the verdict. `posts` lists the ids of the posts that show it; the app counts them and links them, so never write a number yourself."
       },
-      "Filter": {
+      "Tabs": {
         "type": "object",
         "properties": {
           "value": {
@@ -206,7 +206,7 @@
           "people"
         ],
         "additionalProperties": false,
-        "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Filter narrows the queue without another answer."
+        "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Tabs narrow the queue without another answer."
       },
       "Person": {
         "type": "object",

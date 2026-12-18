@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
-import { handle } from "./hunt";
+import { handle } from "./hunt.js";
 
 // Load .env without a dependency.
 if (existsSync(".env")) {
@@ -42,4 +42,4 @@ createServer(async (req, res) => {
     // Client went away.
   }
   res.end();
-}).listen(PORT, "127.0.0.1", () => console.log(`Hunch API on http://127.0.0.1:${PORT}${process.env.HUNCH_FIXTURE === "1" ? " (replay mode)" : ""}`));
+}).listen(PORT, "127.0.0.1", () => console.log(`Hunch API on http://127.0.0.1:${PORT}`));
