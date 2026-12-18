@@ -12,7 +12,7 @@ const ago = (iso?: string) => {
   if (!Number.isFinite(days) || days < 0) return "";
   return days === 0 ? "today" : days === 1 ? "yesterday" : days < 30 ? `${days} days ago` : days < 365 ? `${Math.floor(days / 30)} mo ago` : `${Math.floor(days / 365)} yr ago`;
 };
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s);
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "").replace(/[\s.,;:!?…-]+$/, "") + "…" : s);
 
 export const INTENT_LABEL: Record<Intent, string> = {
   "asking-for-tool": "Asking for a tool",
