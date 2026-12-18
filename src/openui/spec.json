@@ -1,0 +1,291 @@
+{
+  "root": "Hunt",
+  "components": {
+    "Hunt": {
+      "signature": "Hunt(hunch: string, blocks: (Verdict | Filter | Queue | Fresh | NextSteps)[])",
+      "description": "The whole answer: the Verdict, then the Filter, the Queue, Fresh, and NextSteps, in that order."
+    },
+    "Verdict": {
+      "signature": "Verdict(stance: \"build\" | \"dig\" | \"pass\", headline: string, reason: string, signals: Signal[])",
+      "description": "The short answer to the hunch, from the posts only. `stance`: build (people ask for this and would pay), dig (real pain, unclear money or fit), pass (little real demand). `headline` is under 10 words. `reason` is one sentence."
+    },
+    "Signal": {
+      "signature": "Signal(label: string, posts: string[])",
+      "description": "One piece of evidence behind the verdict. `posts` lists the ids of the posts that show it; the app counts them and links them, so never write a number yourself."
+    },
+    "Filter": {
+      "signature": "Filter(value: $binding<string>)",
+      "description": "Tabs that filter the Queue by intent. Bind `value` to $show, declared as $show = \"all\"."
+    },
+    "Queue": {
+      "signature": "Queue(title: string, people: Person[], show?: string)",
+      "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Filter narrows the queue without another answer."
+    },
+    "Person": {
+      "signature": "Person(post: string, intent: \"asking-for-tool\" | \"would-pay\" | \"has-workaround\" | \"venting\", need: string, reply: string)",
+      "description": "One real person from the fetched posts who has this problem right now. `post` is the post id exactly as given (e.g. \"r4\"). The app shows their real words and link from the id; never repeat their words. `need` says in one short sentence what they need. `reply` is a genuinely helpful public reply to them: answer their question first, plain and specific, no links, no product pitch, under 60 words."
+    },
+    "Fresh": {
+      "signature": "Fresh(rows: any[])",
+      "description": "Newest posts on this hunch, fetched live from the user's browser. Pass the rows of a Query: fresh = Query(\"new_posts\", {topic: \"<short search words>\"}, {rows: []}) then Fresh(fresh.rows)."
+    },
+    "NextSteps": {
+      "signature": "NextSteps(items: Next[])",
+      "description": "Two or three follow-ups that change this screen, such as narrowing the people or changing the angle."
+    },
+    "Next": {
+      "signature": "Next(label: string, ask: string)",
+      "description": "One follow-up the user can tap. `ask` is sent back as their next message."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Hunt": {
+        "$ref": "#/$defs/Hunt"
+      },
+      "Verdict": {
+        "$ref": "#/$defs/Verdict"
+      },
+      "Signal": {
+        "$ref": "#/$defs/Signal"
+      },
+      "Filter": {
+        "$ref": "#/$defs/Filter"
+      },
+      "Queue": {
+        "$ref": "#/$defs/Queue"
+      },
+      "Person": {
+        "$ref": "#/$defs/Person"
+      },
+      "Fresh": {
+        "$ref": "#/$defs/Fresh"
+      },
+      "NextSteps": {
+        "$ref": "#/$defs/NextSteps"
+      },
+      "Next": {
+        "$ref": "#/$defs/Next"
+      }
+    },
+    "required": [
+      "Hunt",
+      "Verdict",
+      "Signal",
+      "Filter",
+      "Queue",
+      "Person",
+      "Fresh",
+      "NextSteps",
+      "Next"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Hunt": {
+        "type": "object",
+        "properties": {
+          "hunch": {
+            "type": "string"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Verdict"
+                },
+                {
+                  "$ref": "#/$defs/Filter"
+                },
+                {
+                  "$ref": "#/$defs/Queue"
+                },
+                {
+                  "$ref": "#/$defs/Fresh"
+                },
+                {
+                  "$ref": "#/$defs/NextSteps"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "hunch",
+          "blocks"
+        ],
+        "additionalProperties": false,
+        "description": "The whole answer: the Verdict, then the Filter, the Queue, Fresh, and NextSteps, in that order."
+      },
+      "Verdict": {
+        "type": "object",
+        "properties": {
+          "stance": {
+            "type": "string",
+            "enum": [
+              "build",
+              "dig",
+              "pass"
+            ]
+          },
+          "headline": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Signal"
+            }
+          }
+        },
+        "required": [
+          "stance",
+          "headline",
+          "reason",
+          "signals"
+        ],
+        "additionalProperties": false,
+        "description": "The short answer to the hunch, from the posts only. `stance`: build (people ask for this and would pay), dig (real pain, unclear money or fit), pass (little real demand). `headline` is under 10 words. `reason` is one sentence."
+      },
+      "Signal": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "posts"
+        ],
+        "additionalProperties": false,
+        "description": "One piece of evidence behind the verdict. `posts` lists the ids of the posts that show it; the app counts them and links them, so never write a number yourself."
+      },
+      "Filter": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false,
+        "description": "Tabs that filter the Queue by intent. Bind `value` to $show, declared as $show = \"all\"."
+      },
+      "Queue": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Person"
+            }
+          },
+          "show": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "people"
+        ],
+        "additionalProperties": false,
+        "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Filter narrows the queue without another answer."
+      },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "asking-for-tool",
+              "would-pay",
+              "has-workaround",
+              "venting"
+            ]
+          },
+          "need": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "post",
+          "intent",
+          "need",
+          "reply"
+        ],
+        "additionalProperties": false,
+        "description": "One real person from the fetched posts who has this problem right now. `post` is the post id exactly as given (e.g. \"r4\"). The app shows their real words and link from the id; never repeat their words. `need` says in one short sentence what they need. `reply` is a genuinely helpful public reply to them: answer their question first, plain and specific, no links, no product pitch, under 60 words."
+      },
+      "Fresh": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Newest posts on this hunch, fetched live from the user's browser. Pass the rows of a Query: fresh = Query(\"new_posts\", {topic: \"<short search words>\"}, {rows: []}) then Fresh(fresh.rows)."
+      },
+      "NextSteps": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Next"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Two or three follow-ups that change this screen, such as narrowing the people or changing the angle."
+      },
+      "Next": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "ask"
+        ],
+        "additionalProperties": false,
+        "description": "One follow-up the user can tap. `ask` is sent back as their next message."
+      }
+    }
+  }
+}
