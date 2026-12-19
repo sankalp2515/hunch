@@ -10,6 +10,8 @@ export interface ThreadState {
   replied?: boolean;
   /** The founder's own reason this thread is not a fit. */
   ruledOut?: RuledOut;
+  /** The founder's question from before they took one Hunch offered, so they can put it back. */
+  kept?: string;
 }
 
 /** The thread in front of the founder, kept while the question changes. */

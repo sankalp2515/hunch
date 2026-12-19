@@ -4,7 +4,7 @@ import spec from "../src/openui/spec.json" with { type: "json" };
 import { EDIT_EXAMPLES, EDIT_INSTRUCTIONS, EXAMPLES, INSTRUCTIONS, MONEY_EXAMPLES, MONEY_INSTRUCTIONS } from "../src/openui/prompt.js";
 import type { HuntEvent, HuntRequest, Post, ReceiptLine } from "../src/openui/types.js";
 import { ask, chain as chainOf, firstObject, modelLine, modelReady, note, quick, withModel, type Answered } from "./models.js";
-import { meets, pastQuestion, threadKey } from "../src/evidence.js";
+import { meets, named, pastQuestion, threadKey } from "../src/evidence.js";
 import { graft, statementsOf, withoutExtraViews } from "./graft.js";
 import { HN, REDDIT, REPLIES, findTools, monidReady, readThread, search, type SearchResult, type Source, type Span } from "./monid.js";
 import { forPrompt, interleave, number, reachable } from "./posts.js";
@@ -284,9 +284,9 @@ export function suggest(program: string, posts: Post[], hunch: string): string {
   const by = new Map(posts.map((p) => [p.id, p]));
   const shown = cited(program).split(",").flatMap((id) => by.get(id) ?? []);
   const next = statementsOf(program).find((st) => /^Next\(.*"change"\s*\)\s*$/s.test(st.value));
-  const word = (hunch.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).find((w) => {
+  const word = named(hunch).find((w) => {
     const n = shown.filter((p) => meets(p, { label: w, words: [w] }).proof).length;
-    return w.length > 2 && n > 0 && n < shown.length;
+    return n > 0 && n < shown.length;
   });
   return next && word ? mergeStatements(program, `${next.name} = Next("Only people who mention ${word}", "Show only people who mention ${word}", "change")`) : program;
 }

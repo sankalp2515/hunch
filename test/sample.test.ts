@@ -1,7 +1,7 @@
 import { createParser, mergeStatements } from "@openuidev/lang-core";
 import { describe, expect, it } from "vitest";
 import demo from "../fixtures/demo.json" with { type: "json" };
-import { judge, locate, type Claim } from "../src/evidence";
+import { backs, judge, locate, tools, unbacked, type Claim } from "../src/evidence";
 import { MONEY_ASK, type HuntEvent, type Post } from "../src/openui/types";
 import spec from "../src/openui/spec.json" with { type: "json" };
 
@@ -79,5 +79,18 @@ describe("the library", () => {
   it("names no component after a built-in, which the parser would drop without a word", () => {
     const builtins = ["Filter", "Count", "Sum", "Sort", "Map", "Set", "Reset", "Run", "Action", "Query", "Mutation"];
     expect(Object.keys((spec as { components: object }).components).filter((n) => builtins.includes(n))).toEqual([]);
+  });
+});
+
+describe("the recorded Jira hunt", () => {
+  const all = (demo.events as { posts?: Post[] }[]).find((e) => e.posts)!.posts!;
+  const shortlist = ["r5", "r11", "r16"].map((id) => all.find((p) => p.id === id)!);
+  it("opens with a line the three authors never wrote, so the screen must replace it", () => {
+    const because = /Decision\("[^"]*",\s*"[^"]+",\s*"([^"]+)"/.exec(demo.program)![1];
+    expect(unbacked(because, demo.hunch, shortlist)).toBe("Jira");
+  });
+  it("goes from three people to zero who mention Jira, and shows what they name instead", () => {
+    expect(shortlist.filter((p) => backs(p, "Jira"))).toHaveLength(0);
+    expect(shortlist.map((p) => tools(p, ["Jira"]))).toEqual([["Bluedot"], [], ["Ninety"]]);
   });
 });

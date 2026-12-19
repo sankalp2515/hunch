@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { after, aiSteps, before, found, idea, jiraAsk, lanes, measured, monidCalls, monidCost, postById, posts, quotes, read, receipt, who } from "./data";
+import { aiSteps, askers, before, discovery, found, idea, instead, jiraAsk, jiraMentions, lanes, measured, monidCalls, monidCost, postById, posts, quotes, read, receipt, who } from "./data";
 import { Sheet } from "./Sheet";
 import "./landing.css";
 
@@ -181,14 +181,15 @@ function Case() {
     <section className="case" aria-labelledby="case-title">
       <div className={`wrap case-grid${on ? " on" : ""}`}>
         <div className="case-copy">
-          <h2 id="case-title">It told us not to build the Jira bot.</h2>
-          <p>We ran Hunch on our own idea: a tool that turns meeting notes into Jira tickets. It found people losing action items, so far so good. Then we asked one more question.</p>
+          <h2 id="case-title">We had evidence for the problem. We still needed evidence for Jira.</h2>
+          <p>We ran Hunch on our own idea: a tool that turns meeting notes into Jira tickets. It found {askers} people losing track of who agreed to do what. Then the first screen said they wanted it in Jira, and none of them had written that.</p>
           <div ref={ref} className={`flip${on ? " on" : ""}`}>
-            <p className="flip-label">The screen said</p>
-            <p className="flip-before">{before.title}</p>
-            <p className="flip-ask"><span>We asked</span> {jiraAsk}</p>
-            <p className="flip-after">{after.title}</p>
-            <p className="flip-why">{after.why}</p>
+            <p className="flip-label">The model wrote</p>
+            <p className="flip-before">{before.why}</p>
+            <p className="flip-ask"><span>We checked</span> {jiraAsk}</p>
+            <p className="flip-after">{jiraMentions} of {askers} mention Jira.</p>
+            <p className="flip-why">The problem is real for these writers. Jira is unconfirmed.{instead.length ? ` They name ${instead.join(" and ")} instead.` : ""} That covers these posts, not everyone.</p>
+            <p className="flip-next"><span>So the next question asks where the work goes</span> {discovery}</p>
           </div>
         </div>
         <div className="case-findings">

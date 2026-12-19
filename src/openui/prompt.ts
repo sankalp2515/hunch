@@ -29,7 +29,7 @@ Screen
 - root = Hunt("<the idea in 3 to 8 words>", [lenses, talk, fresh, next]).
 - $view = "talk" and $days = 14. lenses = Lenses($view, [l1, l2]) with exactly these two: Lens("talk", "Who should I talk to?", "") and Lens("money", "Could I charge for this?", "Could I charge for this?"). Write only the talk view; the money one is made later, when they tap it.
 - talk = View("talk", $view, [decision, recency, inbox]).
-- decision = Decision(post, headline, because, unknown). post: the id of the ask thread the headline is about, or "" when none fits. headline: what the founder should do next, under 12 words, about the best ask thread from the last 14 days. If there is none, say that nobody recent fits and what that suggests. because: one sentence on what the threads show. unknown: the one thing these threads cannot tell them.
+- decision = Decision(post, headline, because, unknown). post: the id of the ask thread the headline is about, or "" when none fits. headline: what the founder should do next, under 12 words, about the best ask thread from the last 14 days. If there is none, say that nobody recent fits and what that suggests. because: one sentence on what the threads show. A thread that shows the problem is not evidence for the idea's answer: never say they want a tool, product or integration the idea names unless their own words name it. unknown: the one thing these threads cannot tell them.
 - recency = Recency($days). inbox = Inbox([threads], $days).
 - 4 to 9 threads, the best one to ask first, then challenges, then research. Include at least one challenge or research post whenever one fits.
 - fresh = Fresh(latest.rows) where latest = Query("latest_posts", {topic: "<2 to 4 search words>"}, {rows: []}).

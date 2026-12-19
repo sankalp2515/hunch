@@ -1,7 +1,7 @@
 import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField, useTriggerAction } from "@openuidev/react-lang";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { z } from "zod/v4";
-import { ageDays, costQuestion, DEFAULT_WINDOW, excerpt, introduce, judge, locate, makes, meets, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type Only as Rule, type RuledOut, type Ruling } from "../evidence";
+import { ageDays, backs, says, costQuestion, DEFAULT_WINDOW, excerpt, introduce, judge, locate, makes, meets, named, probe, tools, unbacked, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type Only as Rule, type RuledOut, type Ruling } from "../evidence";
 import { GoCtx, useHunt, type ThreadState } from "./context";
 import { LANES, MONEY_ASK, type Lane, type Post } from "./types";
 
@@ -47,6 +47,8 @@ function rowsOf(nodes: unknown, days: number, posts: Record<string, Post>, asOf:
 
 /** The founder's condition, read from the Inbox. Null when there is none or they lifted it. */
 const OnlyCtx = createContext<{ rule: Rule; lifted: boolean } | null>(null);
+/** The founder's idea, so the screen can keep their premise apart from what the threads say. */
+const IdeaCtx = createContext("");
 /** The judged threads, shared by every view so the count, the headline and the money question always agree. */
 const RowsCtx = createContext<Row[]>([]);
 
@@ -141,6 +143,9 @@ const Thread = defineComponent({
               <span>Your question</span>
               <textarea ref={box} data-draft value={draft} rows={4} onChange={(e) => update(key, { draft: e.target.value, copied: false })} />
             </label>
+            {mine.kept !== undefined && mine.kept !== draft && (
+              <p className="kept">Hunch's question replaced yours. <button type="button" onClick={() => update(key, { draft: mine.kept, kept: undefined, copied: false })}>Put my earlier question back</button></p>
+            )}
             <div className="actions">
               <button type="button" className="primary" onClick={copy}>{mine.copied ? "Copied" : "Copy question"}</button>
               <a className="button" href={post.url} target="_blank" rel="noreferrer" onClick={() => update(key, { opened: true })}>Open thread</a>
@@ -184,6 +189,72 @@ const ruleOf = (node: unknown): Rule | undefined => {
   return p?.label && words.length ? { label: p.label, words } : undefined;
 };
 
+/** The part of the thread the model pointed at, in the author's words. */
+const pointed = (r: Row) => {
+  const f = locate(r.post, r.p.quote);
+  return f && f.where !== "title" ? f.text.slice(f.from, f.to) : "";
+};
+
+/**
+ * A condition that leaves nobody to ask. Each person is checked in front of the founder, with what their words name
+ * instead, then one question about their workflow that never names the founder's answer. Their own draft stays until they take it.
+ */
+function Verdict({ left, term, label, wider }: { left: Row[]; term: string; label: string; wider?: { d: number; n: number } }) {
+  const { threads, update, select, setLifted } = useHunt();
+  const [pick, setPick] = useState(left[0].key);
+  const row = left.find((r) => r.key === pick) ?? left[0];
+  const [q, setQ] = useState(() => probe(pointed(row)));
+  useEffect(() => setQ(probe(pointed(row))), [row.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const current = threads[row.key]?.draft ?? pastQuestion(row.p.question, locate(row.post, row.p.tried)?.text);
+
+  return (
+    <div className="verdict">
+      <ol className="checked" aria-label={`Each person checked for ${term}`}>
+        {left.map((r, i) => {
+          const named = tools(r.post, [term]);
+          return (
+            <li key={r.key} style={{ "--i": i } as CSSProperties}>
+              <b>{r.p.who}</b>
+              <span className="miss"><s>{term}</s> not in their post or replies</span>
+              <span className="instead">{named.length ? <>Names <em>{named.join(", ")}</em> instead</> : "Names no tool"}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {wider && <p className="note">{many(wider.n, "person", "people")} would fit with a {wider.d}-day window. Older threads are less likely to answer.</p>}
+      <div className="probe">
+        <h3>Find out where their work goes today</h3>
+        <p>They still describe the problem, so keep them as sources. Ask about their workflow, and don't name {term}: let them name it.</p>
+        <div className="pick" role="radiogroup" aria-label="Who to ask">
+          {left.map((r) => (
+            <button key={r.key} type="button" role="radio" aria-checked={r.key === row.key} onClick={() => setPick(r.key)}>{r.p.who}</button>
+          ))}
+        </div>
+        <label className="question">
+          <span>Question for {row.p.who}</span>
+          <textarea value={q} rows={3} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <div className="actions">
+          <button
+            type="button"
+            className="primary"
+            disabled={!q.trim()}
+            onClick={() => {
+              update(row.key, { draft: q.trim(), kept: current, copied: false });
+              setLifted(label);
+              select({ key: row.key });
+            }}
+          >
+            Use this question
+          </button>
+          <button type="button" onClick={() => setLifted(label)}>Show everyone</button>
+        </div>
+        <p className="note">Your current question for them stays until you choose this one.</p>
+      </div>
+    </div>
+  );
+}
+
 const ORDER: Lane[] = ["ask", "challenge", "research"];
 
 const Inbox = defineComponent({
@@ -200,15 +271,22 @@ const Inbox = defineComponent({
 
     const groups = ORDER.map((lane) => ({ lane, rows: rows.filter((r) => r.ruling.lane === lane) }));
     const asking = groups[0].rows;
-    const open = rows.find((r) => r.key === selection?.key) ?? asking[0];
+    const left = rows.filter((r) => r.ruling.unmet);
+    const idea = useContext(IdeaCtx);
+    // When the founder's condition empties the shortlist, the result is the answer: it stays in front until they open a thread.
+    const zero = !streaming && !!only && !only.lifted && !asking.length && left.length > 0;
+    const [picked, setPicked] = useState<string | null>(null);
+    useEffect(() => setPicked(null), [zero]);
+    const open = zero && !picked ? undefined : rows.find((r) => r.key === (zero ? picked : selection?.key)) ?? asking[0];
     const wider = [30, 90].filter((d) => d > days).map((d) => ({ d, n: rows.filter((r) => judge(r.post, r.p, asOf, d, threads[r.key]?.ruledOut, only?.lifted ? undefined : only?.rule).lane === "ask").length })).find((w) => w.n > 0);
+    // The Decision above already counts a condition on something the idea names, with its own switch.
+    const counted = !!only && named(idea).some((w) => only.rule.words.some((x) => x.toLowerCase() === w.toLowerCase()));
 
     if (!rows.length) return streaming ? null : <p className="none">None of these posts match the idea closely enough to show. Try describing the problem the way someone stuck with it would.</p>;
 
-    const left = rows.filter((r) => r.ruling.unmet);
     return (
       <>
-      {only && (
+      {only && !counted && (
         <p className="only">
           {only.lifted ? (
             <>Showing everyone, not only “{only.rule.label}”. <button type="button" onClick={() => setLifted(null)}>Apply it again</button></>
@@ -219,8 +297,10 @@ const Inbox = defineComponent({
       )}
       <section className="inbox">
         <div className="detail" ref={detail} tabIndex={-1}>
+          {zero && picked && <button type="button" className="back" onClick={() => setPicked(null)}>Back to the {only!.rule.words[0]} check</button>}
           {open && renderNode(open.node)}
-          {!open && !streaming && (
+          {zero && !picked && <Verdict left={left} term={only!.rule.words[0]} label={only!.rule.label} wider={wider} />}
+          {!open && !zero && !streaming && (
             <div className="empty">
               <h3>{only && !only.lifted && left.length ? `Nobody to ask who fits “${only.rule.label}”` : `Nobody to ask in the last ${days} days`}</h3>
               <p>
@@ -243,6 +323,7 @@ const Inbox = defineComponent({
                       aria-current={open?.key === r.key ? "true" : undefined}
                       onClick={() => {
                         select({ key: r.key });
+                        if (zero) setPicked(r.key);
                         const el = detail.current;
                         if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
                         el?.focus({ preventScroll: true });
@@ -300,10 +381,58 @@ const Decision = defineComponent({
     const stands = streaming || (about ? about.ruling.lane === "ask" && !mixed : !asking.length);
     const intro = (t: string) => (about ? introduce(about.post, neutral(t)) : neutral(t));
     const gone = !stands && !mixed && !about?.ruling.unmet && about?.ruling.why ? `The first pick didn't hold up. ${about.ruling.why}` : "";
+
+    // Evidence that the problem exists is not evidence that the founder's answer is wanted. The idea's named part is counted on its own.
+    const idea = useContext(IdeaCtx);
+    const only = useContext(OnlyCtx);
+    const { asks, busy, setLifted } = useHunt();
+    const trigger = useTriggerAction();
+    const left = rows.filter((r) => r.ruling.unmet);
+    const pool = [...asking, ...left];
+    const term = only?.rule.words[0] ?? named(idea)[0];
+    const backed = term ? pool.filter((r) => backs(r.post, term)).length : 0;
+    const zero = !streaming && only && !only.lifted && !asking.length && left.length > 0;
+    const claim = !streaming && stands && pool.length ? unbacked(`${props.headline} ${props.because}`, idea, pool.map((r) => r.post)) : undefined;
+    const check = term ? `Show only people who mention ${term}` : "";
+    const offer = !only && !!term && !backed && (!asks || asks.includes(check));
+    const mentions = (n: number) => (only && !/^mention/i.test(only.rule.label) ? `fit “${only.rule.label}”` : n === 1 ? `mentions ${term}` : `mention ${term}`);
+
+    // Showing everyone again after the check: the people stay, and the screen keeps saying what the check found.
+    const relisted = !streaming && only?.lifted && !!term && !backed && asking.length > 0;
+    const headline = zero ? `0 of ${left.length} ${mentions(0)}` : relisted ? `Ask how their work goes today, not about ${term}` : stands ? (claim && says(props.headline, claim) ? `Ask the people who describe the problem` : intro(props.headline)) : asking.length ? `Start with: ${asking[0].p.who}` : "Nobody here is ready to be asked yet";
+    const because = zero
+      ? `The problem is real for these ${many(left.length, "writer")}. ${term} is unconfirmed: nothing they wrote names it. That covers these posts, not everyone.`
+      : relisted
+        ? `None of these ${many(asking.length, "person", "people")} mentions ${term}, and they still describe the problem. Let them tell you where it goes.`
+        : stands
+        ? claim ? `${many(pool.length, "person", "people")} describe the problem in their own words. Nothing they wrote yet shows they want ${claim}: that part is still your idea.` : intro(props.because)
+        : asking.length ? `${asking[0].p.why} ${gone}` : gone || neutral(props.because);
+
     return (
-      <header className="decision">
-        <h2>{stands ? intro(props.headline) : asking.length ? `Start with: ${asking[0].p.who}` : "Nobody here is ready to be asked yet"}</h2>
-        <p>{stands ? intro(props.because) : asking.length ? `${asking[0].p.why} ${gone}` : gone || neutral(props.because)}</p>
+      <header className={`decision${zero ? " is-zero" : ""}`}>
+        <h2>{headline}</h2>
+        <p>{because}</p>
+        {term && pool.length > 0 && !streaming && (
+          <dl className="backing" aria-label="What these threads support">
+            <div className="yes">
+              <dt>The problem</dt>
+              <dd><b>{pool.length}</b> {pool.length === 1 ? "person describes" : "people describe"} it in their own words</dd>
+            </div>
+            <div className={backed ? "yes" : offer ? "open" : "no"}>
+              <dt>{term}, from your idea</dt>
+              <dd>{offer ? "Not checked against their words yet" : <><b className="count">{backed} of {pool.length}</b> {mentions(backed)}</>}</dd>
+              {offer && <button type="button" disabled={busy} onClick={() => trigger(check)}>Check for {term}</button>}
+              {only && !only.lifted && <button type="button" onClick={() => setLifted(only.rule.label)}>Show everyone</button>}
+              {only?.lifted && <button type="button" onClick={() => setLifted(null)}>Check again</button>}
+            </div>
+            {zero && (
+              <div className="no">
+                <dt>Worth asking</dt>
+                <dd><s>{left.length}</s> <b className="count">0</b> after the check</dd>
+              </div>
+            )}
+          </dl>
+        )}
         {props.unknown && <p className="unknown"><b>Still unknown</b> {neutral(props.unknown)}</p>}
       </header>
     );
@@ -357,9 +486,11 @@ const Money = defineComponent({
     const willing = new Set([...groups[0].items.map((i) => i.post.id), ...asking.filter((a) => a.said?.kind === "budget").map((a) => a.post.id)]).size;
 
     const question = costQuestion(props.question);
-    const target = asking.find((a) => a.key === selection?.key) ?? asking[0];
+    // Someone who already put a number on it has answered the cost question, so it goes to someone who hasn't.
+    const target = asking.find((a) => a.key === selection?.key) ?? asking.find((a) => !a.said) ?? asking[0];
     const current = target ? threads[target.key]?.draft ?? pastQuestion(target.p.question, locate(target.post, target.p.tried)?.text) : "";
-    const added = current.includes(question);
+    const added = current.trim() === question;
+    const answered = target?.said && !added ? target.said : undefined;
 
     return (
       <section className="money">
@@ -414,13 +545,16 @@ const Money = defineComponent({
         <div className="ask-money">
           <p><b>Ask what it costs, not what they'd pay</b> {question}</p>
           <div className="actions">
-            {target ? (
+            {answered ? (
+              <p className="told"><b>{clip(target!.p.who, 44)} already put a number on it</b> “{clip(answered.text, 160)}” Ask them what you can't read here instead, or pick someone who hasn't said.</p>
+            ) : target ? (
               <button
                 type="button"
                 className="primary"
                 disabled={streaming}
                 onClick={() => {
-                  if (!added) update(target.key, { draft: `${current.trim()} ${question}`.trim(), copied: false });
+                  // One question at a time: this replaces their draft, which stays one click away.
+                  if (!added) update(target.key, { draft: question, kept: current, copied: false });
                   select({ key: target.key });
                   go("talk");
                   setTimeout(() => {
@@ -430,7 +564,7 @@ const Money = defineComponent({
                   }, 60);
                 }}
               >
-                {added ? "Already in my question. Go back to it" : `Add to my question for: ${clip(target.p.who, 44)}`}
+                {added ? "That's your question now. Go back to it" : `Ask this instead, for: ${clip(target.p.who, 44)}`}
               </button>
             ) : (
               <button type="button" className="primary" onClick={() => navigator.clipboard.writeText(question).then(() => setCopied(true), () => {})}>{copied ? "Copied" : "Copy this question"}</button>
@@ -574,7 +708,7 @@ const Hunt = defineComponent({
     const rule = ruleOf(inbox?.props?.only);
     const only = rule ? { rule, lifted: lifted === rule.label } : null;
     const rows = rowsOf(inbox?.props?.threads, Number(inbox?.props?.days) || DEFAULT_WINDOW, posts, asOf, threads, only?.lifted ? undefined : only?.rule);
-    return <OnlyCtx.Provider value={only}><RowsCtx.Provider value={rows}><div className="hunt">{renderNode(list(props.blocks))}</div></RowsCtx.Provider></OnlyCtx.Provider>;
+    return <IdeaCtx.Provider value={props.idea ?? ""}><OnlyCtx.Provider value={only}><RowsCtx.Provider value={rows}><div className="hunt">{renderNode(list(props.blocks))}</div></RowsCtx.Provider></OnlyCtx.Provider></IdeaCtx.Provider>;
   },
 });
 

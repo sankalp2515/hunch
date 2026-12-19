@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageDays, costQuestion, introduce, judge, locate, makes, meets, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, safeNote, solvedLine, sourceOf, threadKey, type Claim } from "../src/evidence";
+import { ageDays, backs, costQuestion, named, probe, tools, unbacked, introduce, judge, locate, makes, meets, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, safeNote, solvedLine, sourceOf, threadKey, type Claim } from "../src/evidence";
 import type { Post } from "../src/openui/types";
 
 const NOW = Date.parse("2026-12-19T00:00:00Z");
@@ -255,5 +255,34 @@ describe("thread keys", () => {
     expect(threadKey({ source: "reddit", url: "https://www.reddit.com/r/a/comments/AbC/title/" })).toBe("reddit:abc");
     expect(threadKey({ source: "reddit", url: "https://www.reddit.com/comments/abc/" })).toBe("reddit:abc");
     expect(threadKey({ source: "hn", url: "https://news.ycombinator.com/item?id=42" })).toBe("hn:42");
+  });
+});
+
+describe("the problem and the founder's answer", () => {
+  it("finds what an idea names, not its ordinary words", () => {
+    expect(named("A tool that turns meeting notes into Jira tickets")).toEqual(["Jira"]);
+    expect(named("An SDK that lets AI apps answer with real UI instead of text")).toEqual([]);
+    expect(named("Sync Stripe refunds into QuickBooks")).toEqual(["Stripe", "QuickBooks"]);
+  });
+  it("catches a line that says the authors want what only the idea names", () => {
+    const pain = post({ text: "Remembering who agreed to do what a few days later is the annoying part." });
+    const idea = "A tool that turns meeting notes into Jira tickets";
+    expect(unbacked("Teams already want action items sent to Jira.", idea, [pain])).toBe("Jira");
+    expect(unbacked("People lose track of who agreed to what.", idea, [pain])).toBeUndefined();
+    expect(unbacked("Teams want them in Jira.", idea, [pain, post({ text: "We paste them into Jira by hand." })])).toBeUndefined();
+    expect(backs(post({ replies: [{ by: "other", text: "Jira works." }] }), "Jira")).toBe(false);
+  });
+  it("lists the tools an author names, where their work goes today", () => {
+    expect(tools(post({ text: "Getting a summary is nice. Bluedot has both. What are you using?" }))).toEqual(["Bluedot"]);
+    expect(tools(post({ text: "The meeting is weekly, and we use Ninety, which needs a format. Half the time AI fails." }))).toEqual(["Ninety"]);
+    expect(tools(post({ text: "Ideally, I’d like a tool. It also needs to be bot-free. Any recommendations?" }))).toEqual([]);
+    expect(tools(post({ text: "We moved from Jira to Linear." }), ["Jira"])).toEqual(["Linear"]);
+  });
+  it("asks about the workflow in the past, without naming the answer", () => {
+    expect(probe("remembering who agreed to do what a few days later")).toBe("You wrote “remembering who agreed to do what a few days later”. The last time that happened, what did you open first to sort it out?");
+    const long = probe("spend about two hours just listening and taking notes, then another hour trying to make sure I’ve captured all the action items");
+    expect(long).toMatch(/^You wrote “spend about two hours just listening and taking notes”\./);
+    expect(pastQuestion(long)).toBe(long);
+    expect(probe("")).toBe("The last time that happened, what did you open first to sort it out?");
   });
 });

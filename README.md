@@ -67,7 +67,7 @@ The receipt lists every call with the cost from Monid's own record. A missing co
 npm install
 npm run api         # API on :8787, reads .env
 npm run dev         # page on :5173
-npm test            # 127 tests, with Monid and the model simulated
+npm test            # 133 tests, with Monid and the model simulated
 npm run build       # component spec, typecheck, production build
 npm run record -- "Your idea"     # one real hunt, saved to fixtures/
 npm run measure     # what the checks did in your recorded hunts

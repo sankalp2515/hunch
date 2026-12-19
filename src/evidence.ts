@@ -125,7 +125,7 @@ export type RuledOut = keyof typeof RULED_OUT;
 /** A condition the founder set, such as "only people who mention Jira". `words` are what would show it. */
 export interface Only { label: string; words: string[] }
 
-const says = (text: string, word: string) => {
+export const says = (text: string, word: string) => {
   const w = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return w.length > 1 && new RegExp(`(^|[^\\p{L}\\p{N}])${w}`, "iu").test(text);
 };
@@ -135,6 +135,52 @@ export function meets(post: Post, only: Only): { proof?: string; other: boolean 
   const hit = (t: string) => only.words.some((w) => says(t, w));
   const proof = ownWords(post).flatMap(sentences).find(hit);
   return { proof, other: !proof && (post.replies ?? []).some((r) => r.by === "other" && hit(r.text)) };
+}
+
+/**
+ * What an idea names, such as Jira in "turns meeting notes into Jira tickets". That part is the founder's premise:
+ * a thread can show the problem and still say nothing about it, so it is checked on its own.
+ */
+export function named(idea: string): string[] {
+  const words = (idea.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, ""));
+  return [...new Set(words.filter((w) => w.length > 2 && !/^(AI|API|SDK|UI|UX|LLM|App|Apps)$/.test(w)))];
+}
+
+/** The author's own words name it. */
+export const backs = (post: Post, word: string) => !!meets(post, { label: word, words: [word] }).proof;
+
+/** A word from the idea that the model's text uses but none of these authors wrote. Then the text speaks for them. */
+export function unbacked(text: string, idea: string, posts: Post[]): string | undefined {
+  return named(idea).find((w) => says(text, w) && !posts.some((p) => backs(p, w)));
+}
+
+const NOT_A_NAME = /^(I|I'm|I’m|I'd|I’d|I've|I’ve|AI|The|This|That|That's|That’s|These|Those|It|It's|It’s|There|What|What's|What’s|Which|Who|When|Where|Why|How|My|Our|We|You|They|He|She|Everyone|Someone|Anyone|Nobody|Nothing|Everything|Any|Has|Have|Do|Does|Did|And|But|So|Or|For|If|Ideally|Half|A|An|Also|Just|Then|Now|Yes|No|Thanks|Edit|Update|Reddit|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)$/;
+
+/**
+ * Tools an author names in their own words, such as "we use Ninety" or "Bluedot has both": where their work goes today.
+ * A capital inside a sentence counts. One that starts a sentence counts only when it is doing something ("Bluedot has").
+ */
+export function tools(post: Post, skip: string[] = []): string[] {
+  const out = new Set<string>();
+  for (const s of ownWords(post).flatMap(sentences)) {
+    for (const m of s.matchAll(/(^|[\s(“"'])([A-Z][\p{L}\p{N}]*[\p{L}\p{N}])(?=[\s,.;:!?)”"']|$)/gu)) {
+      const word = m[2];
+      const at = (m.index ?? 0) + m[1].length;
+      const first = /^[\s“"'(]*$/.test(s.slice(0, at));
+      if (NOT_A_NAME.test(word) || (word.length < 3 && word === word.toUpperCase())) continue;
+      if (first && !/^\s+(has|is|does|lets|works|keeps|makes|gives|helps)\b/.test(s.slice(at + word.length))) continue;
+      if (!skip.some((k) => k.toLowerCase() === word.toLowerCase())) out.add(word);
+    }
+  }
+  return [...out].slice(0, 3);
+}
+
+/** One question that finds out where the work goes today, without naming the founder's answer for them. */
+export function probe(said: string | undefined): string {
+  const s = (said ?? "").replace(/[.!?\s]+$/, "");
+  const clause = s.length > 100 ? s.split(/,\s+|;\s+|\s+then\s+/)[0] : s;
+  const lead = clause && clause.length <= 100 ? `You wrote “${clause}”. ` : "";
+  return `${lead}The last time that happened, what did you open first to sort it out?`;
 }
 
 /** "My sales lead asked" is about somebody else, so the writer must not be introduced as the sales lead. */

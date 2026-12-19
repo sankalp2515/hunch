@@ -79,8 +79,12 @@ button:active:not(:disabled), .button:active { transform: scale(0.97); }
 .saved button span { color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 
 main { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
-.replay { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); background: transparent; border: 1px dashed var(--line); border-radius: 8px; padding: 9px 14px; }
-.replay summary { cursor: pointer; font-weight: 600; }
+.replay { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.replay summary { cursor: pointer; list-style: none; width: fit-content; font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.replay summary::-webkit-details-marker { display: none; }
+.replay summary::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--stop); margin-right: 8px; vertical-align: 1px; }
+.replay[open] { max-width: 72ch; }
+.replay[open] summary { margin-bottom: 4px; }
 .render-issues { font-size: 13.5px; color: var(--ink-2); }
 .render-issues summary { cursor: pointer; }
 .only { margin: 0; background: var(--amber-soft); border-radius: 10px; padding: 10px 14px; line-height: 1.5; font-size: 14.5px; }
@@ -105,11 +109,57 @@ main { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
 .lenses button { transition: color 160ms var(--ease-out), border-color 200ms var(--ease-out); }
 .lenses button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 
-.decision h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.015em; line-height: 1.12; margin: 4px 0 6px; max-width: 30ch; }
+.decision h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.015em; line-height: 1.12; margin: 4px 0 6px; max-width: 40ch; text-wrap: balance; }
 .decision p { margin: 0; color: var(--ink-2); line-height: 1.5; max-width: 72ch; }
 .unknown { margin: 0; color: var(--ink-2); line-height: 1.5; max-width: 72ch; }
 .decision .unknown { margin-top: 6px; }
 .unknown b { color: var(--ink); margin-right: 4px; }
+
+/* What the threads support: the problem, and the founder's own answer, counted apart. */
+.backing { margin: 14px 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--sheet); box-shadow: var(--shadow-sheet); }
+.backing > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 13px 18px 15px; min-width: 0; }
+.backing > div + div { border-left: 1px solid var(--line); }
+.backing dt { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.backing dd { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.35; }
+.backing dd b { font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1; letter-spacing: -0.02em; color: var(--ink); margin-right: 4px; vertical-align: -3px; font-variant-numeric: tabular-nums; }
+.backing .yes dd::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 9px; vertical-align: 3px; }
+.backing .no dd b { color: var(--stop); }
+.backing .open dd { color: var(--ink-3); font-style: italic; font-family: var(--serif); font-size: 16px; }
+.backing .open dd::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px dashed var(--ink-3); margin-right: 9px; vertical-align: 2px; }
+.backing s { font-family: var(--serif); font-size: 22px; color: var(--ink-3); margin-right: 6px; text-decoration-thickness: 1.5px; }
+.backing .no dd::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--stop); margin-right: 9px; vertical-align: 3px; }
+.backing button { margin-top: 2px; padding: 7px 11px; font-size: 13.5px; white-space: nowrap; }
+.backing .no button:first-of-type { border-color: var(--ink); font-weight: 600; }
+/* The count changes in front of the founder, so it lands instead of swapping. */
+.backing .count { display: inline-block; animation: land 420ms var(--ease-out) both; }
+@keyframes land { from { opacity: 0; transform: translateY(-8px); } }
+
+/* A condition that left nobody: each person checked in turn, then one question to find out more. */
+.verdict { display: flex; flex-direction: column; gap: 14px; }
+.checked { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--line-2); box-shadow: var(--shadow-sheet); border-radius: var(--radius); }
+.checked li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 13px 18px; animation: line-in 300ms var(--ease-out) calc(var(--i) * 160ms) both; }
+.checked li + li { border-top: 1px solid var(--line); }
+.checked b { font-weight: 600; font-size: 15px; }
+.checked .miss { grid-row: span 2; align-self: center; font-size: 13.5px; color: var(--ink-3); text-align: right; }
+.checked s { text-decoration: none; position: relative; font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--stop); margin-right: 6px; padding: 0 1px; }
+.checked s::after { content: ""; position: absolute; left: -2px; right: -2px; top: 52%; height: 1.5px; background: var(--stop); transform: scaleX(0); transform-origin: left; animation: strike 360ms var(--ease-out) calc(var(--i) * 160ms + 260ms) forwards; }
+@keyframes strike { to { transform: scaleX(1); } }
+.checked .instead { font-size: 14px; color: var(--ink-2); }
+.checked .instead em { font-style: normal; color: var(--ink); font-weight: 600; }
+.verdict > .note { color: var(--ink-3); margin: 0; }
+.probe { background: var(--card); border: 1px solid var(--ink); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.probe h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 23px; letter-spacing: -0.01em; line-height: 1.2; }
+.probe > p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.probe .note { color: var(--ink-3); margin: 0; font-size: 13.5px; }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick button { padding: 7px 11px; font-size: 13.5px; border-radius: 999px; }
+.pick button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+.back { align-self: flex-start; margin-bottom: 10px; padding: 6px 10px; font-size: 13.5px; }
+.kept { margin: -6px 0 0; font-size: 13.5px; color: var(--ink-3); }
+
+.kept button { padding: 0; border: 0; background: none; text-decoration: underline; color: var(--ink); margin-left: 4px; }
+.told { margin: 0 0 12px; line-height: 1.5; color: var(--ink-2); font-size: 15px; }
+.told b { display: block; color: var(--ink); font-size: 14px; }
 
 .recency { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); }
 .recency span { margin-right: 4px; }
@@ -225,6 +275,14 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
   .lenses { gap: 18px; }
   .replay { padding: 7px 12px; font-size: 13.5px; }
   .decision h2 { font-size: 21px; }
+  .backing { grid-auto-flow: row; }
+  .backing > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .backing > div { padding: 11px 13px 12px; }
+  .backing dd b { font-size: 25px; }
+  .checked li { grid-template-columns: minmax(0, 1fr); padding: 11px 14px; }
+  .checked .miss { grid-row: auto; text-align: left; }
+  .probe { padding: 14px 15px; }
+  .probe h3 { font-size: 20px; }
   .decision p, .thread p { font-size: 15px; }
   .recency span { flex-basis: 100%; }
   .lenses button { font-size: 15px; padding: 8px 0 9px; }

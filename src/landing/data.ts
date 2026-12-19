@@ -1,5 +1,6 @@
 import demo from "../../fixtures/demo.json";
 import type { Post, ReceiptLine } from "../openui/types";
+import { backs, probe, tools } from "../evidence";
 
 /** Everything on the landing page comes from one real recorded hunt, so no figure or quote is written by hand. */
 type Event = { t?: string; line?: ReceiptLine; posts?: Post[]; text?: string };
@@ -45,3 +46,10 @@ export const who: Record<string, string> = Object.fromEntries(
   [...demo.program.matchAll(/Thread\("(\w+)",\s*"\w+",\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]),
 );
 export const postById = Object.fromEntries(posts.map((p) => [p.id, p]));
+
+/** The Jira check, worked out by the app's own rules: who describes the problem, who names Jira, and what they name instead. */
+const shortlist = Object.keys(lanes).filter((id) => lanes[id] === "ask").flatMap((id) => postById[id] ?? []);
+export const askers = shortlist.length;
+export const jiraMentions = shortlist.filter((p) => backs(p, "Jira")).length;
+export const instead = shortlist.flatMap((p) => tools(p, ["Jira"]));
+export const discovery = probe(quotes[shortlist[0]?.id ?? ""]);
