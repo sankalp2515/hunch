@@ -166,7 +166,7 @@ describe("the suggested condition", () => {
 describe("requests", () => {
   it("knows a money question", () => {
     expect(["Could I charge for this?", "Who would pay?", "what should the price be"].every(aboutMoney)).toBe(true);
-    expect(["Only people on a team", "Show only people who say chasing unpaid invoices costs them time", "Only people whose client paid late", "Who already got paid?"].some(aboutMoney)).toBe(false);
+    expect(["Only people on a team", "Show only people who say chasing unpaid invoices costs them time", "Only people whose client paid late", "Who already got paid?", "Only people with regular clients who pay late"].some(aboutMoney)).toBe(false);
   });
 
   it("gives a change the threads on screen first, and not all the posts", () => {

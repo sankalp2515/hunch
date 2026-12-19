@@ -7,6 +7,11 @@ npm test && npm run build
 npm run measure -- fixtures/demo.json
 ```
 
+## New since d40d6f7: OpenUI Gateway by default
+Every AI step now runs on the OpenUI Gateway (free Gemini 4 Hydrogen for screens, Gemini 3.6 Flash for small steps), with Nebius only as backup. The receipt shows each AI step and who answered it. Check: replay, open "Where this came from", and confirm 8 of 8 AI steps say OpenUI Gateway. The sample was re-recorded live through the Gateway.
+
+On the same saved Jira evidence, Gemini 4 Hydrogen with `reasoning_effort: "low"` had 6 of 6 quotes exact and 3 of 3 people passing the checks, in 11 s. A live hunt is slower than on Nebius: 60–80 s against about 30.
+
 ## Retest points, in order
 1. **Only people who mention Jira.** Replay, choose the suggestion. The Kylon team moves to research with the reason, and nobody fits within 14 days. Choose 30 days: the analyst appears, with the sentence that mentions Jira. Rule them out, open "Could I charge for this?", come back, undo. The condition holds at each step. "Show everyone" lifts it.
 2. **Who is speaking.** The writer who mentions "my sales lead" is shown as a team, in the list and the headline.
@@ -22,7 +27,7 @@ npm run measure -- fixtures/demo.json
 - Browser: draft survives filter, money view, rule-out, undo and refresh; blocked clipboard is handled; "Replied" only when confirmed.
 
 ## Not verified
-- Vercel, macOS, Linux, the OpenUI Gateway (no key yet), screen readers.
+- Vercel, macOS, Linux, screen readers. How long the Gateway's free daily limit lasts under real traffic.
 - Codex's `hunch-browser-check.js` was not run here.
 - Any human test. Any reply to a real person.
 - The two follow-ups in the sample were recorded minutes after its searches, on the same posts.

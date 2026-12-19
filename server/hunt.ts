@@ -3,7 +3,7 @@ import demo from "../fixtures/demo.json" with { type: "json" };
 import spec from "../src/openui/spec.json" with { type: "json" };
 import { EDIT_EXAMPLES, EDIT_INSTRUCTIONS, EXAMPLES, INSTRUCTIONS, MONEY_EXAMPLES, MONEY_INSTRUCTIONS } from "../src/openui/prompt.js";
 import type { HuntEvent, HuntRequest, Post, ReceiptLine } from "../src/openui/types.js";
-import { ask, firstObject, modelReady, note, quick, withModel } from "./models.js";
+import { ask, chain as chainOf, firstObject, modelLine, modelReady, note, quick, withModel, type Answered } from "./models.js";
 import { meets, pastQuestion, threadKey } from "../src/evidence.js";
 import { graft, statementsOf, withoutExtraViews } from "./graft.js";
 import { HN, REDDIT, REPLIES, findTools, monidReady, readThread, search, type SearchResult, type Source, type Span } from "./monid.js";
@@ -100,8 +100,8 @@ export interface Plan { reddit: string[]; hn: string; money: string[] }
 
 const words = (v: unknown, n: number) => (Array.isArray(v) ? v : []).map((x) => String(x).trim().slice(0, 100)).filter(Boolean).slice(0, n);
 
-export async function plan(hunch: string, signal?: AbortSignal): Promise<Plan> {
-  const raw = firstObject(await ask(PLAN, hunch, signal));
+export async function plan(hunch: string, signal?: AbortSignal, log?: (l: ReceiptLine) => void): Promise<Plan> {
+  const raw = firstObject(await ask(PLAN, hunch, signal, "planned the searches", log));
   const reddit = words(raw?.reddit, 5);
   return {
     reddit: reddit.length ? reddit : [hunch.slice(0, 60)],
@@ -142,8 +142,8 @@ Reply with one JSON object and nothing else: {"read": ["<ids>"], "strong": <numb
 
 const READ = Number(process.env.HUNCH_READ ?? 8);
 
-async function shortlist(hunch: string, posts: Post[], signal?: AbortSignal) {
-  const raw = firstObject(await ask(SHORTLIST, `Idea: ${hunch}\n\nPosts:\n${forPrompt(posts, Date.now(), 240)}`, signal));
+async function shortlist(hunch: string, posts: Post[], signal?: AbortSignal, log?: (l: ReceiptLine) => void) {
+  const raw = firstObject(await ask(SHORTLIST, `Idea: ${hunch}\n\nPosts:\n${forPrompt(posts, Date.now(), 240)}`, signal, "chose threads to read", log));
   return { read: [...new Set(words(raw?.read, READ))], strong: Number(raw?.strong) || 0, again: words(raw?.again, 2) };
 }
 
@@ -153,14 +153,15 @@ async function shortlist(hunch: string, posts: Post[], signal?: AbortSignal) {
  */
 export async function investigate(hunch: string, first: Post[], emit: Emit, authors: Map<string, string>, signal?: AbortSignal): Promise<Post[]> {
   let posts = first;
-  let pick = await shortlist(hunch, posts, signal);
+  const line = (l: ReceiptLine) => emit({ t: "receipt", line: l });
+  let pick = await shortlist(hunch, posts, signal, line);
   if (pick.strong < 3 && pick.again.length) {
     emit({ t: "status", text: `Not enough yet. Searching again for ${pick.again.map((q) => `"${q}"`).join(" and ")}` });
     const more = await searchAll(pick.again.map((query): Find => ({ src: REDDIT, query, span: "month" })), emit, authors, signal).catch(() => []);
     const extra = number(recent(more), 30, posts);
     if (extra.length) {
       posts = [...posts, ...extra];
-      const second = await shortlist(hunch, [...posts.filter((p) => pick.read.includes(p.id)), ...extra], signal);
+      const second = await shortlist(hunch, [...posts.filter((p) => pick.read.includes(p.id)), ...extra], signal, line);
       pick = { ...second, read: [...new Set([...second.read, ...pick.read])].slice(0, READ) };
     }
   }
@@ -170,7 +171,6 @@ export async function investigate(hunch: string, first: Post[], emit: Emit, auth
   const replies = new Map<string, Post["replies"]>();
   if (open.length) {
     emit({ t: "status", text: `Reading the replies in ${open.length} thread${open.length === 1 ? "" : "s"}` });
-    const line = (l: ReceiptLine) => emit({ t: "receipt", line: l });
     const tools = await findTools(REPLIES, line, signal);
     await Promise.all(open.map(async (p) => replies.set(p.id, await readThread(tools, p, authors.get(threadKey(p)) ?? "", line, signal))));
   }
@@ -181,8 +181,11 @@ export async function investigate(hunch: string, first: Post[], emit: Emit, auth
 }
 
 /** A question about money gets its own searches, since people rarely mention price in the post that describes the pain. */
-export const aboutMoney = (s: string) =>
-  /\b(charge|charging) (for|money)\b|\b(would|will|who|anyone|people|they|already) (actually |really )?pays?\b|\bpay(ing)? for\b|\b(price|prices|priced|pricing|budget|revenue|monetis\w*|monetiz\w*|subscription)\b|\bsell (this|it)\b|\bmake money\b/i.test(s);
+export const aboutMoney = (s: string) => {
+  // "Clients who pay late" is about clients, not about charging.
+  const t = s.replace(/\bpa(y|ys|id|ying)\s+(late|slowly|on time|eventually|up|back|attention)\b/gi, "");
+  return /\b(charge|charging) (for|money)\b|\b(would|will|who|anyone|people|they|already) (actually |really )?pays?\b|\bpay(ing)? for\b|\b(price|prices|priced|pricing|budget|revenue|monetis\w*|monetiz\w*|subscription)\b|\bsell (this|it)\b|\bmake money\b/i.test(t);
+};
 
 async function gatherMoney(req: HuntRequest, emit: Emit, signal?: AbortSignal): Promise<Post[]> {
   const had = req.posts ?? [];
@@ -252,8 +255,10 @@ const QUESTIONS = `A founder wants to learn from people who wrote public posts. 
 Good: "You keep the original quote next to each task. On your last call, which proposed task did you throw out after reading the quote?"
 Reply with one JSON object and nothing else: {"<post id>": "<question>"}`;
 
+type Log = (l: ReceiptLine) => void;
+
 /** Rewrites the question on each thread worth asking from that person's own words and replies, in a step that sees nothing else. Keeps the first one when the new one breaks the rules. */
-export async function sharpen(program: string, posts: Post[], hunch: string, signal?: AbortSignal): Promise<string> {
+export async function sharpen(program: string, posts: Post[], hunch: string, signal?: AbortSignal, log?: Log): Promise<string> {
   const by = new Map(posts.map((p) => [p.id, p]));
   const asks = statementsOf(program).flatMap((st) => {
     const id = st.value.match(/^Thread\("([rh]\d+)", "ask"/)?.[1];
@@ -262,7 +267,7 @@ export async function sharpen(program: string, posts: Post[], hunch: string, sig
   });
   if (!asks.length) return program;
   const own = asks.map(({ post }) => forPrompt([{ ...post, replies: post.replies?.filter((r) => r.by === "author") }], Date.now(), 1200)).join("\n\n");
-  const raw = firstObject(await ask(QUESTIONS, `Idea, for you only: ${hunch}\n\n${own}`, signal).catch(() => ""));
+  const raw = firstObject(await ask(QUESTIONS, `Idea, for you only: ${hunch}\n\n${own}`, signal, "wrote the questions", log).catch(() => ""));
   const lines = asks.flatMap(({ name, value, post }) => {
     const q = String(raw?.[post.id] ?? "").replace(/\s+/g, " ").trim();
     const good = q.length > 20 && q.length < 400 && q.split("?").length === 2 && pastQuestion(q) === q;
@@ -286,6 +291,9 @@ export function suggest(program: string, posts: Post[], hunch: string): string {
   return next && word ? mergeStatements(program, `${next.name} = Next("Only people who mention ${word}", "Show only people who mention ${word}", "change")`) : program;
 }
 
+/** Where a route sits in the screen chain, so a redraw starts after the model that just failed. */
+const chain_index = (a: Answered) => Math.max(0, chainOf("screen").findIndex((r) => r.model === a.model));
+
 /** What went wrong, in words the founder can act on. A search that broke must never read as "nobody needs this". */
 export function explain(e: unknown): string {
   const text = e instanceof Error ? e.message : "";
@@ -303,8 +311,14 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
   let wrote = false;
   return new ReadableStream({
     async start(controller) {
-      const write = (s: string) => controller.enqueue(encoder.encode(s));
-      const emit = (e: HuntEvent) => write(`${EVENT}${JSON.stringify(e)}\n`);
+      let last = "\n";
+      const write = (s: string) => {
+        if (!s) return;
+        last = s[s.length - 1];
+        controller.enqueue(encoder.encode(s));
+      };
+      // An event must start its own line, or the page would read it as part of the screen.
+      const emit = (e: HuntEvent) => write(`${last === "\n" ? "" : "\n"}${EVENT}${JSON.stringify(e)}\n`);
       try {
         if (req.sample) {
           await playSample(req, write, signal);
@@ -313,7 +327,7 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
         let posts = req.posts ?? [];
         if (!req.program || !req.followup) {
           emit({ t: "status", text: "Working out what people with this problem would write" });
-          const p = await plan(req.hunch, signal);
+          const p = await plan(req.hunch, signal, (l) => emit({ t: "receipt", line: l }));
           emit({ t: "plan", money: p.money });
           emit({ t: "status", text: "Searching Reddit and Hacker News through Monid" });
           const authors = new Map<string, string>();
@@ -333,17 +347,29 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
           { role: "user" as const, content: userMessage(req, posts) },
         ];
         // A first answer streams to the page as it is written. A change is checked and grafted whole, then sent.
-        const draw = async (backup: boolean) => {
+        const job = mode === "first" ? "wrote the screen in OpenUI Lang" : mode === "money" ? "wrote the money view" : "rewrote the conversations view";
+        const log = (l: ReceiptLine) => emit({ t: "receipt", line: l });
+        let tried = 0;
+        const draw = async (skip: number) => {
           let program = "";
-          const completion = await withModel((client, model) => client.chat.completions.create({ model, messages, stream: true, stream_options: { include_usage: true }, temperature: 0.2, ...quick(model) }, { signal }), backup);
+          let who: Answered | undefined;
+          let tokens: number | undefined;
+          const completion = await withModel("screen", (client, model) => client.chat.completions.create({ model, messages, stream: true, stream_options: { include_usage: true }, temperature: 0.2, ...quick(model) }, { signal }), skip, (a) => (who = a));
           for await (const chunk of completion) {
-            if (chunk.usage) note(chunk.model, chunk.usage);
+            if (chunk.usage) {
+              note(chunk.model, chunk.usage);
+              tokens = chunk.usage.total_tokens;
+            }
             const text = chunk.choices[0]?.delta?.content;
             if (!text) continue;
             program += text;
             if (mode !== "first") continue;
             wrote = true;
             write(text);
+          }
+          if (who) {
+            log({ ...modelLine(job, { ...who, ms: who.ms }, tokens), ok: true });
+            tried = Math.max(tried, chain_index(who));
           }
           if (mode === "first") {
             const root = withoutExtraViews(program);
@@ -371,22 +397,24 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
           if (wrote) write("\n");
           emit({ t: "restart" });
         };
-        let done = await draw(false);
-        if (!done) {
+        // A screen that fails the checks is drawn again by the next model in the chain, then the one after.
+        let done = await draw(0);
+        for (let i = 0; !done && i < 2; i++) {
           restart();
-          done = await draw(true);
+          log({ step: "model", endpoint: "check", detail: "that screen failed Hunch's checks, so the next model draws it", ok: false });
+          done = await draw(tried + 1);
         }
         if (!done) {
           restart();
           throw new Error(mode === "first" ? "The model didn't finish the screen. The posts were found, so try again." : "These posts don't split that way, so your screen is as it was. Try another question, or a new search.");
         }
         if (mode === "first") {
-          const better = suggest(await sharpen(done, posts, req.hunch, signal), posts, req.hunch);
+          const better = suggest(await sharpen(done, posts, req.hunch, signal, log), posts, req.hunch);
           if (better !== done) {
             restart();
             write(better);
           }
-        } else write(mode === "edit" ? await sharpen(done, posts, req.hunch, signal) : done);
+        } else write(mode === "edit" ? await sharpen(done, posts, req.hunch, signal, log) : done);
         controller.close();
       } catch (e) {
         if (signal?.aborted) return controller.error(e);

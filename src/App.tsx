@@ -35,6 +35,8 @@ export function App() {
   const [threads, setThreads] = useState<Record<string, ThreadState>>({});
   const [selection, setSelection] = useState<Selection | null>(null);
   const [lifted, setLifted] = useState<string | null>(null);
+  /** What OpenUI's renderer reported about the screen: parts it couldn't draw, or a live query that failed. */
+  const [renderIssues, setRenderIssues] = useState<string[]>([]);
   const [followup, setFollowup] = useState("");
   const [initial, setInitial] = useState<Record<string, unknown>>({});
   /** Bumped when a patch sets a $variable, so the renderer starts from it. Drafts live outside the renderer and survive. */
@@ -85,6 +87,7 @@ export function App() {
     setReplay(null);
     setSelection(null);
     setLifted(null);
+    setRenderIssues([]);
     setFollowup("");
     setInitial({});
     vars.current = {};
@@ -207,6 +210,7 @@ export function App() {
     setThreads(loadThreads(false));
     setSelection(null);
     setLifted(null);
+    setRenderIssues([]);
     setStartedAt(Number(h.id));
     vars.current = h.state ?? {};
     setInitial(vars.current);
@@ -258,6 +262,9 @@ export function App() {
   }), [posts, replay, seen, threads, update, selection, lifted, program, busy]);
 
   const runs = receipt.filter((l) => l.step === "run");
+  const ai = receipt.filter((l) => l.step === "model" && l.ok);
+  const onGateway = ai.filter((l) => l.provider === "OpenUI Gateway").length;
+  const writers = [...new Set(ai.map((l) => l.endpoint.replace(/^[\w-]+\//, "")))];
   // A run that failed and was answered by another tool is a switch, not a gap in the evidence.
   const job = (l: ReceiptLine) => l.detail.slice(0, l.detail.lastIndexOf(":"));
   const answered = new Set(runs.filter((l) => l.ok).map(job));
@@ -332,10 +339,17 @@ export function App() {
                   if (program) persist(program, posts, receipt);
                 }}
                 toolProvider={tools}
+                onError={(errors) => setRenderIssues(errors.filter((e) => (e as { severity?: string }).severity !== "warning").map((e) => (e.toolName ? `Latest posts couldn't load (${e.message})` : `${e.statementId ?? e.component ?? "A part"}: ${e.message}`)).slice(0, 3))}
                 onAction={(event) => {
                   if (event.type === "continue_conversation") void change(event.humanFriendlyMessage);
                 }}
               />
+            )}
+            {!busy && renderIssues.length > 0 && (
+              <details className="render-issues">
+                <summary>OpenUI drew the screen from the valid parts. {renderIssues.length} part{renderIssues.length === 1 ? " was" : "s were"} left out.</summary>
+                <ul>{renderIssues.map((m) => <li key={m}>{m}</li>)}</ul>
+              </details>
             )}
             {program && !isSample && (
               <form className="change" onSubmit={(e) => { e.preventDefault(); void change(followup); }}>
@@ -347,9 +361,9 @@ export function App() {
             {receipt.length > 0 && program && (
               <details className="receipt">
                 <summary>
-                  Where this came from: {posts.length} posts, {readCount} thread{readCount === 1 ? "" : "s"} read, {dollars(spent)} through Monid{unpriced ? ` (${unpriced} with no cost reported)` : ""}{switched ? `. ${switched} call${switched === 1 ? "" : "s"} moved to another tool after a limit or error` : ""}{failed ? `. ${failed} search${failed === 1 ? "" : "es"} couldn't run` : ""}
+                  Where this came from: {posts.length} posts, {readCount} thread{readCount === 1 ? "" : "s"} read, {dollars(spent)} through Monid{ai.length ? `, ${ai.length} AI steps (${onGateway === ai.length ? "all" : onGateway} through the OpenUI Gateway)` : ""}{unpriced ? ` (${unpriced} with no cost reported)` : ""}{switched ? `. ${switched} call${switched === 1 ? "" : "s"} moved to another tool after a limit or error` : ""}{failed ? `. ${failed} search${failed === 1 ? "" : "es"} couldn't run` : ""}
                 </summary>
-                <p>Each tool was found in Monid's catalog at run time. Costs are Monid's own record of each run. Free tools show $0.</p>
+                <p>Each tool was found in Monid's catalog at run time, and its cost is Monid's own record. The AI steps ran on the OpenUI Gateway{writers.length ? ` (${writers.join(", ")})` : ""}; the screen itself is OpenUI Lang, drawn by this page's components.</p>
                 <ol>
                   {receipt.map((l, i) => (
                     <li key={i} className={l.ok ? "" : "bad"}>

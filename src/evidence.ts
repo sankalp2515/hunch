@@ -304,7 +304,7 @@ export function pastQuestion(q: string | undefined, tried?: string): string {
 
 /** The money question must ask what the problem cost, not what they would pay. */
 export const costQuestion = (q: string | undefined): string =>
-  q && q.includes("?") && !HYPOTHETICAL.test(q) && !/\b(pay|r\d+|h\d+)\b/i.test(q) ? q : "Roughly how many hours, or how much money, did this cost you last month?";
+  q && q.includes("?") && !HYPOTHETICAL.test(q) && !/\bpay|\bwould\b|\b(r|h)\d+\b|\$|€|£/i.test(q) ? q : "Roughly how many hours, or how much money, did this cost you last month?";
 
 const IRREGULAR: Record<string, string> = { is: "are", was: "were", has: "have", does: "do", goes: "go", "isn't": "aren't", "wasn't": "weren't", "hasn't": "haven't", "doesn't": "don't" };
 const plain = (verb: string) => IRREGULAR[verb] ?? (/(ss|us|is)$/.test(verb) ? verb : /[^aeiou]ies$/.test(verb) ? verb.slice(0, -3) + "y" : /(sh|ch|x|ss|zz)es$/.test(verb) ? verb.slice(0, -2) : /s$/.test(verb) ? verb.slice(0, -1) : verb);

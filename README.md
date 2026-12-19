@@ -12,7 +12,7 @@ npm run demo
 ```
 Needs Node 20.19 or newer. It installs the locked dependencies, builds the page and serves it at http://localhost:8787. No keys needed: choose **Replay a recorded hunt**, which is one real Monid run with its posts, searches and costs. Press Ctrl+C to stop. Set `PORT` if 8787 is taken.
 
-For your own ideas, copy `.env.example` to `.env`, add a model key and a Monid key, and run it again.
+For your own ideas, copy `.env.example` to `.env`, add an OpenUI key (`npx @openuidev/cli@latest generate-api-key`) and a Monid key, and run it again.
 
 ## What you can do with the answer
 - **See who to ask, and who only looks like a match.** Each person comes with their own words, the age of the post, and what they already tried. Rejected matches stay visible with the reason.
@@ -36,8 +36,11 @@ The model proposes. These rules are code, in [`src/evidence.ts`](src/evidence.ts
 In 18 live hunts on 4 ideas, the checks stopped **27 of 62** people the model called worth asking, and **89 of 112** claims that someone pays or would pay. [How this was counted, and what it doesn't show](docs/measurement.md).
 
 ## How OpenUI is used
+Every AI step runs through the **OpenUI Gateway**: planning the searches, choosing threads, writing the screen in OpenUI Lang, writing each view a question adds, and writing the questions. It uses the Gateway's free Gemini models, and the receipt on the page names the model behind each step. Nebius is only a backup, used when the Gateway is over its limit or a screen fails the checks twice. In the recorded hunt, all 8 AI steps ran on the Gateway.
+
 | Feature | What it does for the founder | Where |
 |---|---|---|
+| OpenUI Gateway | Runs every AI step, with a chain of Gateway models before any backup | `server/models.ts` |
 | Custom component library | 14 components for this one job | `src/openui/library.tsx` |
 | Streaming | The decision appears first, then the people | `server/hunt.ts` |
 | Reactive variables | `$view` and `$days` re-sort the whole screen with no new answer | `Lenses`, `Recency`, `Inbox` |
@@ -45,6 +48,8 @@ In 18 live hunts on 4 ideas, the checks stopped **27 of 62** people the model ca
 | Actions | The money tab and suggested conditions ask for a change | `Lenses`, `Next` |
 | Patches | A question adds or swaps one view; everything else stays | `server/graft.ts` |
 | Generated prompts | Each kind of request is told only about the components it may use | `systemPrompt` in `server/hunt.ts` |
+| Saved renderer state | Reopening a hunt brings back the view and date window you left | `initialState`, `onStateUpdate` |
+| Renderer errors | A part OpenUI couldn't draw is named on the page, not silently dropped | `onError` in `src/App.tsx` |
 
 **Why patches are grafted.** Asked to edit the whole screen, the model got the money view right 8 times out of 12 and other changes 1 time out of 8. Now it writes only the panel the question is about, and the server attaches it. That was right 12 of 12 times for each.
 
@@ -73,7 +78,8 @@ It also deploys to Vercel as a static site with two functions in `api/`. That ha
 - Public Reddit and Hacker News posts only. Other places may say something different.
 - The checks are word rules, mostly for English. They can miss a real signal, so rejected matches stay readable.
 - Runs vary. The same idea can bring back different threads an hour later.
-- A live hunt takes about 30 to 40 seconds.
+- A live hunt takes about 60 to 80 seconds on the Gateway's free models, and about 30 on the Nebius backup. The recorded hunt opens in about a second.
+- The Gateway's free models have a daily limit. When it runs out, Hunch moves to the backup and says so on the receipt.
 - Hunts and drafts are saved in your browser only. Usernames are dropped before anything reaches the page or the model.
 
 Built for [Burn The Chat](https://www.burnthechat.com). MIT licence.

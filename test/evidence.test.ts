@@ -228,6 +228,7 @@ describe("questions", () => {
   it("asks what it cost, never what they would pay", () => {
     expect(costQuestion("How many hours did chasing take you last month?")).toMatch(/How many hours/);
     expect(costQuestion("What would you pay per month?")).toMatch(/cost you last month/);
+    expect(costQuestion("What would make a separate $10 tool worth adding?")).toMatch(/cost you last month/);
     expect(costQuestion("Ask the r15 dev what it costs them?")).toMatch(/cost you last month/);
   });
 });

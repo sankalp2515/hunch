@@ -104,6 +104,15 @@ describe("a hunt, with Monid and the model simulated", () => {
     expect(kept).not.toContain("Would you");
   });
 
+  it("puts each model call on the receipt, on its own line", async () => {
+    fake({ screens: [FIRST] });
+    const out = await run({ hunch: "Invoices" });
+    const models = out.events.flatMap((e) => (e.t === "receipt" && e.line.step === "model" ? [e.line.detail] : []));
+    expect(models.some((d) => d.startsWith("wrote the screen"))).toBe(true);
+    expect(models.some((d) => d.startsWith("planned the searches"))).toBe(true);
+    expect(out.program).not.toContain("\u001e");
+  });
+
   it("draws again with the backup when the first answer is a fragment", async () => {
     const f = fake({ screens: ['root = Hunt("x", [', FIRST] });
     const out = await run({ hunch: "Invoices" });

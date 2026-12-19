@@ -33,10 +33,11 @@ export interface Post {
 
 /** One line of the Monid receipt. Costs come from Monid's run record, never from the model. */
 export interface ReceiptLine {
-  step: "discover" | "inspect" | "run";
+  step: "discover" | "inspect" | "run" | "model";
   provider?: string;
   endpoint: string;
   detail: string;
+  /** For "model" lines: who answered, the OpenUI Gateway or the Nebius backup. Otherwise the Monid provider. */
   /** USD. Unset means Monid reported no cost, which is not the same as free. */
   cost?: number;
   ms?: number;
