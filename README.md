@@ -67,12 +67,12 @@ The receipt lists every call with the cost from Monid's own record. A missing co
 npm install
 npm run api         # API on :8787, reads .env
 npm run dev         # page on :5173
-npm test            # 126 tests, with Monid and the model simulated
+npm test            # 127 tests, with Monid and the model simulated
 npm run build       # component spec, typecheck, production build
 npm run record -- "Your idea"     # one real hunt, saved to fixtures/
 npm run measure     # what the checks did in your recorded hunts
 ```
-It also deploys to Vercel as a static site with two functions in `api/`. That has not been tested on Vercel yet.
+It runs on Vercel as a static site with two functions in `api/`: **https://hunch-rho.vercel.app**. Add `THESYS_API_KEY`, `MONID_API_KEY` and optionally `NEBIUS_TOKEN_FACTORY_API_KEY` in the project's environment variables to turn on live hunts. Each visitor gets 8 live hunts an hour, and the server stops at 200 a day (`HOURLY_LIMIT`, `DAILY_LIMIT`).
 
 ## Limits
 - Public Reddit and Hacker News posts only. Other places may say something different.

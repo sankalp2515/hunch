@@ -437,13 +437,20 @@ export async function fresh(topic: string, signal?: AbortSignal): Promise<{ rows
 
 const hits = new Map<string, number[]>();
 const RATE = Number(process.env.RATE_LIMIT ?? 12);
+const HOURLY = Number(process.env.HOURLY_LIMIT ?? 8);
+const DAILY = Number(process.env.DAILY_LIMIT ?? 200);
+let day = { date: "", count: 0 };
 
-/** A few hunts per caller per minute; each one spends Monid credit. */
+/** A few hunts per caller per minute and per hour, and a daily cap for the whole server: each live hunt spends Monid and model credit. */
 export function allow(ip: string, now = Date.now()): boolean {
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  if (recent.length >= RATE) return false;
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (day.date !== today) day = { date: today, count: 0 };
+  if (day.count >= DAILY) return false;
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+  if (recent.filter((t) => now - t < 60_000).length >= RATE || recent.length >= HOURLY) return false;
   recent.push(now);
   hits.set(ip, recent);
+  day.count++;
   if (hits.size > 5000) hits.clear();
   return true;
 }
@@ -476,7 +483,7 @@ export async function handle(request: Request, route: "hunt" | "fresh"): Promise
     return new Response(e instanceof Error ? e.message : "Bad request", { status: 400 });
   }
   if (!req.sample && (!modelReady() || !monidReady())) return new Response("Live hunts are off on this server: it has no model or Monid key yet. The recorded hunt still works.", { status: 503 });
-  if (!req.sample && !allow(ip)) return new Response("That's a lot of hunts. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
+  if (!req.sample && !allow(ip)) return new Response("That's the limit of live hunts for now. Try again later, or open the recorded hunt.", { status: 429, headers: { "Retry-After": "600" } });
   return new Response(hunt(req, request.signal), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
   });

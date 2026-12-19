@@ -6,3 +6,5 @@ dist
 .vercel
 fixtures/recorded-*.json
 .claude
+
+.vercel
