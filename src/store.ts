@@ -14,6 +14,8 @@ export interface SavedHunt {
   posts: Post[];
   receipt: ReceiptLine[];
   money: string[];
+  /** Tools the idea names, as the plan step read them and the idea's own words confirmed. */
+  names?: string[];
   /** Renderer variables such as $view and $days. */
   state: Record<string, unknown>;
   /** Threads from the hunt before this one on the same idea. */

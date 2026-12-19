@@ -182,6 +182,7 @@ async function run(tools: Tool[], want: Want, label: string, count: (output: unk
     const t0 = Date.now();
     let status = 0;
     let record: Json = {};
+    let unsure = false;
     try {
       await inspect(tool, emit, signal);
       const started = await call("/run", { provider: tool.provider, endpoint: tool.endpoint, input: fillInput(tool.input ?? null, want), maxCost: MAX_COST }, signal);
@@ -190,6 +191,8 @@ async function run(tools: Tool[], want: Want, label: string, count: (output: unk
     } catch (e) {
       if (signal?.aborted) throw e;
       record = { status: "timed out" };
+      // A run that timed out may still be running and billed, so the next tool isn't started on top of it.
+      unsure = (e as { name?: string })?.name === "TimeoutError";
     }
     if (status === 402) brokeUntil = Date.now() + 10 * 60_000;
     const http = ((record.providerResponse ?? {}) as { httpStatus?: number }).httpStatus ?? 200;
@@ -202,7 +205,7 @@ async function run(tools: Tool[], want: Want, label: string, count: (output: unk
     emit({ step: "run", provider: tool.provider, endpoint: tool.endpoint, detail: `${label}: ${ok ? `${n} ${n === 1 ? unit.replace(/ies$/, "y").replace(/s$/, "") : unit}` : why}`, cost: costOf(record), ms: Date.now() - t0, ok });
     if (ok) return { answered: true, output: empty ? undefined : record.output };
     // A run still going may yet be billed; starting another would pay twice.
-    if (/^(RUNNING|PENDING|QUEUED)$/.test(String(record.status))) break;
+    if (unsure || /^(RUNNING|PENDING|QUEUED)$/.test(String(record.status))) break;
   }
   return { answered: false };
 }
@@ -217,7 +220,8 @@ export async function search(src: Source, tools: Tool[], query: string, span: Sp
       if (post) authors.set(threadKey(post), authorOf(row));
       return post ? [post] : [];
     });
-  const r = await run(tools, { query, span, limit: 25 }, `"${query}"`, (o) => read(o).length, "posts", emit, signal);
+  // The same words run for this week and this month. Their labels differ, so one failing is never read as a switch to another tool.
+  const r = await run(tools, { query, span, limit: 25 }, span === "week" ? `"${query}", this week` : `"${query}"`, (o) => read(o).length, "posts", emit, signal);
   return { answered: r.answered, posts: r.answered ? read(r.output) : [] };
 }
 

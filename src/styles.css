@@ -42,7 +42,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 .view:focus, .detail:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.app { max-width: 1120px; margin: 0 auto; padding: 24px 24px 48px; min-height: 100vh; display: flex; flex-direction: column; }
+.app { max-width: 1480px; margin: 0 auto; padding: 24px clamp(20px, 3vw, 48px) 48px; min-height: 100vh; display: flex; flex-direction: column; }
 .top { display: flex; align-items: baseline; gap: 14px; }
 .brand { font-family: var(--serif); font-weight: 600; font-size: 26px; letter-spacing: -0.02em; text-decoration: none; }
 .brand::after { content: "."; color: var(--stop); }
@@ -177,7 +177,7 @@ main { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
 .recency button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* Inbox: list beside the open thread, or under it on a phone */
-.inbox { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 22px; align-items: start; }
+.inbox { display: grid; grid-template-columns: clamp(300px, 28%, 420px) minmax(0, 1fr); gap: 22px; align-items: start; }
 .rows { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 16px; }
 .detail { grid-column: 2; grid-row: 1; scroll-margin-top: 12px; }
 .rows h3, .shift h3, .misses h3, .col h3 { font-size: 14px; margin: 0 0 6px; color: var(--ink); }
@@ -305,3 +305,6 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
   .receipt li > span:nth-child(3) { grid-column: 1; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; } }
+
+/* Before a hunt the form stands alone: a readable line, not the full width the results use. */
+.app:not(.started) .ask { max-width: 980px; }

@@ -20,9 +20,9 @@ t2 = Thread("r2", "research", "Peer", "Builds one.", "q", "", "unclear", "")
 `;
 const MONEY = 'root = Money([], [], [], "Gap.", "How many hours?")\n';
 
-interface Fake { screens: string[]; search?: () => Response; posts?: object[]; questions?: Record<string, string> }
+interface Fake { screens: string[]; search?: (query: string) => Response | undefined; posts?: object[]; questions?: Record<string, string>; comments?: () => Response; broken?: number }
 
-function fake({ screens, search, posts, questions }: Fake) {
+function fake({ screens, search, posts, questions, comments: readReplies, broken = 0 }: Fake) {
   const prompts: string[] = [];
   const ran: string[] = [];
   let drawn = 0;
@@ -39,6 +39,11 @@ function fake({ screens, search, posts, questions }: Fake) {
       }
       prompts.push(String(body.messages[1].content));
       const reply = screens[Math.min(drawn++, screens.length - 1)];
+      // A stream that starts, then breaks: the server must treat it as one failed attempt.
+      if (drawn <= broken) {
+        const half = `data: ${JSON.stringify({ choices: [{ delta: { content: reply.slice(0, 40) } }] })}\n\n`;
+        return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(half)); c.error(new Error("socket hang up")); } }), { headers: { "Content-Type": "text/event-stream" } });
+      }
       const sse = (reply.match(/[\s\S]{1,17}/g) ?? []).map((c) => `data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}\n\n`).join("") + "data: [DONE]\n\n";
       return new Response(sse, { headers: { "Content-Type": "text/event-stream" } });
     }
@@ -46,9 +51,11 @@ function fake({ screens, search, posts, questions }: Fake) {
     if (url.pathname.endsWith("/discover")) return json({ results: /Hacker/.test(body.query) ? [] : [{ provider: "sft", endpoint: comments ? "/free/reddit/comments" : "/free/reddit/search", description: "Reddit", price: { amount: { value: 0 } } }] });
     if (url.pathname.endsWith("/inspect")) return json({ input: { body: { properties: comments ? { post: { type: "string" } } : { query: { type: "string" } } } } });
     ran.push(comments ? "read" : String(body.input.body.query));
+    if (comments && readReplies) return readReplies();
     if (comments) return json({ status: "COMPLETED", output: { comments: [{ author: "me", text: "It is still not paid, sadly." }] }, cost: { value: 0, currency: "USD" } });
-    if (search) return search();
     const q = String(body.input.body.query);
+    const answer = search?.(q);
+    if (answer) return answer;
     return json({ status: "COMPLETED", output: { posts: posts ?? [{ id: q.replace(/\W/g, ""), title: `Help with a ${q} please`, subreddit: "freelance", author: "me", comments: 3, postedAt: new Date().toISOString() }] }, cost: { value: 0, currency: "USD" } });
   });
   return { prompts, ran, drawn: () => drawn };
@@ -90,7 +97,7 @@ describe("a hunt, with Monid and the model simulated", () => {
     expect(f.ran).toContain("read");
     const posts = out.events.flatMap((e) => (e.t === "posts" ? e.posts : []));
     expect(posts[0].replies).toEqual([{ by: "author", text: "It is still not paid, sadly." }]);
-    expect(out.events).toContainEqual({ t: "plan", money: ["invoice app pricing"] });
+    expect(out.events).toContainEqual({ t: "plan", money: ["invoice app pricing"], names: [] });
     expect(f.prompts[0]).toContain("AUTHOR REPLIED");
   });
 
@@ -169,6 +176,62 @@ describe("a hunt, with Monid and the model simulated", () => {
   it("says when the searches ran and found nothing", async () => {
     fake({ screens: [FIRST], posts: [] });
     expect((await run({ hunch: "Invoices" })).fail).toMatch(/searches ran, but no recent posts matched/);
+  });
+
+  it("warns when some searches fail, and still answers from the rest", async () => {
+    fake({ screens: [FIRST], search: (q) => (q === "chase client" ? new Response("{}", { status: 500 }) : undefined) });
+    const out = await run({ hunch: "Invoices" });
+    expect(out.fail).toBeUndefined();
+    expect(out.events.some((e) => e.t === "partial" && /searches couldn't run, so this answer may miss posts/.test(e.text))).toBe(true);
+  });
+
+  it("warns when thread replies can't be read, so an unread thread isn't taken for an open one", async () => {
+    fake({ screens: [FIRST], comments: () => new Response("{}", { status: 500 }) });
+    const out = await run({ hunch: "Invoices" });
+    const posts = out.events.flatMap((e) => (e.t === "posts" ? e.posts : []));
+    expect(posts[0].replies).toBeUndefined();
+    expect(out.events.some((e) => e.t === "partial" && /replies in 1 of 1 threads couldn't be read/.test(e.text))).toBe(true);
+  });
+
+  it("draws again with the next model when a stream breaks halfway, and says so", async () => {
+    const f = fake({ screens: [FIRST], broken: 1 });
+    const out = await run({ hunch: "Invoices" });
+    expect(f.drawn()).toBe(2);
+    expect(out.fail).toBeUndefined();
+    expect(complete(out.program)).toBe(true);
+    const lines = out.events.flatMap((e) => (e.t === "receipt" && e.line.step === "model" ? [e.line] : []));
+    expect(lines.some((l) => !l.ok && /stream broke/.test(l.detail))).toBe(true);
+  });
+
+  it("reports a failed latest-posts search instead of an empty week", async () => {
+    fake({ screens: [FIRST], search: () => new Response("{}", { status: 500 }) });
+    const res = await handle(new Request("http://x/api/fresh", { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "f" }, body: JSON.stringify({ topic: "late invoice" }) }), "fresh");
+    expect(res.status).toBe(502);
+    fake({ screens: [FIRST], posts: [] });
+    const quiet = await handle(new Request("http://x/api/fresh", { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "g" }, body: JSON.stringify({ topic: "late invoice" }) }), "fresh");
+    expect(quiet.status).toBe(200);
+    expect((await quiet.json()).rows).toEqual([]);
+  });
+
+  it("says whether live hunts can run, naming no keys", async () => {
+    const on = await (await handle(new Request("http://x/api/status"), "status")).json();
+    expect(on).toEqual({ live: true });
+    vi.stubEnv("MONID_API_KEY", "");
+    expect(await (await handle(new Request("http://x/api/status"), "status")).json()).toEqual({ live: false });
+  });
+
+  it("stops calling Monid and the models once the founder cancels", async () => {
+    const f = fake({ screens: [FIRST] });
+    const ctl = new AbortController();
+    const before = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      if (String(input).endsWith("/discover")) ctl.abort();
+      if (init?.signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      return before(input, init);
+    });
+    const res = await handle(new Request("http://x/api/hunt", { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "c" }, body: JSON.stringify({ hunch: "Invoices" }), signal: ctl.signal }), "hunt");
+    await expect(res.text()).rejects.toThrow();
+    expect(f.ran).toEqual([]);
   });
 
   it("needs keys for a live hunt, but not for the recording", async () => {

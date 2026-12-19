@@ -1,7 +1,7 @@
 import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField, useTriggerAction } from "@openuidev/react-lang";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { z } from "zod/v4";
-import { ageDays, backs, says, costQuestion, DEFAULT_WINDOW, excerpt, introduce, judge, locate, makes, meets, named, probe, toolLines, unbacked, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type Only as Rule, type RuledOut, type Ruling } from "../evidence";
+import { ageDays, backs, rejects, says, costQuestion, DEFAULT_WINDOW, excerpt, introduce, judge, locate, makes, meets, named, probe, toolLines, unbacked, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type Only as Rule, type RuledOut, type Ruling } from "../evidence";
 import { GoCtx, useHunt, type ThreadState } from "./context";
 import { LANES, MONEY_ASK, type Lane, type Post } from "./types";
 
@@ -215,7 +215,9 @@ function Verdict({ left, term, label, wider }: { left: Row[]; term: string; labe
           return (
             <li key={r.key} style={{ "--i": i } as CSSProperties}>
               <a className="who" href={r.post.url} target="_blank" rel="noreferrer">{r.p.who}</a>
-              <span className="miss">No “{term}” in the post or the writer's replies, so it moved to research.</span>
+              {r.ruling.proof
+                ? <span className="miss">They wrote against {term}, so it moved to research: <q>{clip(r.ruling.proof, 160)}</q></span>
+                : <span className="miss">No “{term}” in the post or the writer's replies, so it moved to research.</span>}
               {named ? <q className="instead"><b>Mentions {named.name}</b> “{clip(named.sentence, 140)}”</q> : <span className="instead">Mentions no tool in their own words.</span>}
             </li>
           );
@@ -273,7 +275,7 @@ function researchNote(idea: string, rows: Row[], days: number, asOf: number, thr
     `Scope: these results only, posts from the last ${days} days, as of ${day}. Quotes are the writers' own words.`,
     "",
     `Problem: ${many(pool.length, "post")} describe it in the writer's own words.`,
-    ...(term && pool.length ? [`Unresolved premise: ${term}. ${backed} of ${pool.length} mention it. A mention is not a request.`] : []),
+    ...(term && pool.length ? [`Unresolved premise: ${term}. ${backed} of ${pool.length} mention it${pool.some((r) => rejects(r.post, term)) ? `, ${pool.filter((r) => rejects(r.post, term)).length} wrote against it` : ""}. A mention is not a request.`] : []),
     ...(left.length && !lifted ? [`After the ${term ?? "founder's"} check, ${many(left.length, "post")} moved to research and nobody is left to ask on that condition.`] : []),
     "",
     "Evidence:",
@@ -286,12 +288,12 @@ function researchNote(idea: string, rows: Row[], days: number, asOf: number, thr
 }
 
 function ResearchNote({ rows, days }: { rows: Row[]; days: number }) {
-  const { asOf, threads, lifted } = useHunt();
+  const { asOf, threads, lifted, names } = useHunt();
   const idea = useContext(IdeaCtx);
   const only = useContext(OnlyCtx);
   const [state, setState] = useState<"" | "copied" | "blocked">("");
   const [text, setText] = useState("");
-  const term = only?.rule.words[0] ?? named(idea)[0];
+  const term = only?.rule.words[0] ?? named(idea, names)[0];
   if (!rows.length) return null;
   return (
     <div className="note-out">
@@ -317,7 +319,7 @@ const Inbox = defineComponent({
   description: "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer. `only` is the founder's condition, when they set one.",
   props: z.object({ threads: z.array(Thread.ref), days: z.number().optional(), only: z.optional(Only.ref) }),
   component: ({ props, renderNode }) => {
-    const { asOf, threads, selection, select, seen, editSearch, setLifted } = useHunt();
+    const { asOf, threads, selection, select, seen, editSearch, setLifted, names } = useHunt();
     const only = useContext(OnlyCtx);
     const rows = useContext(RowsCtx);
     const streaming = useIsStreaming();
@@ -335,7 +337,7 @@ const Inbox = defineComponent({
     const open = zero && !picked ? undefined : rows.find((r) => r.key === (zero ? picked : selection?.key)) ?? asking[0];
     const wider = [30, 90].filter((d) => d > days).map((d) => ({ d, n: rows.filter((r) => judge(r.post, r.p, asOf, d, threads[r.key]?.ruledOut, only?.lifted ? undefined : only?.rule).lane === "ask").length })).find((w) => w.n > 0);
     // The Decision above already counts a condition on something the idea names, with its own switch.
-    const counted = !!only && named(idea).some((w) => only.rule.words.some((x) => x.toLowerCase() === w.toLowerCase()));
+    const counted = !!only && named(idea, names).some((w) => only.rule.words.some((x) => x.toLowerCase() === w.toLowerCase()));
 
     if (!rows.length) return streaming ? null : <p className="none">None of these posts match the idea closely enough to show. Try describing the problem the way someone stuck with it would.</p>;
 
@@ -441,15 +443,17 @@ const Decision = defineComponent({
     // Evidence that the problem exists is not evidence that the founder's answer is wanted. The idea's named part is counted on its own.
     const idea = useContext(IdeaCtx);
     const only = useContext(OnlyCtx);
-    const { asks, busy, setLifted } = useHunt();
+    const { asks, busy, setLifted, names } = useHunt();
     const trigger = useTriggerAction();
     const left = rows.filter((r) => r.ruling.unmet);
     const pool = [...asking, ...left];
-    const named_ = named(idea);
+    const named_ = named(idea, names);
     const term = only?.rule.words[0] ?? named_[0];
     const backed = term ? pool.filter((r) => backs(r.post, term)).length : 0;
+    // "We stopped using Jira" names it, but against the idea. It never counts as a mention, and the screen says so.
+    const against = term ? pool.filter((r) => rejects(r.post, term)).length : 0;
     const zero = !streaming && !!only && !only.lifted && !asking.length && left.length > 0;
-    const claim = stands && pool.length ? unbacked(`${props.headline} ${props.because}`, idea, pool.map((r) => r.post)) : undefined;
+    const claim = stands && pool.length ? unbacked(`${props.headline} ${props.because}`, idea, pool.map((r) => r.post), names) : undefined;
     // While the answer streams its rows are not judged yet, so a line naming the idea's own tool waits until they are.
     const early = (t: string) => streaming && named_.some((w) => says(t, w));
     const check = term ? `Show only people who mention ${term}` : "";
@@ -465,7 +469,7 @@ const Decision = defineComponent({
       : stands ? (early(props.headline) || (claim && says(props.headline, claim)) ? "Ask the people who describe the problem" : intro(props.headline))
       : asking.length ? `Start with: ${asking[0].p.who}` : "Nobody here is ready to be asked yet";
     const because = zero
-      ? `The problem is real in these ${posts(pool.length)}. ${term} is unconfirmed: none of the writers names it. That covers these results, not everyone.`
+      ? `The problem is real in these ${posts(pool.length)}. ${term} is unconfirmed: ${against ? `${against === 1 ? "one writer" : `${against} writers`} turned against it, and nobody else names it` : "none of the writers names it"}. That covers these results, not everyone.`
       : relisted ? `None of these ${posts(asking.length)} mentions ${term}, and each still describes the problem. Let them tell you where the work goes.`
       : stands ? (early(props.because) ? "" : claim ? `${posts(pool.length)} describe the problem in the writer's own words. None of the ${pool.length} mentions ${claim}.` : intro(props.because))
       : asking.length ? `${asking[0].p.why} ${gone}` : gone || neutral(props.because);
@@ -485,7 +489,7 @@ const Decision = defineComponent({
               <>
                 <p>Your idea adds <b>{term}</b>. Test it against their words:</p>
                 <button type="button" className="test" disabled={busy} onClick={() => trigger(check)}>
-                  Check {term} fit <span>{backed} of {pool.length} {backed === 1 ? `mentions` : `mention`} it</span>
+                  Check {term} fit <span>{backed} of {pool.length} {backed === 1 ? `mentions` : `mention`} it{against ? `, ${against} against` : ""}</span>
                 </button>
               </>
             ) : zero ? (
@@ -499,7 +503,7 @@ const Decision = defineComponent({
                 {only.lifted && <button type="button" onClick={() => setLifted(null)}>Check {term} fit again</button>}
               </>
             ) : (
-              <p>{term}: <b>{backed} of {pool.length}</b> {backed === 1 ? "mentions" : "mention"} it. A mention is not a request.</p>
+              <p>{term}: <b>{backed} of {pool.length}</b> {backed === 1 ? "mentions" : "mention"} it{against ? `, ${against} wrote against it` : ""}. A mention is not a request.</p>
             )}
           </div>
         )}

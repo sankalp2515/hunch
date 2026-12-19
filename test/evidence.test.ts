@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageDays, backs, costQuestion, named, probe, tools, unbacked, introduce, judge, locate, makes, meets, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, safeNote, solvedLine, sourceOf, threadKey, type Claim } from "../src/evidence";
+import { ageDays, backs, costQuestion, named, rejects, stanceOn, probe, tools, unbacked, introduce, judge, locate, makes, meets, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, safeNote, solvedLine, sourceOf, threadKey, type Claim } from "../src/evidence";
 import type { Post } from "../src/openui/types";
 
 const NOW = Date.parse("2026-12-19T00:00:00Z");
@@ -301,5 +301,48 @@ describe("the problem and the founder's answer", () => {
     expect(long).toMatch(/^You wrote “spend about two hours just listening and taking notes”\./);
     expect(pastQuestion(long)).toBe(long);
     expect(probe("")).toBe("The last time that happened, where did the work end up, and what got lost?");
+  });
+});
+
+describe("an author who turned against the idea's tool", () => {
+  const condition = { label: "mentions Jira", words: ["Jira"] };
+  const left = post({ text: "We stopped using Jira because the tickets were a mess. I still lose action items after every standup." });
+  it("is never counted as a mention, and is kept apart as against", () => {
+    expect(backs(left, "Jira")).toBe(false);
+    expect(rejects(left, "Jira")).toBe(true);
+    expect(stanceOn(left, ["Jira"]).against).toMatch(/stopped using Jira/);
+  });
+  it("judges the clause, so a use with a complaint elsewhere still counts", () => {
+    const uses = post({ text: "We use Jira, but I don't trust the notes we paste in." });
+    expect(backs(uses, "Jira")).toBe(true);
+    expect(rejects(uses, "Jira")).toBe(false);
+    expect(backs(post({ text: "We moved away from Jira last year." }), "Jira")).toBe(false);
+    expect(backs(post({ text: "Everything ends up in Jira, which nobody reads." }), "Jira")).toBe(true);
+  });
+  it("leaves the shortlist under the founder's condition, with their own words as the reason", () => {
+    const r = judge(left, ask("I still lose action items after every standup"), NOW, 14, undefined, condition);
+    expect(r).toMatchObject({ lane: "research", unmet: true });
+    expect(r.proof).toMatch(/stopped using Jira/);
+    expect(meets(left, condition).proof).toBeUndefined();
+  });
+  it("still lets a commenter's mention count for nothing", () => {
+    const p = post({ replies: [{ by: "other", text: "Just put them in Jira." }] });
+    expect(meets(p, condition)).toMatchObject({ other: true });
+    expect(judge(p, ask("I keep rebuilding the same screen every week"), NOW, 14, undefined, condition).lane).toBe("research");
+  });
+});
+
+describe("names the idea uses that no list knows", () => {
+  it("takes a name the plan step read, only when the idea really says it", () => {
+    expect(named("turn notes into linear issues")).toEqual([]);
+    expect(named("turn notes into linear issues", ["linear"])).toEqual(["linear"]);
+    expect(named("Ninety rocks from meeting notes", ["Ninety"])).toEqual(["Ninety"]);
+    expect(named("turn notes into linear issues", ["Asana"])).toEqual([]);
+    expect(named("turn notes into linear issues", ["notes", "issues"])).toEqual([]);
+    expect(named("turn notes into jira tickets", ["jira"])).toEqual(["Jira"]);
+  });
+  it("lets the headline check catch a claim about that name", () => {
+    expect(unbacked("They want Linear issues", "turn notes into linear issues", [post()], ["linear"])).toBe("linear");
+    expect(unbacked("They want Linear issues", "turn notes into linear issues", [post({ text: "Our team lives in Linear." })], ["linear"])).toBeUndefined();
   });
 });

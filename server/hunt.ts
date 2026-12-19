@@ -90,13 +90,13 @@ export function parseRequest(body: unknown): HuntRequest {
 }
 
 const PLAN = `You plan searches that find people who have the problem behind a startup idea, right now. Reply with one JSON object and nothing else:
-{"who": "<who hits this problem, and doing what>", "stuck": "<the moment it hurts, as they would say it out loud>", "reddit": ["<5 searches>"], "hn": "<1 search>", "money": ["<2 searches>"]}
+{"who": "<who hits this problem, and doing what>", "stuck": "<the moment it hurts, as they would say it out loud>", "reddit": ["<5 searches>"], "hn": "<1 search>", "money": ["<2 searches>"], "names": ["<products or tools the idea itself names, copied exactly as the idea writes them, or none>"]}
 Reddit search only matches words, so each search is 2 to 5 plain words that would appear together in a post by that person. Think about who they are first: a tool for developers is needed by developers, so use the words they type, including the names of things they work with.
 - reddit, in this order: the pain in their words; asking how to do it; the workaround they use now; a complaint about a tool that exists, by name; the plain name of the category.
 - hn: the same problem in 2 or 3 plain words, no "Ask HN" or "Show HN".
 - money: what these people already pay for or call too expensive, each with a word like pricing, expensive, cost or subscription and the name of a real product or category.`;
 
-export interface Plan { reddit: string[]; hn: string; money: string[] }
+export interface Plan { reddit: string[]; hn: string; money: string[]; names: string[] }
 
 const words = (v: unknown, n: number) => (Array.isArray(v) ? v : []).map((x) => String(x).trim().slice(0, 100)).filter(Boolean).slice(0, n);
 
@@ -107,6 +107,8 @@ export async function plan(hunch: string, signal?: AbortSignal, log?: (l: Receip
     reddit: reddit.length ? reddit : [hunch.slice(0, 60)],
     hn: typeof raw?.hn === "string" && raw.hn ? raw.hn.slice(0, 100) : hunch.slice(0, 60),
     money: words(raw?.money, 2),
+    // The model only proposes. named() keeps a word only when the idea really says it.
+    names: named(hunch, words(raw?.names, 3)).filter((w) => words(raw?.names, 3).some((n) => n.toLowerCase() === w.toLowerCase())),
   };
 }
 
@@ -120,6 +122,9 @@ async function searchAll(finds: Find[], emit: Emit, authors: Map<string, string>
   const tools = new Map(await Promise.all(sources.map(async (s) => [s, await findTools(s, line, signal)] as const)));
   const results: SearchResult[] = await Promise.all(finds.map((f) => search(f.src, tools.get(f.src) ?? [], f.query, f.span, line, authors, signal)));
   if (!results.some((r) => r.answered)) throw new Error("Monid couldn't run any of the searches just now. Your idea wasn't judged. Try again in a minute.");
+  // Some searches broke: the answer stands on the rest, and the founder is told before reading it.
+  const missed = results.filter((r) => !r.answered).length;
+  if (missed) emit({ t: "partial", text: `${missed} of ${results.length} searches couldn't run, so this answer may miss posts. The rest ran.` });
   return results.map((r) => r.posts);
 }
 
@@ -176,6 +181,8 @@ export async function investigate(hunch: string, first: Post[], emit: Emit, auth
     emit({ t: "status", text: `Reading the replies in ${open.length} thread${open.length === 1 ? "" : "s"}` });
     const tools = await findTools(REPLIES, line, signal);
     await Promise.all(open.map(async (p) => replies.set(p.id, await readThread(tools, p, authors.get(threadKey(p)) ?? "", line, signal))));
+    const unread = open.filter((p) => !replies.get(p.id)).length;
+    if (unread) emit({ t: "partial", text: `The replies in ${unread} of ${open.length} threads couldn't be read. Those threads say "Replies not checked": read them before you write, in case it's already solved.` });
   }
   const read = (p: Post): Post => (p.comments === 0 ? { ...p, replies: [] } : replies.get(p.id) ? { ...p, replies: replies.get(p.id) } : p);
   // Threads that were read go first, so the answer is built on them. The rest is capped to keep the prompt small.
@@ -291,11 +298,11 @@ export async function sharpen(program: string, posts: Post[], hunch: string, sig
  * When the idea names something, such as Jira, and only some of these authors mention it, that is the condition worth offering:
  * it can be checked word for word. Replaces a vaguer suggestion from the model.
  */
-export function suggest(program: string, posts: Post[], hunch: string): string {
+export function suggest(program: string, posts: Post[], hunch: string, names: string[] = []): string {
   const by = new Map(posts.map((p) => [p.id, p]));
   const shown = cited(program).split(",").flatMap((id) => by.get(id) ?? []);
   const next = statementsOf(program).find((st) => /^Next\(.*"change"\s*\)\s*$/s.test(st.value));
-  const word = named(hunch).find((w) => {
+  const word = named(hunch, names).find((w) => {
     const n = shown.filter((p) => meets(p, { label: w, words: [w] }).proof).length;
     return n > 0 && n < shown.length;
   });
@@ -336,10 +343,12 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
           return controller.close();
         }
         let posts = req.posts ?? [];
+        let names: string[] = [];
         if (!req.program || !req.followup) {
           emit({ t: "status", text: "Working out what people with this problem would write" });
           const p = await plan(req.hunch, signal, (l) => emit({ t: "receipt", line: l }));
-          emit({ t: "plan", money: p.money });
+          emit({ t: "plan", money: p.money, names: p.names });
+          names = p.names;
           emit({ t: "status", text: "Searching Reddit and Hacker News through Monid" });
           const authors = new Map<string, string>();
           posts = await gather(p, emit, authors, signal);
@@ -366,17 +375,27 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
           let who: Answered | undefined;
           let tokens: number | undefined;
           const completion = await withModel("screen", (client, model) => client.chat.completions.create({ model, messages, stream: true, stream_options: { include_usage: true }, temperature: 0.2, ...quick(model) }, { signal }), skip, (a) => (who = a));
-          for await (const chunk of completion) {
-            if (chunk.usage) {
-              note(chunk.model, chunk.usage);
-              tokens = chunk.usage.total_tokens;
+          try {
+            for await (const chunk of completion) {
+              if (chunk.usage) {
+                note(chunk.model, chunk.usage);
+                tokens = chunk.usage.total_tokens;
+              }
+              const text = chunk.choices[0]?.delta?.content;
+              if (!text) continue;
+              program += text;
+              if (mode !== "first") continue;
+              wrote = true;
+              write(text);
             }
-            const text = chunk.choices[0]?.delta?.content;
-            if (!text) continue;
-            program += text;
-            if (mode !== "first") continue;
-            wrote = true;
-            write(text);
+          } catch (e) {
+            // A stream that breaks halfway is a failed attempt, not a failed hunt: the next model draws the screen.
+            if (signal?.aborted) throw e;
+            if (who) {
+              log({ step: "model", provider: who.provider, endpoint: who.model, detail: `${job}: the stream broke after ${program.length} characters`, ms: who.ms, ok: false });
+              tried = Math.max(tried, chain_index(who));
+            }
+            return null;
           }
           if (who) {
             log({ ...modelLine(job, { ...who, ms: who.ms }, tokens), ok: true });
@@ -420,7 +439,7 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
           throw new Error(mode === "first" ? "The model didn't finish the screen. The posts were found, so try again." : "These posts don't split that way, so your screen is as it was. Try another question, or a new search.");
         }
         if (mode === "first") {
-          const better = suggest(await sharpen(done, posts, req.hunch, signal, log), posts, req.hunch);
+          const better = suggest(await sharpen(done, posts, req.hunch, signal, log), posts, req.hunch, names);
           if (better !== done) {
             restart();
             write(better);
@@ -442,7 +461,9 @@ export async function fresh(topic: string, signal?: AbortSignal): Promise<{ rows
   const receipt: ReceiptLine[] = [];
   const line = (l: ReceiptLine) => void (l.step === "run" && receipt.push(l));
   const tools = await findTools(REDDIT, line, signal);
-  const { posts } = await search(REDDIT, tools, topic.slice(0, 80), "week", line, new Map(), signal);
+  const { answered, posts } = await search(REDDIT, tools, topic.slice(0, 80), "week", line, new Map(), signal);
+  // A search that broke must not look like a quiet week.
+  if (!answered) throw new Error("The search for this week's posts couldn't run.");
   return { rows: number(posts, 12).filter((p) => !p.sameAs), receipt };
 }
 
@@ -468,8 +489,12 @@ export function allow(ip: string, now = Date.now()): boolean {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+/** Whether this server can run a live hunt, so the page can say so before the founder types. Names no keys. */
+export const status = () => json({ live: modelReady() && monidReady() }, 200);
+
 /** Fetch-style handler shared by the Vercel functions and the local dev server. */
-export async function handle(request: Request, route: "hunt" | "fresh"): Promise<Response> {
+export async function handle(request: Request, route: "hunt" | "fresh" | "status"): Promise<Response> {
+  if (route === "status") return request.method === "GET" ? status() : new Response("Method not allowed", { status: 405 });
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) return new Response("Send JSON", { status: 415 });
   const ip = request.headers.get("x-real-ip") ?? "local";
@@ -485,7 +510,7 @@ export async function handle(request: Request, route: "hunt" | "fresh"): Promise
     if ((body as { sample?: unknown }).sample === true) return json({ rows: SAMPLE.fresh });
     if (!monidReady()) return json({ rows: [] });
     if (!allow(ip)) return json({ rows: [] }, 429);
-    return json(await fresh(topic, request.signal).catch(() => ({ rows: [] })));
+    return fresh(topic, request.signal).then((r) => json(r), (e) => json({ rows: [], error: e instanceof Error ? e.message : "The search couldn't run." }, 502));
   }
   let req: HuntRequest;
   try {

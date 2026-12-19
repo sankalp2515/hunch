@@ -31,6 +31,12 @@ export function App() {
   const [receipt, setReceipt] = useState<ReceiptLine[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [money, setMoney] = useState<string[]>([]);
+  const [names, setNames] = useState<string[]>([]);
+  /** Whether this server can run a live hunt. Null until it answers. */
+  const [live, setLive] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch("/api/status").then((r) => (r.ok ? r.json() : null)).then((s: { live?: boolean } | null) => setLive(s?.live ?? null), () => setLive(null));
+  }, []);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [startedAt, setStartedAt] = useState(0);
   const [seen, setSeen] = useState<string[] | null>(null);
@@ -60,7 +66,10 @@ export function App() {
       setInput(e.idea);
     } else if (e.t === "receipt") setReceipt((r) => [...r, e.line]);
     else if (e.t === "posts") setPosts(e.posts);
-    else if (e.t === "plan") setMoney(e.money);
+    else if (e.t === "plan") {
+      setMoney(e.money);
+      setNames(e.names ?? []);
+    }
     else if (e.t === "build") setStatus("Building the screen");
     else if (e.t === "fail") setError(e.text);
     else if (e.t === "partial") setPartial((had) => (had.includes(e.text) ? had : [...had, e.text]));
@@ -88,6 +97,7 @@ export function App() {
     setReceipt([]);
     setPosts([]);
     setMoney([]);
+    setNames([]);
     setError("");
     setPartial([]);
     setReplay(null);
@@ -106,14 +116,17 @@ export function App() {
     setBusy(true);
     setGeneration((g) => g + 1);
     // Kept outside React state so the finished hunt is saved exactly as it arrived.
-    const got = { posts: [] as Post[], receipt: [] as ReceiptLine[], money: [] as string[] };
+    const got = { posts: [] as Post[], receipt: [] as ReceiptLine[], money: [] as string[], names: [] as string[] };
     try {
       const final = await streamHunt({ hunch: h || "sample", sample: asSample }, {
         onEvent: (e) => {
           if (run.signal.aborted) return;
           if (e.t === "posts") got.posts = e.posts;
           if (e.t === "receipt") got.receipt.push(e.line);
-          if (e.t === "plan") got.money = e.money;
+          if (e.t === "plan") {
+            got.money = e.money;
+            got.names = e.names ?? [];
+          }
           onEvent(e);
         },
         onProgram: (p) => !run.signal.aborted && setShown(p),
@@ -214,6 +227,7 @@ export function App() {
     setPosts(h.posts);
     setReceipt(h.receipt);
     setMoney(h.money ?? []);
+    setNames(h.names ?? []);
     setSeen(h.seen);
     setThreads(loadThreads(false));
     setSelection(null);
@@ -266,6 +280,7 @@ export function App() {
         if (r.receipt?.length) setReceipt((had) => [...had, ...r.receipt!]);
         return r;
       });
+      p.catch(() => latest.current.delete(topic));
       latest.current.set(topic, p);
       return p;
     },
@@ -285,19 +300,24 @@ export function App() {
     setLifted: (label: string | null) => { setLifted(label); setAnnounce(label ? `Showing everyone, not only “${label}”.` : "The condition is on again."); },
     views: viewsIn(program),
     busy,
+    names,
     search: (text: string) => { setInput(text); window.scrollTo({ top: 0 }); void start(text); },
     editSearch: () => { box.current?.focus(); box.current?.select(); },
-  }), [posts, replay, seen, threads, update, selection, lifted, program, busy]);
+  }), [posts, replay, seen, threads, update, selection, lifted, program, busy, names]);
 
   const runs = receipt.filter((l) => l.step === "run");
   const ai = receipt.filter((l) => l.step === "model" && l.ok);
+  // Attempts that failed are counted apart from the steps that answered, so a redraw never looks free.
+  const redrawn = receipt.filter((l) => l.step === "model" && l.endpoint === "check").length;
   const onGateway = ai.filter((l) => l.provider === "OpenUI Gateway").length;
   const writers = [...new Set(ai.map((l) => l.endpoint.replace(/^[\w-]+\//, "")))];
   // A run that failed and was answered by another tool is a switch, not a gap in the evidence.
   const job = (l: ReceiptLine) => l.detail.slice(0, l.detail.lastIndexOf(":"));
   const answered = new Set(runs.filter((l) => l.ok).map(job));
   const switched = runs.filter((l) => !l.ok && answered.has(job(l))).length;
-  const failed = new Set(runs.filter((l) => !l.ok && !answered.has(job(l))).map(job)).size;
+  const missing = [...new Set(runs.filter((l) => !l.ok && !answered.has(job(l))).map(job))];
+  const unread = missing.filter((j) => j.startsWith("replies to")).length;
+  const failed = missing.length - unread;
   const unpriced = runs.filter((l) => l.ok && l.cost === undefined).length;
   const spent = runs.reduce((s, l) => s + (l.cost ?? 0), 0);
   const readCount = posts.filter((p) => p.replies?.length).length;
@@ -322,12 +342,17 @@ export function App() {
           </div>
           {!started && (
             <>
+              {live === false && <p className="partial" role="status">Live hunts are off on this server right now: it has no model or Monid key. The recorded hunt below still works end to end.</p>}
               <div className="examples">
-                <button type="button" className="sample primary" onClick={() => void start("", true)}>Replay the recorded Jira hunt</button>
-                <span className="examples-note">Opens in a second, no keys. Or try:</span>
-                {EXAMPLES.map((x) => (
-                  <button type="button" key={x} onClick={() => { setInput(x); void start(x); }}>{x}</button>
-                ))}
+                {live !== false && (
+                  <>
+                    <span className="examples-note">A live hunt takes about a minute. Try one:</span>
+                    {EXAMPLES.map((x) => (
+                      <button type="button" key={x} onClick={() => { setInput(x); void start(x); }}>{x}</button>
+                    ))}
+                  </>
+                )}
+                <button type="button" className={`sample${live === false ? " primary" : ""}`} onClick={() => void start("", true)}>{live === false ? "Replay the recorded Jira hunt" : "Or replay a recorded hunt, no wait"}</button>
               </div>
               {hunts.length > 0 && (
                 <div className="saved">
@@ -397,7 +422,7 @@ export function App() {
             {receipt.length > 0 && program && (
               <details className="receipt">
                 <summary>
-                  Where this came from: {posts.length} posts, {readCount} thread{readCount === 1 ? "" : "s"} read, {dollars(spent)} through Monid{ai.length ? `, ${ai.length} AI steps (${onGateway === ai.length ? "all" : onGateway} through the OpenUI Gateway)` : ""}{unpriced ? ` (${unpriced} with no cost reported)` : ""}{switched ? `. ${switched} call${switched === 1 ? "" : "s"} moved to another tool after a limit or error` : ""}{failed ? `. ${failed} search${failed === 1 ? "" : "es"} couldn't run` : ""}
+                  Where this came from: {posts.length} posts, {readCount} thread{readCount === 1 ? "" : "s"} read, {dollars(spent)} through Monid{ai.length ? `, ${ai.length} AI steps (${onGateway === ai.length ? "all" : onGateway} through the OpenUI Gateway)` : ""}{unpriced ? ` (${unpriced} with no cost reported)` : ""}{switched ? `. ${switched} call${switched === 1 ? "" : "s"} moved to another tool after a limit or error` : ""}{failed ? `. ${failed} search${failed === 1 ? "" : "es"} couldn't run` : ""}{unread ? `. ${unread} thread${unread === 1 ? "" : "s"} couldn't be read` : ""}{redrawn ? `. ${redrawn} model attempt${redrawn === 1 ? "" : "s"} failed and ${redrawn === 1 ? "was" : "were"} redrawn` : ""}
                 </summary>
                 <p>Each tool was found in Monid's catalog at run time, and its cost is Monid's own record. The AI steps ran on the OpenUI Gateway{writers.length ? ` (${writers.join(", ")})` : ""}; the screen itself is OpenUI Lang, drawn by this page's components.</p>
                 <ol>

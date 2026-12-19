@@ -37,6 +37,8 @@ export interface HuntContext {
   /** Views already on the screen, so switching back needs no new answer. */
   views: Set<string>;
   busy: boolean;
+  /** Tools the idea names that no fixed list knows, such as "linear" in "notes into linear issues". Each one is a word of the idea. */
+  names?: string[];
   /** Starts a new hunt. */
   search: (idea: string) => void;
   editSearch: () => void;

@@ -17,7 +17,7 @@ const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".j
 
 const server = createServer(async (req, res) => {
   const path = new URL(req.url ?? "/", "http://localhost").pathname;
-  const route = path === "/api/fresh" ? "fresh" : path === "/api/hunt" ? "hunt" : null;
+  const route = path === "/api/fresh" ? "fresh" : path === "/api/hunt" ? "hunt" : path === "/api/status" ? "status" : null;
   if (!route) {
     const file = SITE && join(SITE, normalize(path === "/" || path === "/hunt" || path === "/hunt/" ? "/index.html" : decodeURIComponent(path)));
     if (!file || !file.startsWith(SITE + sep) || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end("Not found");

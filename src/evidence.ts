@@ -131,45 +131,73 @@ export const says = (text: string, word: string) => {
   return w.length > 1 && new RegExp(`(^|[^\\p{L}\\p{N}])${w}(?:e?s)?(?![\\p{L}\\p{N}])`, "iu").test(text);
 };
 
-/** The author's own sentence that meets the condition, or who else does. Only the author's words can meet it. */
-export function meets(post: Post, only: Only): { proof?: string; other: boolean } {
+/** Words that turn a mention into its opposite: "we stopped using Jira", "never want Jira tickets". */
+const AGAINST = /\b(not|never|no longer|stopped|quit|left|ditched|dropped|abandoned|got rid of|moved (?:off|away from)|switched (?:off|away from)|instead of|hate[ds]?|can['’]?t stand|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|isn['’]?t|aren['’]?t|wasn['’]?t)\b/i;
+/** Where one thought ends inside a sentence: "We use Jira, but I don't trust the notes" is two. */
+const CLAUSE = /[,;:]\s+|\s+[-–—]\s+|\s+\b(?:but|though|although|because|since|while|whereas|yet|so|and then)\b\s+/i;
+const clauses = (s: string) => s.split(CLAUSE).filter(Boolean);
+
+/**
+ * How the author's own words stand on a word: they use or want it, they turned against it, or they never name it.
+ * Judged by the clause it sits in, so "we use Jira but I don't trust the notes" is a use, and "we stopped using Jira" is not.
+ */
+export function stanceOn(post: Post, words: string[]): { uses?: string; against?: string } {
+  const hit = (t: string) => words.some((w) => says(t, w));
+  let against: string | undefined;
+  for (const s of ownWords(post).flatMap(sentences)) {
+    const named = clauses(s).filter(hit);
+    if (!named.length) continue;
+    if (named.some((c) => !AGAINST.test(c))) return { uses: s };
+    against ??= s;
+  }
+  return { against };
+}
+
+/**
+ * The author's own sentence that meets the condition, or who else does. Only the author's words can meet it,
+ * and a sentence that turns against it ("we stopped using Jira") is kept apart as `against`, never as proof.
+ */
+export function meets(post: Post, only: Only): { proof?: string; against?: string; other: boolean } {
+  const { uses, against } = stanceOn(post, only.words);
   const hit = (t: string) => only.words.some((w) => says(t, w));
-  const proof = ownWords(post).flatMap(sentences).find(hit);
-  return { proof, other: !proof && (post.replies ?? []).some((r) => r.by === "other" && hit(r.text)) };
+  return { proof: uses, against, other: !uses && !against && (post.replies ?? []).some((r) => r.by === "other" && hit(r.text)) };
 }
 
 /**
  * What an idea names, such as Jira in "turns meeting notes into Jira tickets". That part is the founder's premise:
  * a thread can show the problem and still say nothing about it, so it is checked on its own.
  */
-export function named(idea: string): string[] {
+export function named(idea: string, extra: string[] = []): string[] {
   // A capital inside the idea is a name. At the start, or typed in lowercase, only a known tool counts, so "Sync" or "notes" never do.
   const capitals = (idea.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).filter((w) => w.length > 2 && !/^(AI|API|SDK|UI|UX|LLM|App|Apps)$/.test(w));
   const known = (idea.match(/[\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).flatMap((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? []);
-  const all = [...known, ...capitals].map((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? w);
+  // Names the plan step read in the idea, such as "linear" in "notes into linear issues". Kept only when the idea really says them.
+  const read = extra.map((w) => w.trim()).filter((w) => w.length > 2 && w.length < 40 && says(idea, w) && !/^(ai|api|sdk|ui|ux|llm|apps?|tool|tools|notes?|tickets?|tasks?|issues?|app)$/i.test(w));
+  const all = [...known, ...capitals, ...read].map((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? w);
   const order = (w: string) => idea.toLowerCase().indexOf(w.toLowerCase());
-  return [...new Set(all)].sort((a, b) => order(a) - order(b));
+  const seen = new Set<string>();
+  return all.filter((w) => !seen.has(w.toLowerCase()) && !!seen.add(w.toLowerCase())).sort((a, b) => order(a) - order(b));
 }
 /** Tools a founder may type in lowercase or first, as in "jira tickets from notes". Words that are also ordinary English (Linear, Teams, Zoom) count only when capitalised mid-idea. */
 const KNOWN = ["Jira", "Asana", "Trello", "Notion", "Slack", "Confluence", "ClickUp", "Airtable", "GitHub", "GitLab", "Salesforce", "HubSpot", "Shopify", "Stripe", "QuickBooks", "Xero", "Zapier", "Figma", "Excel", "Discord", "WhatsApp", "Gmail", "Outlook", "Calendly", "Monday.com", "Basecamp", "Webflow", "WordPress"];
 
-/** The author's own words name it. */
-export const backs = (post: Post, word: string) => !!meets(post, { label: word, words: [word] }).proof;
+/** The author's own words name it without turning against it. */
+export const backs = (post: Post, word: string) => !!stanceOn(post, [word]).uses;
 
-/** Words that turn a mention into its opposite: "we stopped using Jira", "never want Jira tickets". */
-const AGAINST = /\b(not|never|no longer|stopped|quit|left|ditched|dropped|moved (?:off|away from)|instead of|hate|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|isn['’]?t)\b/i;
+/** The author's own words name it only to turn against it. */
+export const rejects = (post: Post, word: string) => !!stanceOn(post, [word]).against && !backs(post, word);
 
 /** The author's own sentence that names it without turning against it. A mention is the most it shows, never demand. */
 export function mentionOf(post: Post, word: string): string | undefined {
-  return ownWords(post).flatMap(sentences).find((s) => says(s, word) && !AGAINST.test(s));
+  return stanceOn(post, [word]).uses;
 }
 
 /**
  * A word from the idea that the model's text uses while none of these authors names it, or only to turn against it.
  * Then the text speaks for them, and the screen says so instead.
  */
-export function unbacked(text: string, idea: string, posts: Post[]): string | undefined {
-  return named(idea).find((w) => says(text, w) && !posts.some((p) => mentionOf(p, w)));
+export function unbacked(text: string, idea: string, posts: Post[], extra: string[] = []): string | undefined {
+  return named(idea, extra).find((w) => says(text, w) && !posts.some((p) => mentionOf(p, w)));
 }
 
 const NOT_A_NAME = /^(I|I'm|I’m|I'd|I’d|I've|I’ve|AI|The|This|That|That's|That’s|These|Those|It|It's|It’s|There|What|What's|What’s|Which|Who|When|Where|Why|How|My|Our|We|You|They|He|She|Everyone|Someone|Anyone|Nobody|Nothing|Everything|Any|Has|Have|Do|Does|Did|And|But|So|Or|For|If|Ideally|Half|A|An|Also|Just|Then|Now|Yes|No|Thanks|Edit|Update|Reddit|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)$/;
@@ -248,6 +276,7 @@ export function judge(post: Post, claim: Claim, asOf: number, window = DEFAULT_W
   const down = (why: string, proof?: string): Ruling => ({ lane: "research", why, proof });
   if (only) {
     const m = meets(post, only);
+    if (!m.proof && m.against) return { ...down(`The author wrote against it, so they don't fit "${only.label}".`, m.against), unmet: true };
     if (!m.proof) return { ...down(m.other ? `Someone else in the thread fits "${only.label}", but the author's own words don't show it.` : `Nothing the author wrote shows "${only.label}".`), unmet: true };
   }
   const solved = solvedLine(post);

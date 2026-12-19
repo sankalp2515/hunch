@@ -52,3 +52,29 @@ describe("the recorded Jira screen", () => {
     expect(text).toMatch(/Worth asking 3/);
   });
 });
+
+describe("an author who left the idea's tool", () => {
+  const at = Date.parse("2026-12-19T08:00:00Z");
+  const mk = (id: string, text: string): Post => ({ id, source: "reddit", title: "Losing action items after meetings", text, url: `https://www.reddit.com/comments/${id}x/`, community: "r/pm", date: new Date(at - 2 * 86_400_000).toISOString(), comments: 0, replies: [] });
+  const two = [mk("r1", "We stopped using Jira because the tickets were a mess. I still lose action items after every standup."), mk("r2", "I still lose action items after every client call and nobody owns them.")];
+  const base = `root = Hunt("A tool that turns meeting notes into Jira tickets", [talk])
+$view = "talk"
+$days = 14
+talk = View("talk", $view, [decision, recency, inbox])
+decision = Decision("r2", "Ask these two how they track action items", "Both lose action items after meetings.", "Whether they track them anywhere today")
+recency = Recency($days)
+inbox = Inbox([t1, t2], $days)
+t1 = Thread("r1", "ask", "Team lead", "Loses action items.", "I still lose action items after every standup", "", "open", "What happened last time?")
+t2 = Thread("r2", "ask", "Consultant", "Loses action items.", "I still lose action items after every client call", "", "open", "What happened last time?")`;
+  const over = { posts: Object.fromEntries(two.map((p) => [p.id, p])), asOf: at, asks: null };
+  it("is counted as against, not as a mention", () => {
+    expect(screen(base, false, over)).toMatch(/Check Jira fit 0 of 2 mention it, 1 against/);
+  });
+  it("is never the one to start with under the Jira check", () => {
+    const text = screen(base.replace("inbox = Inbox([t1, t2], $days)", 'inbox = Inbox([t1, t2], $days, only)\nonly = Only("mentions Jira", ["Jira"])'), false, over);
+    expect(text).not.toMatch(/Start with: Team lead/);
+    expect(text).not.toMatch(/Fits “mentions Jira”/);
+    expect(text).toMatch(/one writer turned against it/);
+    expect(text).toMatch(/They wrote against Jira, so it moved to research/);
+  });
+});

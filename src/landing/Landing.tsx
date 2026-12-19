@@ -35,7 +35,7 @@ function IdeaForm({ id, big }: { id: string; big?: boolean }) {
     <form className={`idea${big ? " idea-big" : ""}`} onSubmit={(e) => { e.preventDefault(); if (text.trim()) go(text); }}>
       <label htmlFor={id} className="sr-only">What are you thinking of building?</label>
       <input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="What are you thinking of building?" autoComplete="off" maxLength={300} />
-      <button className={`btn ${big ? "btn-line" : "btn-ink"}`} disabled={!text.trim()}>Hunt my idea live</button>
+      <button className="btn btn-ink" disabled={!text.trim()}>Find who to ask</button>
     </form>
   );
 }
@@ -52,7 +52,10 @@ function Nav() {
           <a href="#questions">Questions</a>
           <a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a>
         </nav>
-        <a className="btn btn-ink btn-sm" href={REPLAY}>Replay a hunt</a>
+        <div className="nav-actions">
+          <a className="nav-replay" href={REPLAY}>Replay</a>
+          <a className="btn btn-ink btn-sm" href="/hunt">Open Hunch</a>
+        </div>
       </div>
     </header>
   );
@@ -67,11 +70,11 @@ function Hero() {
         <div className="hero-copy" data-enter>
           <h1 id="hero-title">Test your startup idea against what people actually wrote.</h1>
           <p className="lede">Hunch searches Reddit and Hacker News, then shows who describes your problem, who pushes back, and which part of your idea nobody has mentioned yet. Every quote links to the thread it came from.</p>
-          <div className="hero-actions">
-            <a className="btn btn-ink btn-lg" href={REPLAY}>Replay the Jira hunt</a>
-            <span>Opens in a second, no sign-up or keys. A real hunt recorded {new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.</span>
-          </div>
+          {/* The working product comes first. The recording is the fallback for anyone who can't wait a minute. */}
           <IdeaForm id="hero-idea" big />
+          <p className="hero-alt">
+            No sign-up. A live hunt takes about a minute. <a href="/hunt">Open the app</a> or <a href={REPLAY}>replay a recorded hunt</a> from {new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.
+          </p>
         </div>
         <figure className="hero-sheet" data-enter aria-label={`The Hunch screen for “${idea}”, replayed from a recorded hunt`}>
           <div className="sheet-frame">
@@ -329,8 +332,8 @@ function Close() {
     <section className="close" aria-labelledby="close-title">
       <div className="wrap close-inner">
         <h2 id="close-title">Ask the people who’d know before you write the code.</h2>
-        <div className="hero-actions close-actions"><a className="btn btn-ink btn-lg" href={REPLAY}>Replay the Jira hunt</a></div>
         <IdeaForm id="close-idea" big />
+        <p className="hero-alt close-alt"><a href="/hunt">Open the app</a> or <a href={REPLAY}>replay the Jira hunt</a>.</p>
       </div>
     </section>
   );

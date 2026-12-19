@@ -45,6 +45,7 @@ export async function streamHunt(req: HuntRequest, h: StreamHandlers, signal?: A
 
 export async function latestPosts(topic: string, sample = false): Promise<{ rows: Post[]; receipt?: ReceiptLine[] }> {
   const res = await fetch("/api/fresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, sample }) });
-  if (!res.ok) return { rows: [] };
+  // A failed search is reported to the renderer, which says so on the screen, instead of reading as a quiet week.
+  if (!res.ok) throw new Error(res.status === 429 ? "the live search limit is reached for now" : ((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `request failed (${res.status})`);
   return res.json();
 }

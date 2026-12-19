@@ -1,5 +1,5 @@
 /* Field Notes landing page. Tokens live in styles.css, shared with the app. */
-.landing { --wrap: 1240px; --gutter: clamp(20px, 4vw, 48px); background: var(--paper); color: var(--ink); overflow-x: clip; }
+.landing { --wrap: 1520px; --gutter: clamp(20px, 3.2vw, 64px); background: var(--paper); color: var(--ink); overflow-x: clip; }
 .wrap { width: 100%; max-width: calc(var(--wrap) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
 .landing h1, .landing h2, .landing h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
 .landing p { text-wrap: pretty; }
@@ -33,6 +33,11 @@
 .nav nav { display: flex; gap: 28px; margin-left: auto; }
 .nav nav a { font-size: 14.5px; color: var(--ink-2); text-decoration: none; padding: 12px 0; transition: color 160ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .nav nav a:hover { color: var(--ink); } }
+.nav-actions { display: flex; align-items: center; gap: 18px; }
+.nav-replay { font-size: 14.5px; color: var(--ink-2); text-decoration: none; padding: 12px 0; min-height: 44px; display: inline-flex; align-items: center; transition: color 160ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .nav-replay:hover { color: var(--ink); } }
+.hero-alt a { color: var(--ink); text-underline-offset: 3px; }
+.close-alt { margin-top: 16px; }
 
 /* The idea form, used in the hero and the close */
 .idea { display: flex; gap: 10px; width: 100%; max-width: 620px; }
@@ -44,7 +49,7 @@
 /* Hero: the brand set large across the top, the real product standing over it on the right, the copy below on the left. */
 .hero { min-height: calc(100svh - 68px); display: flex; flex-direction: column; justify-content: center; padding: 20px 0 40px; overflow: clip; }
 .hero-stage { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto; column-gap: clamp(32px, 4vw, 64px); }
-.hero-word { grid-column: 1 / -1; grid-row: 1; margin: 0 0 0 -0.04em; font: 500 clamp(132px, 23.5vw, 400px)/0.76 var(--serif); letter-spacing: -0.055em; color: var(--ink); user-select: none; z-index: 0; }
+.hero-word { grid-column: 1 / -1; grid-row: 1; margin: 0 0 0 -0.04em; font: 500 clamp(132px, 23.5vw, 560px)/0.76 var(--serif); letter-spacing: -0.055em; color: var(--ink); user-select: none; z-index: 0; }
 .hero-word span { color: var(--stop); }
 .hero-copy { grid-column: 1; grid-row: 2; position: relative; z-index: 1; padding-top: clamp(14px, 1.8vw, 32px); }
 .hero h1 { font-size: clamp(30px, 2.8vw, 46px); line-height: 1.06; letter-spacing: -0.025em; max-width: 17ch; }
@@ -238,7 +243,7 @@
 }
 @media (max-width: 720px) {
   .nav nav { display: none; }
-  .nav-row .btn { margin-left: auto; }
+  .nav-actions { margin-left: auto; }
   .hero { padding-top: 24px; }
   .idea { flex-direction: column; }
   .idea input { flex: none; width: 100%; }

@@ -67,7 +67,7 @@ The receipt lists every call with the cost from Monid's own record. A missing co
 npm install
 npm run api         # API on :8787, reads .env
 npm run dev         # page on :5173
-npm test            # 140 tests, with Monid and the model simulated
+npm test            # 154 tests, with Monid and the model simulated
 npm run build       # component spec, typecheck, production build
 npm run record -- "Your idea"     # one real hunt, saved to fixtures/
 npm run measure     # what the checks did in your recorded hunts
@@ -76,7 +76,7 @@ It runs on Vercel as a static site with two functions in `api/`: **https://hunch
 
 **Before paid public traffic.** These counters live in each function instance's memory, so on Vercel they are per instance, not per deployment: several warm instances each allow their own 200. The real ceiling is the spend limit you set in Monid and the Gateway's free quota. Set a Monid budget first. When any limit is reached, live hunts answer 429 and the recorded hunt keeps working.
 
-**Ready check.** `/` and `/hunt#sample` load with no keys. A live hunt returns 503 with "no model or Monid key yet" until both keys are set. Logs hold status codes and timings only: ideas and posts are not logged, and an idea typed on the landing page reaches the app through session storage, not the address.
+**Ready check.** `/` and `/hunt#sample` load with no keys. `GET /api/status` answers `{"live": true}` only when both keys are set, and the app says so before anyone types. A live hunt returns 503 with "no model or Monid key yet" until both keys are set. Logs hold status codes and timings only: ideas and posts are not logged, and an idea typed on the landing page reaches the app through session storage, not the address.
 
 **Rollback.** Remove `MONID_API_KEY` (or redeploy the previous build from the Vercel dashboard). The site falls back to the recorded hunt with no code change.
 

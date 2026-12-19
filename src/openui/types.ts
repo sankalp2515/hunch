@@ -51,7 +51,7 @@ export type HuntEvent =
   | { t: "receipt"; line: ReceiptLine }
   | { t: "posts"; posts: Post[] }
   /** Searches to run if the founder asks about money. The page sends them back with that question. */
-  | { t: "plan"; money: string[] }
+  | { t: "plan"; money: string[]; names?: string[] }
   | { t: "build" }
   /** Throw away the program so far. A new one follows. */
   | { t: "restart" }
