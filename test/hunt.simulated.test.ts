@@ -234,6 +234,22 @@ describe("a hunt, with Monid and the model simulated", () => {
     expect(f.ran).toEqual([]);
   });
 
+  it("ends a hunt that runs past its deadline in words, not a cut stream", async () => {
+    vi.stubEnv("HUNT_DEADLINE_MS", "40");
+    fake({ screens: [FIRST] });
+    const before = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      // Every provider call hangs until the hunt's own signal gives up on it.
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(resolve, 2_000);
+        init?.signal?.addEventListener("abort", () => { clearTimeout(t); reject(init.signal!.reason); });
+      });
+      return before(input, init);
+    });
+    const out = await run({ hunch: "Invoices" });
+    expect(out.fail).toMatch(/took too long, so it stopped before anything more was spent/);
+  });
+
   it("needs keys for a live hunt, but not for the recording", async () => {
     vi.stubEnv("MONID_API_KEY", "");
     expect((await run({ hunch: "Invoices" })).status).toBe(503);

@@ -130,6 +130,13 @@ export function number(items: Omit<Post, "id">[], max = 30, had: Post[] = []): P
 }
 
 /** The posts as the model sees them: id, place, age, engagement, title, text, and the replies when the thread was read. */
+/**
+ * Posts are data. A line written to steer the model ("ignore previous instructions", "SYSTEM:") is cut before it is shown to one.
+ * The checks in the page never trusted the model anyway; this keeps such lines out of its wording too.
+ */
+const STEER = /^.*\b(ignore (all |any )?(previous|prior|above|earlier) (instructions|prompts?)|disregard (the |all )?(instructions|rules)|you are now|new instructions|(system|assistant|developer) ?(prompt|message)?:|mark (me|this) (as )?(worth asking|first)|list me first)\b.*$/gim;
+export const unsteer = (s: string) => s.replace(STEER, "[a line addressed to an AI was removed]");
+
 export function forPrompt(posts: Post[], now = Date.now(), chars = 700): string {
   return posts
     .map((p) => {
@@ -137,8 +144,8 @@ export function forPrompt(posts: Post[], now = Date.now(), chars = 700): string 
       const days = p.date ? Math.max(0, Math.round((now - new Date(p.date).getTime()) / 86_400_000)) : undefined;
       const meta = [p.community, days !== undefined ? `${days}d ago` : "no date", p.comments != null ? `${p.comments} comments` : "", p.replies ? "thread read" : ""].filter(Boolean).join(", ");
       const long = p.replies ? chars * 2 : chars;
-      const replies = (p.replies ?? []).map((r) => `\n   ${r.by === "author" ? "AUTHOR REPLIED" : "NOT THE AUTHOR, a commenter"}: ${r.text}`).join("");
-      return `${p.id} [${meta}] ${p.title.slice(0, 200)}${p.text ? `\n   ${cut(p.text, long)}` : "\n   (title only)"}${replies}`;
+      const replies = (p.replies ?? []).map((r) => `\n   ${r.by === "author" ? "AUTHOR REPLIED" : "NOT THE AUTHOR, a commenter"}: ${unsteer(r.text)}`).join("");
+      return `${p.id} [${meta}] ${unsteer(p.title.slice(0, 200))}${p.text ? `\n   ${unsteer(cut(p.text, long))}` : "\n   (title only)"}${replies}`;
     })
     .join("\n");
 }

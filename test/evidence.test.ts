@@ -335,14 +335,34 @@ describe("an author who turned against the idea's tool", () => {
 describe("names the idea uses that no list knows", () => {
   it("takes a name the plan step read, only when the idea really says it", () => {
     expect(named("turn notes into linear issues")).toEqual([]);
-    expect(named("turn notes into linear issues", ["linear"])).toEqual(["linear"]);
+    expect(named("turn notes into linear issues", ["Linear"])).toEqual(["Linear"]);
+    expect(named("turn notes into linear issues", ["linear"])).toEqual([]);
     expect(named("Ninety rocks from meeting notes", ["Ninety"])).toEqual(["Ninety"]);
     expect(named("turn notes into linear issues", ["Asana"])).toEqual([]);
     expect(named("turn notes into linear issues", ["notes", "issues"])).toEqual([]);
-    expect(named("turn notes into jira tickets", ["jira"])).toEqual(["Jira"]);
+    expect(named("turn notes into jira tickets", ["Jira"])).toEqual(["Jira"]);
+    // The reviewer's case: a plan that returns an ordinary word first must not make it the premise.
+    expect(named("A tool that turns meeting notes into Jira tickets", ["meeting", "Meeting", "Turns", "Jira"])).toEqual(["Jira"]);
+    expect(named("turn meeting notes into linear issues", ["Meeting", "Linear"])).toEqual(["Linear"]);
   });
   it("lets the headline check catch a claim about that name", () => {
-    expect(unbacked("They want Linear issues", "turn notes into linear issues", [post()], ["linear"])).toBe("linear");
-    expect(unbacked("They want Linear issues", "turn notes into linear issues", [post({ text: "Our team lives in Linear." })], ["linear"])).toBeUndefined();
+    expect(unbacked("They want Linear issues", "turn notes into linear issues", [post()], ["Linear"])).toBe("Linear");
+    expect(unbacked("They want Linear issues", "turn notes into linear issues", [post({ text: "Our team lives in Linear." })], ["Linear"])).toBeUndefined();
+  });
+});
+
+describe("leaving a tool is not complaining about it", () => {
+  const cases: [string, "uses" | "against"][] = [
+    ["We switched from Jira to Linear.", "against"], ["We replaced Jira with Linear.", "against"], ["We used to use Jira but moved on.", "against"],
+    ["We migrated off Jira last year.", "against"], ["We cancelled our Jira subscription.", "against"], ["Jira? Gone.", "against"],
+    ["We stopped using Jira.", "against"], ["We never want Jira tickets.", "against"], ["We don't use Jira.", "against"], ["We use Linear instead of Jira.", "against"],
+    ["We don't have time to update Jira after every meeting.", "uses"], ["I hate updating Jira tickets.", "uses"], ["We use Jira and I hate it.", "uses"],
+    ["We never fill in Jira.", "uses"], ["Not only Jira but Confluence too.", "uses"], ["They never stopped forcing us to use Jira.", "uses"],
+    ["We replaced Linear with Jira.", "uses"], ["We switched from Linear to Jira.", "uses"], ["We use Jira, but I don't trust the notes.", "uses"],
+    ["I left my job, we use Jira now.", "uses"], ["Everything ends up in Jira.", "uses"], ["We already use Jira.", "uses"],
+  ];
+  it.each(cases)("%s → %s", (text, want) => {
+    const s = stanceOn(post({ text }), ["Jira"]);
+    expect(s.uses ? "uses" : s.against ? "against" : "none").toBe(want);
   });
 });

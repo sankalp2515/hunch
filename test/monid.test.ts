@@ -164,3 +164,24 @@ describe("running tools", () => {
     expect(JSON.stringify(replies)).not.toMatch(/helper|SomeOne/);
   });
 });
+
+describe("a run whose answer broke after it was sent", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("does not start a second paid tool on top of it", async () => {
+    forgetTools();
+    vi.stubEnv("MONID_API_KEY", "test");
+    const runs: string[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      if (url.endsWith("/inspect")) return new Response(JSON.stringify({ input: { body: { properties: { query: { type: "string" } } } } }));
+      runs.push(body.provider);
+      throw new TypeError("fetch failed");
+    });
+    const tools = [{ provider: "anyapi", endpoint: "/reddit.search", price: 0.0008 }, { provider: "scrapecreators", endpoint: "/reddit/search", price: 0.002 }];
+    const r = await search(REDDIT, tools, "late invoice", "month", () => {}, new Map());
+    expect(r.answered).toBe(false);
+    expect(runs).toEqual(["anyapi"]);
+    vi.unstubAllEnvs();
+  });
+});

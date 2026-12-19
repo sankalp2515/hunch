@@ -108,7 +108,7 @@ export async function plan(hunch: string, signal?: AbortSignal, log?: (l: Receip
     hn: typeof raw?.hn === "string" && raw.hn ? raw.hn.slice(0, 100) : hunch.slice(0, 60),
     money: words(raw?.money, 2),
     // The model only proposes. named() keeps a word only when the idea really says it.
-    names: named(hunch, words(raw?.names, 3)).filter((w) => words(raw?.names, 3).some((n) => n.toLowerCase() === w.toLowerCase())),
+    names: named(hunch, words(raw?.names, 3)).filter((w) => words(raw?.names, 3).some((n) => n.toLowerCase() === w.toLowerCase()) && !named(hunch).some((k) => k.toLowerCase() === w.toLowerCase())),
   };
 }
 
@@ -447,7 +447,14 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
         } else write(mode === "edit" ? await sharpen(done, posts, req.hunch, signal, log) : done);
         controller.close();
       } catch (e) {
-        if (signal?.aborted) return controller.error(e);
+        // The founder left: stop quietly. The hunt ran out of time: say so, since nothing else will.
+        const late = (signal?.reason as { name?: string } | undefined)?.name === "TimeoutError";
+        if (signal?.aborted && !late) return controller.error(e);
+        if (late) {
+          if (wrote) write("\n");
+          emit({ t: "fail", text: "This hunt took too long, so it stopped before anything more was spent. Monid or the model was slow. Try again in a minute." });
+          return controller.close();
+        }
         if (wrote) write("\n");
         emit({ t: "fail", text: explain(e) });
         controller.close();
@@ -520,7 +527,9 @@ export async function handle(request: Request, route: "hunt" | "fresh" | "status
   }
   if (!req.sample && (!modelReady() || !monidReady())) return new Response("Live hunts are off on this server: it has no model or Monid key yet. The recorded hunt still works.", { status: 503 });
   if (!req.sample && !allow(ip)) return new Response("That's the limit of live hunts for now. Try again later, or open the recorded hunt.", { status: 429, headers: { "Retry-After": "600" } });
-  return new Response(hunt(req, request.signal), {
+  // One overall deadline, under the platform's 300 seconds, so a slow provider ends in words instead of a cut stream.
+  const deadline = AbortSignal.timeout(Number(process.env.HUNT_DEADLINE_MS ?? 270_000));
+  return new Response(hunt(req, AbortSignal.any([request.signal, deadline])), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
   });
 }

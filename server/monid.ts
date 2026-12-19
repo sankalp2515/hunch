@@ -183,16 +183,18 @@ async function run(tools: Tool[], want: Want, label: string, count: (output: unk
     let status = 0;
     let record: Json = {};
     let unsure = false;
+    let sent = false;
     try {
       await inspect(tool, emit, signal);
+      sent = true;
       const started = await call("/run", { provider: tool.provider, endpoint: tool.endpoint, input: fillInput(tool.input ?? null, want), maxCost: MAX_COST }, signal);
       status = started.status;
       record = await finish(started.json, signal);
     } catch (e) {
       if (signal?.aborted) throw e;
       record = { status: "timed out" };
-      // A run that timed out may still be running and billed, so the next tool isn't started on top of it.
-      unsure = (e as { name?: string })?.name === "TimeoutError";
+      // Once /run was sent, a broken answer may still be a running, billed run, so the next paid tool isn't started on top of it.
+      unsure = sent;
     }
     if (status === 402) brokeUntil = Date.now() + 10 * 60_000;
     const http = ((record.providerResponse ?? {}) as { httpStatus?: number }).httpStatus ?? 200;

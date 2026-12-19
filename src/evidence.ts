@@ -131,23 +131,32 @@ export const says = (text: string, word: string) => {
   return w.length > 1 && new RegExp(`(^|[^\\p{L}\\p{N}])${w}(?:e?s)?(?![\\p{L}\\p{N}])`, "iu").test(text);
 };
 
-/** Words that turn a mention into its opposite: "we stopped using Jira", "never want Jira tickets". */
-const AGAINST = /\b(not|never|no longer|stopped|quit|left|ditched|dropped|abandoned|got rid of|moved (?:off|away from)|switched (?:off|away from)|instead of|hate[ds]?|can['’]?t stand|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|isn['’]?t|aren['’]?t|wasn['’]?t)\b/i;
-/** Where one thought ends inside a sentence: "We use Jira, but I don't trust the notes" is two. */
-const CLAUSE = /[,;:]\s+|\s+[-–—]\s+|\s+\b(?:but|though|although|because|since|while|whereas|yet|so|and then)\b\s+/i;
-const clauses = (s: string) => s.split(CLAUSE).filter(Boolean);
+/**
+ * Leaving a tool is not complaining about it. "We switched from Jira", "we cancelled our Jira subscription" and
+ * "we don't use Jira" say the writer is not a user. "I hate updating Jira" and "we never fill in Jira" are users in pain,
+ * often the best people to ask, so they count as mentions.
+ */
+const LEFT_VERB = "(?:stopped|quit|ditched|dropped|abandoned|got rid of|cancell?ed|left|replaced|outgrew|moved on from|instead of|used to use|(?:switched|moved|migrated|went|came over)\\s+(?:off|away from|from|out of)|no longer (?:use|using|need|want|pay for)?|(?:don['’]?t|do not|doesn['’]?t|does not|never|won['’]?t|wouldn['’]?t|not)\\s+(?:even\\s+)?(?:use|using|used|want|need|touch|pay for|want to use|need to use))";
+/** Up to three words between the verb and the name, but never "to" or "with": "switched from Linear to Jira" left Linear, not Jira. */
+const FILL = "(?:(?!(?:to|with|by|into|onto|for|and|but)\\s)[\\p{L}\\p{N}'’]+\\s+){0,3}?";
+const esc = (w: string) => w.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const leftOf = (w: string) => new RegExp(`(?<!\\b(?:never|not|didn['’]?t|hasn['’]?t|haven['’]?t)\\s)\\b${LEFT_VERB}\\s+${FILL}${esc(w)}(?:e?s)?(?![\\p{L}\\p{N}])`, "iu");
+const goneOf = (w: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(w)}(?:e?s)?\\W{0,4}\\b(?:is |was |['’]s )?(?:gone|dead to (?:me|us)|history)\\b`, "iu");
+/** The sentence says the writer left this tool, or never used it. */
+const leaves = (s: string, w: string, all: string) => leftOf(w).test(s) || goneOf(w).test(all);
 
 /**
- * How the author's own words stand on a word: they use or want it, they turned against it, or they never name it.
- * Judged by the clause it sits in, so "we use Jira but I don't trust the notes" is a use, and "we stopped using Jira" is not.
+ * How the author's own words stand on a word: they use or want it, they left or refuse it, or they never name it.
+ * A user who complains still counts as a user.
  */
 export function stanceOn(post: Post, words: string[]): { uses?: string; against?: string } {
-  const hit = (t: string) => words.some((w) => says(t, w));
   let against: string | undefined;
+  // "Jira? Gone." splits into two sentences, so the short form is read across the author's whole text.
+  const all = ownWords(post).join(" ");
   for (const s of ownWords(post).flatMap(sentences)) {
-    const named = clauses(s).filter(hit);
+    const named = words.filter((w) => says(s, w));
     if (!named.length) continue;
-    if (named.some((c) => !AGAINST.test(c))) return { uses: s };
+    if (named.some((w) => !leaves(s, w, all))) return { uses: s };
     against ??= s;
   }
   return { against };
@@ -172,12 +181,18 @@ export function named(idea: string, extra: string[] = []): string[] {
   const capitals = (idea.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).filter((w) => w.length > 2 && !/^(AI|API|SDK|UI|UX|LLM|App|Apps)$/.test(w));
   const known = (idea.match(/[\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).flatMap((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? []);
   // Names the plan step read in the idea, such as "linear" in "notes into linear issues". Kept only when the idea really says them.
-  const read = extra.map((w) => w.trim()).filter((w) => w.length > 2 && w.length < 40 && says(idea, w) && !/^(ai|api|sdk|ui|ux|llm|apps?|tool|tools|notes?|tickets?|tasks?|issues?|app)$/i.test(w));
-  const all = [...known, ...capitals, ...read].map((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? w);
+  // A product name is written as a name: "Linear", not "meeting". Ordinary words the plan step sometimes returns never count.
+  const read = extra.map((w) => w.trim()).filter((w) => w.length > 2 && w.length < 40 && /^[\p{Lu}\p{N}]/u.test(w) && says(idea, w) && !NOT_A_TOOL.test(w));
   const order = (w: string) => idea.toLowerCase().indexOf(w.toLowerCase());
+  const fix = (w: string) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? w;
+  // What the idea itself shows comes first, so the plan step's reading can never push "Jira" aside.
   const seen = new Set<string>();
-  return all.filter((w) => !seen.has(w.toLowerCase()) && !!seen.add(w.toLowerCase())).sort((a, b) => order(a) - order(b));
+  const once = (ws: string[]) => ws.map(fix).filter((w) => !seen.has(w.toLowerCase()) && !!seen.add(w.toLowerCase()));
+  return [...once([...known, ...capitals]).sort((a, b) => order(a) - order(b)), ...once(read).sort((a, b) => order(a) - order(b))];
 }
+/** Words an idea uses that are never a product, whatever a model says. */
+const NOT_A_TOOL = /^(ai|api|sdk|ui|ux|llm|apps?|tools?|notes?|tickets?|tasks?|issues?|meetings?|turns?|into|onto|from|with|for|team|people|users?|founders?|teams? of|data|email|emails|chat|calls?|docs?|files?|reports?|invoices?|clients?|customers?|projects?|items?|actions?|summaries|summary|platform|software|service|dashboard|assistant|agent|bot)$/i;
+
 /** Tools a founder may type in lowercase or first, as in "jira tickets from notes". Words that are also ordinary English (Linear, Teams, Zoom) count only when capitalised mid-idea. */
 const KNOWN = ["Jira", "Asana", "Trello", "Notion", "Slack", "Confluence", "ClickUp", "Airtable", "GitHub", "GitLab", "Salesforce", "HubSpot", "Shopify", "Stripe", "QuickBooks", "Xero", "Zapier", "Figma", "Excel", "Discord", "WhatsApp", "Gmail", "Outlook", "Calendly", "Monday.com", "Basecamp", "Webflow", "WordPress"];
 

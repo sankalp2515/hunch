@@ -26,7 +26,7 @@ Codex found the first screen saying teams want action items "sent to Jira" when 
 4. **Phone.** At 390 px: no sideways scroll, and the three counts stack.
 
 ## Verified
-- 154 tests, typecheck and production build pass. Evidence probes: 0 differences in 12.
+- 179 tests, typecheck and production build pass. Evidence probes: 0 differences in 12.
 - Clean copy with no `node_modules`: `npm run demo` installed, built and served the page. Sample worked, live correctly refused without keys. Windows only.
 - Live hunts through the page, including the money question (13 s) and reopening a saved hunt after refresh at no cost.
 - Real failover: the free Reddit tool hit its limit mid-hunt and a paid one finished the job.
