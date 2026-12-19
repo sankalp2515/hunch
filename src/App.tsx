@@ -301,7 +301,8 @@ export function App() {
   const unpriced = runs.filter((l) => l.ok && l.cost === undefined).length;
   const spent = runs.reduce((s, l) => s + (l.cost ?? 0), 0);
   const readCount = posts.filter((p) => p.replies?.length).length;
-  const started = idea !== "" || isSample || busy;
+  // A failed replay still counts as started, so its error is on screen instead of a silent start page.
+  const started = idea !== "" || isSample || busy || !!error;
   const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
   return (
@@ -322,10 +323,11 @@ export function App() {
           {!started && (
             <>
               <div className="examples">
+                <button type="button" className="sample primary" onClick={() => void start("", true)}>Replay the recorded Jira hunt</button>
+                <span className="examples-note">Opens in a second, no keys. Or try:</span>
                 {EXAMPLES.map((x) => (
                   <button type="button" key={x} onClick={() => { setInput(x); void start(x); }}>{x}</button>
                 ))}
-                <button type="button" className="sample" onClick={() => void start("", true)}>Replay a recorded hunt, no keys needed</button>
               </div>
               {hunts.length > 0 && (
                 <div className="saved">

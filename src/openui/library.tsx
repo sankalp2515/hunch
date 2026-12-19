@@ -473,8 +473,12 @@ const Decision = defineComponent({
 
     return (
       <header className={`decision${zero ? " is-zero" : ""}`}>
+        {/* The signature moment, set in type: the shortlist that was, struck, and what is left. */}
+        {zero && <p className="tally" aria-hidden><s>{left.length}</s><b>0</b></p>}
+        <div className="decision-text">
         <h2>{headline}</h2>
         {because ? <p>{because}</p> : streaming && <p className="pending">Checking the answer against the threads…</p>}
+        </div>
         {term && pool.length > 0 && !streaming && (
           <div className={`premise${zero ? " is-on" : ""}`} role="group" aria-label={`${term} fit`}>
             {offer ? (
@@ -486,7 +490,7 @@ const Decision = defineComponent({
               </>
             ) : zero ? (
               <>
-                <p><b className="count">{backed} of {pool.length}</b> {fit}. Worth asking: <s>{left.length}</s> → <b className="count">0</b></p>
+                <p><b className="count">{backed} of {pool.length}</b> {fit}, so nobody is left to ask on this condition.</p>
                 <button type="button" onClick={() => setLifted(only!.rule.label)}>Show everyone</button>
               </>
             ) : only ? (

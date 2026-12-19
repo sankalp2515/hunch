@@ -61,30 +61,33 @@ function Nav() {
 function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="wrap hero-grid">
+      <div className="wrap hero-stage">
+        {/* The brand set large, with the product standing over it: the screen is the hero, not a card beside a headline. */}
+        <p className="hero-word" aria-hidden data-enter>hunch<span>.</span></p>
         <div className="hero-copy" data-enter>
           <h1 id="hero-title">Test your startup idea against what people actually wrote.</h1>
           <p className="lede">Hunch searches Reddit and Hacker News, then shows who describes your problem, who pushes back, and which part of your idea nobody has mentioned yet. Every quote links to the thread it came from.</p>
           <div className="hero-actions">
             <a className="btn btn-ink btn-lg" href={REPLAY}>Replay the Jira hunt</a>
-            <span>Opens in a second. No sign-up, no keys, recorded {new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.</span>
+            <span>Opens in a second, no sign-up or keys. A real hunt recorded {new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.</span>
           </div>
           <IdeaForm id="hero-idea" big />
-          <p className="hero-alt">A live hunt takes about a minute and searches through Monid. The hosted version allows a few an hour.</p>
         </div>
         <figure className="hero-sheet" data-enter aria-label={`The Hunch screen for “${idea}”, replayed from a recorded hunt`}>
-          <div className="sheet-bar">
-            <span className="sheet-idea">{idea}</span>
-            <span className="sheet-cost">{usd(monidCost)}</span>
+          <div className="sheet-frame">
+            <div className="sheet-bar">
+              <span className="sheet-idea">{idea}</span>
+              <span className="sheet-cost">{usd(monidCost)} Monid</span>
+            </div>
+            <div className="sheet-scroll"><Sheet /></div>
           </div>
-          <div className="sheet-scroll"><Sheet /></div>
+          {/* Real figures for this one answer, pinned to the sheet's corners. */}
+          <figcaption className="sheet-specs">
+            <span>{found} posts found, {kept} kept, {read} read in full</span>
+            <span>{aiSteps} AI steps on the OpenUI Gateway</span>
+          </figcaption>
         </figure>
       </div>
-      <dl className="wrap hero-facts">
-        <div><dt>{found} found, {kept} kept</dt><dd>posts for the recorded hunt on the right, {read} threads read in full</dd></div>
-        <div><dt>{usd(monidCost)}</dt><dd>its Monid cost for the first answer, {monidCalls} searches</dd></div>
-        <div><dt>{aiSteps} AI steps</dt><dd>for that answer, all on the OpenUI Gateway, free models</dd></div>
-      </dl>
     </section>
   );
 }
@@ -130,7 +133,6 @@ function Outcome() {
           </dl>
         </div>
         <figure className="note-card" aria-label="The research note from the recorded Jira hunt">
-          <p className="note-head">Research note, copied from the recorded hunt</p>
           <pre>{note.join("\n")}</pre>
         </figure>
       </div>
@@ -217,7 +219,7 @@ function Case() {
             <p className="flip-label">The model drafted, and the checks withheld</p>
             <p className="flip-before">{before.why}</p>
             <p className="flip-ask"><span>We checked</span> {jiraAsk}</p>
-            <p className="flip-after">{jiraMentions} of {askers} mention Jira.</p>
+            <p className="flip-after"><span className="flip-tally" aria-hidden><s>{askers}</s><b>{jiraMentions}</b></span><span>of {askers} mention Jira.</span></p>
             <p className="flip-why">The problem is real in these posts. Jira is unconfirmed.{instead.length ? ` Their posts mention ${instead.join(" and ")}, which says nothing yet about what they'd switch to.` : ""} That covers these posts, not everyone.</p>
             <p className="flip-next"><span>So the next question asks where the work goes</span> {discovery}</p>
           </div>

@@ -41,18 +41,24 @@
 .idea input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mark) 55%, transparent); }
 .idea .btn { height: 56px; padding: 0 22px; }
 
-/* Hero: the copy on the left, the real product sheet on the right, raised off the page. */
-.hero { min-height: calc(100svh - 68px); display: flex; flex-direction: column; justify-content: center; padding: 40px 0 36px; }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
-.hero h1 { font-size: clamp(40px, 4.6vw, 68px); line-height: 1.02; letter-spacing: -0.03em; max-width: 15ch; }
-.hero .lede { font-size: clamp(17px, 1.3vw, 19px); line-height: 1.55; color: var(--ink-2); margin: 22px 0 26px; max-width: 46ch; }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 18px; }
+/* Hero: the brand set large across the top, the real product standing over it on the right, the copy below on the left. */
+.hero { min-height: calc(100svh - 68px); display: flex; flex-direction: column; justify-content: center; padding: 20px 0 40px; overflow: clip; }
+.hero-stage { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto; column-gap: clamp(32px, 4vw, 64px); }
+.hero-word { grid-column: 1 / -1; grid-row: 1; margin: 0 0 0 -0.04em; font: 500 clamp(132px, 23.5vw, 400px)/0.76 var(--serif); letter-spacing: -0.055em; color: var(--ink); user-select: none; z-index: 0; }
+.hero-word span { color: var(--stop); }
+.hero-copy { grid-column: 1; grid-row: 2; position: relative; z-index: 1; padding-top: clamp(14px, 1.8vw, 32px); }
+.hero h1 { font-size: clamp(30px, 2.8vw, 46px); line-height: 1.06; letter-spacing: -0.025em; max-width: 17ch; }
+.hero .lede { font-size: clamp(16px, 1.15vw, 18px); line-height: 1.5; color: var(--ink-2); margin: 14px 0 20px; max-width: 50ch; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; }
 .hero-actions span { font-size: 14px; color: var(--ink-3); max-width: 26ch; line-height: 1.4; }
 .hero .idea input { height: 50px; font-size: 16px; }
 .hero .idea .btn { height: 50px; }
-.hero-alt { margin: 16px 0 0; font-size: 14.5px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.hero-alt { margin: 12px 0 0; font-size: 14px; color: var(--ink-3); line-height: 1.45; max-width: 52ch; }
 
-.hero-sheet { margin: 0; background: var(--sheet); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 1px 0 rgba(26, 24, 20, 0.04), 0 40px 80px -36px rgba(60, 45, 20, 0.45), 0 12px 24px -12px rgba(60, 45, 20, 0.18); overflow: hidden; display: flex; flex-direction: column; height: min(640px, calc(100svh - 220px)); min-height: 460px; }
+/* The sheet starts inside the word's lower half, so the product covers the brand rather than sitting beside it. */
+.hero-sheet { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin: clamp(80px, 11vw, 200px) 0 0; position: relative; z-index: 2; }
+.sheet-frame { background: var(--sheet); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 1px 0 rgba(26, 24, 20, 0.04), 0 48px 90px -40px rgba(60, 45, 20, 0.5), 0 14px 28px -14px rgba(60, 45, 20, 0.22); overflow: hidden; display: flex; flex-direction: column; height: min(580px, calc(100svh - 310px)); min-height: 400px; }
+.sheet-specs { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; font: 500 12.5px var(--mono); color: var(--ink-3); }
 .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; border-bottom: 1px solid var(--line-2); font: 500 12.5px var(--mono); color: var(--ink-3); }
 .sheet-idea { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .sheet-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 18px 22px 24px; scrollbar-width: thin; }
@@ -66,10 +72,6 @@
 .sheet-body .thread h3 { font-size: 21px; }
 .sheet-body .fresh, .sheet-body .nexts { display: none; }
 
-.hero-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 44px auto 0; }
-.hero-facts > div { border-top: 1px solid var(--line); padding-top: 14px; }
-.hero-facts dt { font: 500 15px var(--mono); color: var(--ink); }
-.hero-facts dd { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
 
 /* The hero enters once, on load. */
 [data-enter] { animation: enter 720ms var(--ease-out) both; }
@@ -106,7 +108,7 @@
 .stage { padding: 28px 28px 8px 0; }
 .stage + .stage { padding-left: 28px; border-left: 1px solid var(--line); }
 .stage h3 { font-size: 30px; margin: 22px 0 10px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.stage h3 span { font: 500 13px var(--mono); letter-spacing: 0; color: var(--ink-2); background: var(--mark-soft); padding: 3px 7px; border-radius: 4px; }
+.stage h3 span { font: 500 13px var(--mono); letter-spacing: 0; color: var(--ink-3); margin-left: 6px; }
 .stage p { margin: 0; font-size: 15.5px; line-height: 1.6; color: var(--ink-2); }
 
 /* Stage marks: each loop shows what that step does. They play twice when the row arrives, and again on hover. */
@@ -158,7 +160,7 @@
 .case-copy > p { font-size: 17px; line-height: 1.55; color: var(--ink-2); margin: 18px 0 22px; max-width: 46ch; }
 .flip { border-left: 2px solid var(--ink); padding: 4px 0 4px 22px; display: grid; gap: 10px; }
 .flip p { margin: 0; }
-.flip-label, .flip-ask span { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.flip-label, .flip-ask span { font: 500 14px var(--sans); color: var(--ink-3); }
 .flip-before { font: 500 21px/1.35 var(--serif); color: var(--ink); text-decoration: line-through 2px transparent; transition: color 300ms var(--ease-out) 900ms, text-decoration-color 300ms var(--ease-out) 600ms; }
 .flip-ask { font-size: 15px; color: var(--ink); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .flip-after { font: 500 30px/1.15 var(--serif); letter-spacing: -0.015em; opacity: 0; transform: translateY(8px); transition: opacity 500ms var(--ease-out) 1200ms, transform 500ms var(--ease-out) 1200ms; }
@@ -166,7 +168,7 @@
 .flip.on .flip-before { text-decoration-color: var(--stop); color: var(--ink-3); }
 .flip-after { color: var(--stop); }
 .flip-next { font-size: 15.5px; line-height: 1.55; color: var(--ink); background: var(--sheet); border: 1px solid var(--ink); border-radius: 10px; padding: 12px 14px; margin-top: 6px !important; opacity: 0; transform: translateY(6px); transition: opacity 500ms var(--ease-out) 1750ms, transform 500ms var(--ease-out) 1750ms; }
-.flip-next span { display: block; font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); margin-bottom: 4px; }
+.flip-next span { display: block; font: 600 14px var(--sans); color: var(--ink); margin-bottom: 4px; }
 .flip.on .flip-after, .flip.on .flip-why, .flip.on .flip-next { opacity: 1; transform: none; }
 .case-findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .finding { margin: 0; background: var(--sheet); border: 1px solid var(--line-2); border-radius: 12px; padding: 20px 22px; box-shadow: var(--shadow-sheet); display: flex; flex-direction: column; gap: 10px; }
@@ -225,9 +227,11 @@
 .footer-row nav a { font-size: 14px; color: var(--ink-2); text-decoration: none; padding: 12px 0; }
 
 @media (max-width: 1080px) {
-  .hero-grid, .pile-grid, .case-grid, .proof-grid, .q-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero h1 { max-width: 16ch; }
-  .hero-sheet { height: 560px; }
+  .hero-stage { grid-template-columns: minmax(0, 1fr); }
+  .hero-copy { grid-row: 2; }
+  .hero-sheet { grid-column: 1; grid-row: 3; margin-top: 40px; }
+  .pile-grid, .case-grid, .proof-grid, .q-grid { grid-template-columns: minmax(0, 1fr); }
+  .sheet-frame { height: 560px; }
   .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stage:nth-child(3) { padding-left: 0; border-left: 0; }
   .stage:nth-child(n + 3) { border-top: 1px solid var(--line); margin-top: 8px; }
@@ -239,9 +243,10 @@
   .idea { flex-direction: column; }
   .idea input { flex: none; width: 100%; }
   .idea .btn { width: 100%; }
-  .hero-sheet { height: 520px; min-height: 0; }
-  .hero-facts { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .pile, .how, .case, .proof, .questions, .close { min-height: 0; padding: 72px 0; }
+  .sheet-frame { height: 520px; min-height: 0; }
+  .hero-word { font-size: 31vw; }
+  .sheet-specs { flex-direction: column; gap: 4px; }
+    .pile, .how, .case, .proof, .questions, .close { min-height: 0; padding: 72px 0; }
   .stages { grid-template-columns: minmax(0, 1fr); }
   .stage, .stage + .stage { padding: 24px 0 8px; border-left: 0; }
   .stage + .stage { border-top: 1px solid var(--line); }
@@ -261,23 +266,30 @@
 .gains dt { font: 600 16px var(--sans); }
 .gains dd { margin: 6px 0 0; color: var(--ink-2); line-height: 1.55; max-width: 48ch; }
 .note-card { margin: 0; background: var(--sheet); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--shadow-sheet); padding: 22px 24px; }
-.note-head { margin: 0 0 12px; font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
 .note-card pre { margin: 0; white-space: pre-wrap; font: 400 13.5px/1.7 var(--mono); color: var(--ink); }
 
-/* Pricing: three ways in, the cheapest first. */
+/* Pricing: three ways in, as rows on one ruled sheet rather than three cards. */
 .pricing { padding: 104px 0; border-top: 1px solid var(--line); }
 .pricing h2 { font-size: clamp(32px, 3.4vw, 48px); max-width: 22ch; }
-.plans { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line-2); border-radius: 14px; background: var(--sheet); box-shadow: var(--shadow-sheet); }
-.plans li { padding: 26px 26px 28px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.plans li + li { border-left: 1px solid var(--line); }
-.plans h3 { font: 600 14px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
-.plan-price { margin: 0; font: 500 30px/1.1 var(--serif); letter-spacing: -0.02em; }
-.plans p:not(.plan-price) { margin: 0 0 8px; color: var(--ink-2); line-height: 1.55; flex: 1; }
+.plans { list-style: none; margin: 40px 0 0; padding: 0; border-top: 1px solid var(--ink); }
+.plans li { display: grid; grid-template-columns: 170px 240px minmax(0, 1fr) 200px; gap: 8px 32px; align-items: baseline; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.plans h3 { font: 600 17px var(--sans); letter-spacing: 0; }
+.plan-price { margin: 0; font: 500 26px/1.1 var(--serif); letter-spacing: -0.02em; }
+.plans p:not(.plan-price) { margin: 0; color: var(--ink-2); line-height: 1.55; max-width: 56ch; }
+.plans .btn { align-self: center; justify-self: end; }
 .close-actions { justify-content: center; margin-bottom: 18px; }
 @media (max-width: 1080px) { .outcome-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .outcome, .pricing { min-height: 0; padding: 72px 0; }
-  .plans { grid-template-columns: minmax(0, 1fr); }
-  .plans li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .plans li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .plans .btn { justify-self: start; }
   .hero-actions .btn { width: 100%; }
 }
+
+/* The case study's count, set like the app's: the old number struck, the new one beside it. */
+.flip-after { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.flip-tally { display: inline-flex; gap: 0.12em; font: 400 84px/0.8 var(--serif); letter-spacing: -0.05em; }
+.flip-tally s { position: relative; text-decoration: none; color: var(--ink-3); }
+.flip-tally s::after { content: ""; position: absolute; left: -6%; right: -6%; top: 48%; height: 5px; background: var(--stop); transform: rotate(-12deg) scaleX(0); transform-origin: left; transition: transform 420ms var(--ease-out) 1300ms; }
+.flip.on .flip-tally s::after { transform: rotate(-12deg) scaleX(1); }
+.flip-tally b { font-weight: 400; color: var(--stop); }
