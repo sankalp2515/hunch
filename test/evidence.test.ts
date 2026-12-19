@@ -263,6 +263,23 @@ describe("the problem and the founder's answer", () => {
     expect(named("A tool that turns meeting notes into Jira tickets")).toEqual(["Jira"]);
     expect(named("An SDK that lets AI apps answer with real UI instead of text")).toEqual([]);
     expect(named("Sync Stripe refunds into QuickBooks")).toEqual(["Stripe", "QuickBooks"]);
+    expect(named("Jira tickets from meeting notes")).toEqual(["Jira"]);
+    expect(named("convert notes to jira tickets")).toEqual(["Jira"]);
+    expect(named("A linear way to plan sprints with your teams")).toEqual([]);
+    expect(named("A scheduling app for dog walkers")).toEqual([]);
+  });
+  it("matches whole words only", () => {
+    expect(backs(post({ text: "We use Jirathon for this." }), "Jira")).toBe(false);
+    expect(backs(post({ text: "Our Jiras are a mess." }), "Jira")).toBe(true);
+  });
+  it("does not count a mention that turns against the tool", () => {
+    const idea = "A tool for Jira tickets";
+    const claim = "Teams want Jira tickets";
+    expect(unbacked(claim, idea, [post({ text: "We stopped using Jira." })])).toBe("Jira");
+    expect(unbacked(claim, idea, [post({ text: "We never want Jira tickets." })])).toBe("Jira");
+    expect(unbacked(claim, idea, [post({ text: "I want Jira tickets." })])).toBeUndefined();
+    expect(unbacked(claim, idea, [])).toBe("Jira");
+    expect(unbacked(claim, idea, [post({ replies: [{ by: "author", text: "Everything ends up in Jira." }] })])).toBeUndefined();
   });
   it("catches a line that says the authors want what only the idea names", () => {
     const pain = post({ text: "Remembering who agreed to do what a few days later is the annoying part." });
@@ -279,10 +296,10 @@ describe("the problem and the founder's answer", () => {
     expect(tools(post({ text: "We moved from Jira to Linear." }), ["Jira"])).toEqual(["Linear"]);
   });
   it("asks about the workflow in the past, without naming the answer", () => {
-    expect(probe("remembering who agreed to do what a few days later")).toBe("You wrote “remembering who agreed to do what a few days later”. The last time that happened, what did you open first to sort it out?");
+    expect(probe("remembering who agreed to do what a few days later")).toBe("You wrote “remembering who agreed to do what a few days later”. The last time that happened, where did the work end up, and what got lost?");
     const long = probe("spend about two hours just listening and taking notes, then another hour trying to make sure I’ve captured all the action items");
     expect(long).toMatch(/^You wrote “spend about two hours just listening and taking notes”\./);
     expect(pastQuestion(long)).toBe(long);
-    expect(probe("")).toBe("The last time that happened, what did you open first to sort it out?");
+    expect(probe("")).toBe("The last time that happened, where did the work end up, and what got lost?");
   });
 });

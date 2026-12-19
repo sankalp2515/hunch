@@ -13,7 +13,9 @@
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn-ink { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
-.btn-sm { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.btn-line { background: transparent; border-color: var(--ink); }
+.btn-lg { min-height: 56px; padding: 0 26px; font-size: 16px; }
+.btn-sm { min-height: 44px; padding: 0 16px; font-size: 14px; }
 @media (hover: hover) and (pointer: fine) {
   .btn-ink:hover:not(:disabled) { background: #34302a; }
   .btn:not(.btn-ink):hover { border-color: var(--ink-3); }
@@ -42,8 +44,12 @@
 /* Hero: the copy on the left, the real product sheet on the right, raised off the page. */
 .hero { min-height: calc(100svh - 68px); display: flex; flex-direction: column; justify-content: center; padding: 40px 0 36px; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
-.hero h1 { font-size: clamp(44px, 5.4vw, 80px); line-height: 1.0; letter-spacing: -0.03em; max-width: 13ch; }
-.hero .lede { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.55; color: var(--ink-2); margin: 24px 0 32px; max-width: 46ch; }
+.hero h1 { font-size: clamp(40px, 4.6vw, 68px); line-height: 1.02; letter-spacing: -0.03em; max-width: 15ch; }
+.hero .lede { font-size: clamp(17px, 1.3vw, 19px); line-height: 1.55; color: var(--ink-2); margin: 22px 0 26px; max-width: 46ch; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 18px; }
+.hero-actions span { font-size: 14px; color: var(--ink-3); max-width: 26ch; line-height: 1.4; }
+.hero .idea input { height: 50px; font-size: 16px; }
+.hero .idea .btn { height: 50px; }
 .hero-alt { margin: 16px 0 0; font-size: 14.5px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
 
 .hero-sheet { margin: 0; background: var(--sheet); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 1px 0 rgba(26, 24, 20, 0.04), 0 40px 80px -36px rgba(60, 45, 20, 0.45), 0 12px 24px -12px rgba(60, 45, 20, 0.18); overflow: hidden; display: flex; flex-direction: column; height: min(640px, calc(100svh - 220px)); min-height: 460px; }
@@ -245,3 +251,33 @@
   .footer-row nav { margin-left: 0; }
 }
 .case-copy h2 { font-size: clamp(32px, 3.4vw, 46px); max-width: 20ch; }
+
+/* What you leave with: the note itself beside the three things it holds. */
+.outcome { min-height: 100svh; display: flex; align-items: center; padding: 96px 0; border-top: 1px solid var(--line); }
+.outcome-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.outcome h2 { font-size: clamp(32px, 3.4vw, 48px); line-height: 1.08; max-width: 18ch; }
+.gains { margin: 32px 0 0; display: grid; gap: 22px; }
+.gains div { border-top: 1px solid var(--line); padding-top: 14px; }
+.gains dt { font: 600 16px var(--sans); }
+.gains dd { margin: 6px 0 0; color: var(--ink-2); line-height: 1.55; max-width: 48ch; }
+.note-card { margin: 0; background: var(--sheet); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--shadow-sheet); padding: 22px 24px; }
+.note-head { margin: 0 0 12px; font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.note-card pre { margin: 0; white-space: pre-wrap; font: 400 13.5px/1.7 var(--mono); color: var(--ink); }
+
+/* Pricing: three ways in, the cheapest first. */
+.pricing { padding: 104px 0; border-top: 1px solid var(--line); }
+.pricing h2 { font-size: clamp(32px, 3.4vw, 48px); max-width: 22ch; }
+.plans { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line-2); border-radius: 14px; background: var(--sheet); box-shadow: var(--shadow-sheet); }
+.plans li { padding: 26px 26px 28px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.plans li + li { border-left: 1px solid var(--line); }
+.plans h3 { font: 600 14px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.plan-price { margin: 0; font: 500 30px/1.1 var(--serif); letter-spacing: -0.02em; }
+.plans p:not(.plan-price) { margin: 0 0 8px; color: var(--ink-2); line-height: 1.55; flex: 1; }
+.close-actions { justify-content: center; margin-bottom: 18px; }
+@media (max-width: 1080px) { .outcome-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .outcome, .pricing { min-height: 0; padding: 72px 0; }
+  .plans { grid-template-columns: minmax(0, 1fr); }
+  .plans li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .hero-actions .btn { width: 100%; }
+}

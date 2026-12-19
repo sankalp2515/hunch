@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { aiSteps, askers, before, discovery, found, idea, instead, jiraAsk, jiraMentions, lanes, measured, monidCalls, monidCost, postById, posts, quotes, read, receipt, who } from "./data";
+import { handOff } from "../store";
+import { aiSteps, askers, instead, before, discovery, found, idea, jiraAsk, jiraMentions, kept, lanes, measured, monidCalls, monidCost, note, postById, posts, quotes, read, receipt, recordedAt, who } from "./data";
 import { Sheet } from "./Sheet";
 import "./landing.css";
 
 const GITHUB = "https://github.com/sankalp2515/hunch";
 const usd = (n: number) => `$${n.toFixed(4)}`;
-const go = (text: string) => location.assign(`/hunt?q=${encodeURIComponent(text.trim())}`);
+/** The idea travels in session storage, never in the address. */
+const go = (text: string) => { handOff(text.trim()); location.assign("/hunt"); };
+const REPLAY = "/hunt#sample";
 
 /** Adds `.on` once the element is a third into the screen. Used for the two dealt moments, never for fading sections in. */
 function useOnce<T extends HTMLElement>() {
@@ -32,7 +35,7 @@ function IdeaForm({ id, big }: { id: string; big?: boolean }) {
     <form className={`idea${big ? " idea-big" : ""}`} onSubmit={(e) => { e.preventDefault(); if (text.trim()) go(text); }}>
       <label htmlFor={id} className="sr-only">What are you thinking of building?</label>
       <input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="What are you thinking of building?" autoComplete="off" maxLength={300} />
-      <button className="btn btn-ink" disabled={!text.trim()}>Find who to ask</button>
+      <button className={`btn ${big ? "btn-line" : "btn-ink"}`} disabled={!text.trim()}>Hunt my idea live</button>
     </form>
   );
 }
@@ -45,10 +48,11 @@ function Nav() {
         <nav aria-label="Sections">
           <a href="#how">How a hunt works</a>
           <a href="#proof">Proof</a>
+          <a href="#pricing">Pricing</a>
           <a href="#questions">Questions</a>
           <a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a>
         </nav>
-        <a className="btn btn-ink btn-sm" href="/hunt">Start a hunt</a>
+        <a className="btn btn-ink btn-sm" href={REPLAY}>Replay a hunt</a>
       </div>
     </header>
   );
@@ -59,10 +63,14 @@ function Hero() {
     <section className="hero" aria-labelledby="hero-title">
       <div className="wrap hero-grid">
         <div className="hero-copy" data-enter>
-          <h1 id="hero-title">Find the people who’ll tell you if your idea is wrong.</h1>
-          <p className="lede">Hunch reads Reddit and Hacker News for your idea, then shows who to ask, who already disagrees and who pays. Every quote is checked against the thread it came from.</p>
+          <h1 id="hero-title">Test your startup idea against what people actually wrote.</h1>
+          <p className="lede">Hunch searches Reddit and Hacker News, then shows who describes your problem, who pushes back, and which part of your idea nobody has mentioned yet. Every quote links to the thread it came from.</p>
+          <div className="hero-actions">
+            <a className="btn btn-ink btn-lg" href={REPLAY}>Replay the Jira hunt</a>
+            <span>Opens in a second. No sign-up, no keys, recorded {new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.</span>
+          </div>
           <IdeaForm id="hero-idea" big />
-          <p className="hero-alt"><a className="link-draw" href="/hunt#sample">Replay a real hunt</a> <span>no sign-up, no keys, opens in a second</span></p>
+          <p className="hero-alt">A live hunt takes about a minute and searches through Monid. The hosted version allows a few an hour.</p>
         </div>
         <figure className="hero-sheet" data-enter aria-label={`The Hunch screen for “${idea}”, replayed from a recorded hunt`}>
           <div className="sheet-bar">
@@ -73,9 +81,9 @@ function Hero() {
         </figure>
       </div>
       <dl className="wrap hero-facts">
-        <div><dt>{measured.exact} of {measured.quotes}</dt><dd>quotes match the thread word for word</dd></div>
-        <div><dt>{found} posts</dt><dd>found for the hunt on the right, {read} threads read</dd></div>
-        <div><dt>{usd(monidCost)}</dt><dd>what that hunt cost in Monid calls</dd></div>
+        <div><dt>{found} found, {kept} kept</dt><dd>posts for the recorded hunt on the right, {read} threads read in full</dd></div>
+        <div><dt>{usd(monidCost)}</dt><dd>its Monid cost for the first answer, {monidCalls} searches</dd></div>
+        <div><dt>{aiSteps} AI steps</dt><dd>for that answer, all on the OpenUI Gateway, free models</dd></div>
       </dl>
     </section>
   );
@@ -103,6 +111,28 @@ function Pile() {
             </span>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** What a founder takes away. The note is the one the app copies for this recording. */
+function Outcome() {
+  return (
+    <section className="outcome" aria-labelledby="outcome-title">
+      <div className="wrap outcome-grid">
+        <div>
+          <h2 id="outcome-title">You leave with a note you can defend, not a feeling.</h2>
+          <dl className="gains">
+            <div><dt>Who to ask first</dt><dd>People describing your problem in their own words, recent enough to reply, each with the sentence that earned them a place.</dd></div>
+            <div><dt>What your idea still assumes</dt><dd>The tool or habit your idea adds, counted against what the writers actually said. A mention is not a request, and the note says so.</dd></div>
+            <div><dt>One question worth sending</dt><dd>About their last time, not your product. You edit it and post it yourself, on the thread.</dd></div>
+          </dl>
+        </div>
+        <figure className="note-card" aria-label="The research note from the recorded Jira hunt">
+          <p className="note-head">Research note, copied from the recorded hunt</p>
+          <pre>{note.join("\n")}</pre>
+        </figure>
       </div>
     </section>
   );
@@ -141,8 +171,8 @@ function How() {
   const stages: { kind: "search" | "read" | "check" | "answer"; title: string; fact: string; body: string }[] = [
     { kind: "search", title: "Search", fact: `${found} posts`, body: "Hunch writes the searches people with your problem would type, then runs them on Reddit and Hacker News through Monid. Thin results get a second round." },
     { kind: "read", title: "Read", fact: `${read} threads`, body: "It opens the threads worth reading and keeps the replies, marking which ones the original poster wrote." },
-    { kind: "check", title: "Check", fact: "every quote", body: "Code, not the AI, finds each quote in the thread, checks its date and whether it’s really about money. What fails is dropped or downgraded, and you can still see it." },
-    { kind: "answer", title: "Answer", fact: `${aiSteps} AI steps`, body: "The answer streams in as an OpenUI screen you can work in: a question ready for each person, and follow-ups that change the screen." },
+    { kind: "check", title: "Check", fact: "every quote", body: "Code, not the AI, finds each quote in the thread, checks who wrote it, its date, and whether it really mentions money or the tool your idea names. What fails moves down, with the reason on screen." },
+    { kind: "answer", title: "Answer", fact: `${aiSteps} AI steps`, body: "The answer streams in as an OpenUI screen you can work in. Corrections and filters change it on the spot; a new question, like pricing, adds a view without losing your drafts." },
   ];
   return (
     <section id="how" className="how" aria-labelledby="how-title">
@@ -182,13 +212,13 @@ function Case() {
       <div className={`wrap case-grid${on ? " on" : ""}`}>
         <div className="case-copy">
           <h2 id="case-title">We had evidence for the problem. We still needed evidence for Jira.</h2>
-          <p>We ran Hunch on our own idea: a tool that turns meeting notes into Jira tickets. It found {askers} people losing track of who agreed to do what. Then the first screen said they wanted it in Jira, and none of them had written that.</p>
+          <p>We ran Hunch on our own idea: a tool that turns meeting notes into Jira tickets. It found {askers} posts from people losing track of who agreed to do what. The model's first draft said they wanted it in Jira. None of them had written that, so the screen doesn't say it.</p>
           <div ref={ref} className={`flip${on ? " on" : ""}`}>
-            <p className="flip-label">The model wrote</p>
+            <p className="flip-label">The model drafted, and the checks withheld</p>
             <p className="flip-before">{before.why}</p>
             <p className="flip-ask"><span>We checked</span> {jiraAsk}</p>
             <p className="flip-after">{jiraMentions} of {askers} mention Jira.</p>
-            <p className="flip-why">The problem is real for these writers. Jira is unconfirmed.{instead.length ? ` They name ${instead.join(" and ")} instead.` : ""} That covers these posts, not everyone.</p>
+            <p className="flip-why">The problem is real in these posts. Jira is unconfirmed.{instead.length ? ` Their posts mention ${instead.join(" and ")}, which says nothing yet about what they'd switch to.` : ""} That covers these posts, not everyone.</p>
             <p className="flip-next"><span>So the next question asks where the work goes</span> {discovery}</p>
           </div>
         </div>
@@ -210,7 +240,7 @@ function Proof() {
       <div className="wrap proof-grid">
         <div>
           <h2 id="proof-title">The AI picks. The code checks.</h2>
-          <p className="proof-lede">A model is good at spotting who sounds relevant and bad at quoting them exactly. So Hunch never lets it write a fact on screen. These numbers come from 22 live hunts on 4 ideas.</p>
+          <p className="proof-lede">A model is good at spotting who sounds relevant and bad at quoting them exactly, so every quote, date and money claim on screen is checked by code first. No testimonials yet: these figures are from our own {measured.hunts} recorded hunts on 4 ideas, and you can rerun them.</p>
           <dl className="figures">
             <div><dt>{measured.exact}<small>/{measured.quotes}</small></dt><dd>quotes found word for word in the thread</dd></div>
             <div><dt>{measured.dropped}<small>/{measured.suggested}</small></dt><dd>people the AI called worth asking that the checks stopped, most often for quoting a commenter instead of the poster</dd></div>
@@ -229,7 +259,7 @@ function Proof() {
               </li>
             ))}
           </ol>
-          <p className="receipt-foot"><span>{monidCalls} Monid calls, {aiSteps} AI steps on the OpenUI Gateway</span><b>{usd(monidCost)}</b></p>
+          <p className="receipt-foot"><span>First answer: {monidCalls} Monid searches, {aiSteps} AI steps on the OpenUI Gateway</span><b>{usd(monidCost)}</b></p>
         </figure>
       </div>
     </section>
@@ -237,20 +267,46 @@ function Proof() {
 }
 
 const FAQ: [string, string][] = [
+  ["Isn't this just a Reddit search?", "A search gives you posts that share your words. Hunch reads the threads, checks who actually wrote each line, drops what is old, solved or a sales pitch, and tests the part of your idea nobody has mentioned. The pile on this page is what the search alone gave us."],
+  ["Does a mention mean they want it?", "No. Hunch only says “mentions”. Someone who writes “we stopped using Jira” is not counted as support, and the note never turns a mention into demand. That is for your conversation to find out."],
   ["Will it post or message anyone for me?", "Never. Hunch only reads. It drafts a question for each person, and you decide whether to reply, in your own words, on the thread itself. A post is not permission to pitch."],
-  ["What if nobody is talking about my idea?", "Then the screen says so, and shows the searches it ran. That’s a finding too: either the problem is rare or people describe it in words you haven’t tried, and Hunch suggests a few."],
-  ["Why Reddit and Hacker News?", "That’s where people describe a problem in their own words before they’ve found a tool for it, with dates and replies you can check. Other places may say something different."],
-  ["Can I trust the quotes?", "Each one is matched to the thread’s text before it’s shown, and the page links to the source. When a quote fails, the card says it was dropped instead of hiding it."],
-  ["Could I charge for this?", "Ask it. The money view shows who says they pay today and for what, and what only looks like money, such as a price someone guessed, which it won’t count."],
+  ["What happens to my idea?", "To run a hunt, your idea is sent to Monid's search tools and to the AI model on the OpenUI Gateway. Results and drafts stay in your browser, and you can clear them. Your idea is never put in the page address."],
+  ["What if nobody is talking about my idea?", "Then the screen says so, separately from a search that failed. Either the problem is rare or people describe it in words you haven't tried, and Hunch suggests how to describe it."],
+  ["What if the search breaks halfway?", "A failed search is shown as failed, never as “nobody needs this”. If one tool hits a limit, Hunch tries another through Monid and the receipt shows which one answered."],
 ];
+
+function Pricing() {
+  const plans: { name: string; price: string; body: string; cta: ReactNode }[] = [
+    { name: "Replay", price: "Free", body: "The recorded Jira hunt, every interaction working, no keys and no sign-up. The quickest way to see if Hunch fits how you research.", cta: <a className="btn btn-ink" href={REPLAY}>Replay the Jira hunt</a> },
+    { name: "Hosted live", price: "Free, limited", body: "A few live hunts an hour on this site, while our Monid credit lasts. When the limit is reached, the replay still works.", cta: <a className="btn btn-line" href="/hunt">Hunt an idea live</a> },
+    { name: "Run it yourself", price: `About ${usd(measured.average).replace(/0+$/, "")} a hunt`, body: "Open source under MIT. One command on your laptop with your own Monid key; AI steps use the OpenUI Gateway's free models. The cost is Monid's own record, shown on every receipt.", cta: <a className="btn btn-line" href={GITHUB} target="_blank" rel="noreferrer">Get the source</a> },
+  ];
+  return (
+    <section id="pricing" className="pricing" aria-labelledby="pricing-title">
+      <div className="wrap">
+        <h2 id="pricing-title">Free to try, and about a cent a hunt to run.</h2>
+        <ul className="plans">
+          {plans.map((p) => (
+            <li key={p.name}>
+              <h3>{p.name}</h3>
+              <p className="plan-price">{p.price}</p>
+              <p>{p.body}</p>
+              {p.cta}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 function Questions() {
   return (
     <section id="questions" className="questions" aria-labelledby="q-title">
       <div className="wrap q-grid">
         <div>
-          <h2 id="q-title">Free to run, and about a cent a hunt.</h2>
-          <p>Hunch is open source under MIT. Run it on your laptop with one command and your own keys, or use the hosted version, which allows a few live hunts an hour per person. The recorded hunt always works.</p>
+          <h2 id="q-title">What founders ask before they try it.</h2>
+          <p>If something here doesn't hold up for your idea, the replay is the fastest way to check it yourself.</p>
           <p className="q-links"><a className="link-draw" href={GITHUB} target="_blank" rel="noreferrer">Read the source on GitHub</a></p>
         </div>
         <div className="faq">
@@ -271,8 +327,8 @@ function Close() {
     <section className="close" aria-labelledby="close-title">
       <div className="wrap close-inner">
         <h2 id="close-title">Ask the people who’d know before you write the code.</h2>
+        <div className="hero-actions close-actions"><a className="btn btn-ink btn-lg" href={REPLAY}>Replay the Jira hunt</a></div>
         <IdeaForm id="close-idea" big />
-        <p className="hero-alt"><a className="link-draw" href="/hunt#sample">Or replay the Jira hunt first</a></p>
       </div>
     </section>
   );
@@ -286,7 +342,7 @@ function Footer() {
         <p>Built with <a href="https://www.openui.com" target="_blank" rel="noreferrer">OpenUI</a> and <a href="https://monid.ai" target="_blank" rel="noreferrer">Monid</a>. Reads public posts only and never posts for you.</p>
         <nav aria-label="Footer">
           <a href="/hunt">Start a hunt</a>
-          <a href="/hunt#sample">Replay a hunt</a>
+          <a href={REPLAY}>Replay a hunt</a>
           <a href={GITHUB} target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </div>
@@ -296,7 +352,7 @@ function Footer() {
 
 export function Landing() {
   useEffect(() => {
-    document.title = "Hunch: find the people who’ll tell you if your idea is wrong";
+    document.title = "Hunch: test your startup idea against what people actually wrote";
   }, []);
   return (
     <div className="landing">
@@ -305,9 +361,11 @@ export function Landing() {
       <main id="main">
         <Hero />
         <Pile />
+        <Outcome />
         <How />
         <Case />
         <Proof />
+        <Pricing />
         <Questions />
         <Close />
       </main>

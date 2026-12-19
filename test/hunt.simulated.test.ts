@@ -130,6 +130,13 @@ describe("a hunt, with Monid and the model simulated", () => {
     expect(merged.match(/Thread\(/g)).toHaveLength(2);
   });
 
+  it("says the pricing searches failed instead of letting it read as nobody pays", async () => {
+    const f = fake({ screens: [MONEY], search: () => new Response("down", { status: 500 }) });
+    const out = await run({ hunch: "Invoices", program: FIRST, followup: "Could I charge for this?", posts: onScreen, money: ["invoice app pricing"] });
+    expect(out.events.some((e) => e.t === "partial" && /pricing searches couldn't run/.test(e.text))).toBe(true);
+    expect(f.prompts.at(-1)).toMatch(/do not say nobody pays/);
+  });
+
   it("makes any other change without a new search", async () => {
     const f = fake({ screens: ['root = View("talk", $view, [d, rec, i])\nd = Decision("r1", "H", "B", "U")\nrec = Recency($days)\ni = Inbox([t1], $days, o)\no = Only("is a designer", ["designer"])\nt1 = Thread("r1", "ask", "W", "Y", "q", "", "open", "Q?")'] });
     const out = await run({ hunch: "Invoices", program: FIRST, followup: "Only designers", posts: onScreen });

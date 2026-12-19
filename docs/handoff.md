@@ -26,7 +26,7 @@ Codex found the first screen saying teams want action items "sent to Jira" when 
 4. **Phone.** At 390 px: no sideways scroll, and the three counts stack.
 
 ## Verified
-- 133 tests, typecheck and production build pass. Evidence probes: 0 differences in 12.
+- 140 tests, typecheck and production build pass. Evidence probes: 0 differences in 12.
 - Clean copy with no `node_modules`: `npm run demo` installed, built and served the page. Sample worked, live correctly refused without keys. Windows only.
 - Live hunts through the page, including the money question (13 s) and reopening a saved hunt after refresh at no cost.
 - Real failover: the free Reddit tool hit its limit mid-hunt and a paid one finished the job.
@@ -45,14 +45,22 @@ Codex found the first screen saying teams want action items "sent to Jira" when 
 ## Story the evidence supports
 We had evidence for the problem. We still needed evidence for Jira. Three people describe losing track of who agreed to what, and none of them writes Jira. Two name what they use: Bluedot and Ninety. Jira threads in the same search are about backlog noise and AI bloat. That is about these posts only. It doesn't show nobody wants the product, and it gives no build-or-pass verdict. It says what to ask next.
 
-## 60-second recording (the current replay)
+## 45-second recording (the shipped replay)
 | Time | Show | Say (your own words) |
 |---|---|---|
-| 0–8 | The idea typed in, replay starts | "I wanted to build this: meeting notes into Jira tickets." |
-| 8–20 | Three people worth asking, the highlighted quote, the two counts | "Three people have the problem, in their own words. Jira isn't checked yet." |
-| 20–32 | Check for Jira. Let "0 of 3" and "3 → 0" stand | "Which of them actually use Jira? None of them says so. One uses Bluedot, one uses Ninety." |
-| 32–45 | Pick the team lead, edit the question, Use this question | "So I don't pitch Jira. I ask where their work goes today." |
-| 45–55 | Could I charge for this? The assistant's three hours, then the cost question for someone else | "Time spent isn't money offered. This person already told me the time." |
-| 55–60 | The receipt | "Real posts through Monid, about a cent. I know what to test before I build." |
+| 0–6 | Landing, choose Replay the Jira hunt | "My idea: meeting notes into Jira tickets. This is a recorded hunt." |
+| 6–15 | The answer streams in: three posts, the highlighted quote, "None of the 3 mentions Jira" | "Three people have the problem. None of them says Jira." |
+| 15–24 | Check Jira fit. Let "Worth asking 3 → 0" and the three reasons stand | "My idea's premise fails the check. That's these posts, not everyone." |
+| 24–32 | Ask about their current workflow, edit the question, Ask this | "So I ask where the work goes today, without naming my answer." |
+| 32–39 | Show everyone, Could I charge for this?, Back to conversations | "Pricing is a new OpenUI view. My filter and drafts are still here." |
+| 39–45 | Copy research note | "Evidence, the open premise, the next question and the sources. Real posts through Monid, about a cent." |
 
-Say "recorded" on screen if you use the replay. The receipt reads 32 posts, 8 threads read and $0.0118 on opening, and more after the money question, because it runs its own searches. Quote what is on screen.
+Say "recorded" on screen. Opening receipt: 54 posts found, 32 kept, 8 threads read, 5 AI steps on the OpenUI Gateway, $0.0118 Monid. The pricing view runs its own searches, so the receipt grows after it. Quote what is on screen.
+
+## What changes state, and how
+| Action | What happens | Model calls |
+|---|---|---|
+| 14 / 30 / 90 days, lens switch back, Show everyone, Not a fit, undo, drafts | OpenUI bound state ($days, $view) or app state, rendered at once | 0 |
+| Check Jira fit, a typed change | An OpenUI Lang patch for one panel, grafted into the screen (`server/graft.ts`). Replayed from the recording in the sample | 1 live, 0 in replay |
+| Could I charge for this? | New Monid searches, then a generated money view merged as a patch | Monid searches + 1, recorded in the sample |
+| Latest posts | An OpenUI `Query` to the `latest_posts` tool | 0 models, 1 Monid search live |

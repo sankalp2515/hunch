@@ -71,7 +71,9 @@ button:active:not(:disabled), .button:active { transform: scale(0.97); }
 .examples button { background: transparent; color: var(--ink-2); }
 .examples .sample { color: var(--ink); border-color: var(--ink-3); font-weight: 600; }
 .saved { margin-top: 44px; }
-.saved h2 { font-size: 15px; margin: 0 0 8px; }
+.saved h2 { font-size: 15px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: baseline; }
+.saved h2 .link { font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.kept-note { margin: 0 0 10px; font-size: 13px; color: var(--ink-3); line-height: 1.45; }
 .saved ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .saved li { border-bottom: 1px solid var(--line); }
 .saved button { width: 100%; justify-content: space-between; gap: 16px; border: 0; background: none; padding: 12px 2px; text-align: left; }
@@ -90,6 +92,7 @@ main { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
 .only { margin: 0; background: var(--amber-soft); border-radius: 10px; padding: 10px 14px; line-height: 1.5; font-size: 14.5px; }
 .only button { padding: 4px 9px; font-size: 13.5px; margin-left: 4px; }
 .ledger:empty { display: none; }
+.partial { margin: 0; background: var(--amber-soft); color: var(--amber); padding: 10px 14px; border-radius: 10px; line-height: 1.5; font-size: 14.5px; }
 .error { margin: 0; background: var(--stop-soft); color: var(--stop); padding: 12px 16px; border-radius: 10px; line-height: 1.5; }
 .working { position: sticky; top: 8px; z-index: 3; margin: 0; display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--sheet); border-radius: 999px; padding: 10px 14px; font-size: 14.5px; width: fit-content; max-width: 100%; }
 .pulse { flex: none; width: 14px; height: 3px; border-radius: 2px; background: var(--mark); transform-origin: left; animation: sweep 1.4s var(--ease-in-out) infinite; }
@@ -115,45 +118,42 @@ main { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
 .decision .unknown { margin-top: 6px; }
 .unknown b { color: var(--ink); margin-right: 4px; }
 
-/* What the threads support: the problem, and the founder's own answer, counted apart. */
-.backing { margin: 14px 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--sheet); box-shadow: var(--shadow-sheet); }
-.backing > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 13px 18px 15px; min-width: 0; }
-.backing > div + div { border-left: 1px solid var(--line); }
-.backing dt { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
-.backing dd { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.35; }
-.backing dd b { font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1; letter-spacing: -0.02em; color: var(--ink); margin-right: 4px; vertical-align: -3px; font-variant-numeric: tabular-nums; }
-.backing .yes dd::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 9px; vertical-align: 3px; }
-.backing .no dd b { color: var(--stop); }
-.backing .open dd { color: var(--ink-3); font-style: italic; font-family: var(--serif); font-size: 16px; }
-.backing .open dd::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px dashed var(--ink-3); margin-right: 9px; vertical-align: 2px; }
-.backing s { font-family: var(--serif); font-size: 22px; color: var(--ink-3); margin-right: 6px; text-decoration-thickness: 1.5px; }
-.backing .no dd::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--stop); margin-right: 9px; vertical-align: 3px; }
-.backing button { margin-top: 2px; padding: 7px 11px; font-size: 13.5px; white-space: nowrap; }
-.backing .no button:first-of-type { border-color: var(--ink); font-weight: 600; }
-/* The count changes in front of the founder, so it lands instead of swapping. */
-.backing .count { display: inline-block; animation: land 420ms var(--ease-out) both; }
+/* The part of the idea the threads have to show on their own, and its one test. */
+.premise { margin: 14px 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px 12px 16px; background: var(--sheet); border: 1px solid var(--line-2); border-left: 3px solid var(--stop); border-radius: 10px; box-shadow: var(--shadow-sheet); max-width: 820px; }
+.premise p { margin: 0; flex: 1 1 260px; color: var(--ink-2); line-height: 1.45; font-size: 15px; }
+.premise p b { color: var(--ink); font-weight: 650; }
+.premise s { color: var(--ink-3); margin: 0 2px 0 4px; }
+.premise.is-on p b { color: var(--stop); }
+.premise button { min-height: 44px; }
+.premise .test { background: var(--ink); color: var(--sheet); border-color: var(--ink); font-weight: 600; gap: 10px; padding: 10px 16px; }
+.premise .test span { font-weight: 450; color: #d9d1c2; border-left: 1px solid #4a453d; padding-left: 10px; }
+@media (hover: hover) and (pointer: fine) { .premise .test:hover:not(:disabled) { background: #2c2923; } }
+.premise .count { display: inline-block; animation: land 420ms var(--ease-out) both; }
 @keyframes land { from { opacity: 0; transform: translateY(-8px); } }
+.pending { color: var(--ink-3) !important; font-style: italic; }
 
 /* A condition that left nobody: each person checked in turn, then one question to find out more. */
 .verdict { display: flex; flex-direction: column; gap: 14px; }
 .checked { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--line-2); box-shadow: var(--shadow-sheet); border-radius: var(--radius); }
-.checked li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 13px 18px; animation: line-in 300ms var(--ease-out) calc(var(--i) * 160ms) both; }
+.checked li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 13px 18px; animation: line-in 300ms var(--ease-out) calc(var(--i) * 160ms) both; }
 .checked li + li { border-top: 1px solid var(--line); }
-.checked b { font-weight: 600; font-size: 15px; }
-.checked .miss { grid-row: span 2; align-self: center; font-size: 13.5px; color: var(--ink-3); text-align: right; }
-.checked s { text-decoration: none; position: relative; font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--stop); margin-right: 6px; padding: 0 1px; }
+.checked .who { font-weight: 600; font-size: 15px; color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; width: fit-content; }
+.checked .miss { display: block; font-size: 14px; color: var(--ink-2); }
+.checked s { text-decoration: none; position: relative; font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--stop); margin: 0 2px; padding: 0 1px; }
 .checked s::after { content: ""; position: absolute; left: -2px; right: -2px; top: 52%; height: 1.5px; background: var(--stop); transform: scaleX(0); transform-origin: left; animation: strike 360ms var(--ease-out) calc(var(--i) * 160ms + 260ms) forwards; }
 @keyframes strike { to { transform: scaleX(1); } }
-.checked .instead { font-size: 14px; color: var(--ink-2); }
-.checked .instead em { font-style: normal; color: var(--ink); font-weight: 600; }
+.checked .instead { display: block; font-size: 14px; color: var(--ink-2); quotes: none; }
+.checked .instead b { display: inline; color: var(--ink); font-weight: 600; margin-right: 4px; }
 .verdict > .note { color: var(--ink-3); margin: 0; }
 .probe { background: var(--card); border: 1px solid var(--ink); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
 .probe h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 23px; letter-spacing: -0.01em; line-height: 1.2; }
 .probe > p { margin: 0; color: var(--ink-2); line-height: 1.5; }
 .probe .note { color: var(--ink-3); margin: 0; font-size: 13.5px; }
 .pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.pick button { padding: 7px 11px; font-size: 13.5px; border-radius: 999px; }
+.pick button { min-height: 44px; padding: 7px 14px; font-size: 13.5px; border-radius: 999px; }
 .pick button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+.note-out { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.note-out button { min-height: 44px; justify-content: center; font-weight: 600; }
 .back { align-self: flex-start; margin-bottom: 10px; padding: 6px 10px; font-size: 13.5px; }
 .kept { margin: -6px 0 0; font-size: 13.5px; color: var(--ink-3); }
 
@@ -163,7 +163,7 @@ main { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
 
 .recency { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); }
 .recency span { margin-right: 4px; }
-.recency button { padding: 6px 11px; font-size: 14px; }
+.recency button { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 .recency button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* Inbox: list beside the open thread, or under it on a phone */
@@ -275,12 +275,9 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
   .lenses { gap: 18px; }
   .replay { padding: 7px 12px; font-size: 13.5px; }
   .decision h2 { font-size: 21px; }
-  .backing { grid-auto-flow: row; }
-  .backing > div + div { border-left: 0; border-top: 1px solid var(--line); }
-  .backing > div { padding: 11px 13px 12px; }
-  .backing dd b { font-size: 25px; }
-  .checked li { grid-template-columns: minmax(0, 1fr); padding: 11px 14px; }
-  .checked .miss { grid-row: auto; text-align: left; }
+  .checked li { padding: 11px 14px; }
+  .premise { padding: 11px 12px; }
+  .premise .test { width: 100%; justify-content: space-between; }
   .probe { padding: 14px 15px; }
   .probe h3 { font-size: 20px; }
   .decision p, .thread p { font-size: 15px; }

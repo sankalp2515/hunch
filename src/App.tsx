@@ -5,7 +5,7 @@ import { threadKey } from "./evidence";
 import { HuntCtx, type HuntContext, type Selection, type ThreadState } from "./openui/context";
 import { library } from "./openui/library";
 import type { HuntEvent, Post, ReceiptLine } from "./openui/types";
-import { loadHunts, loadThreads, saveHunt, saveThreads, seenBefore } from "./store";
+import { clearHistory, loadHunts, loadThreads, saveHunt, saveThreads, seenBefore, takeHandOff } from "./store";
 
 const EXAMPLES = ["An SDK that lets AI apps answer with real UI instead of text", "A tool that turns meeting notes into Jira tickets"];
 /** Short ids of the views a program defines. */
@@ -26,6 +26,8 @@ export function App() {
   const [status, setStatus] = useState("");
   const [announce, setAnnounce] = useState("");
   const [error, setError] = useState("");
+  /** Research that couldn't run. Kept on screen beside the answer it weakens, until the next hunt. */
+  const [partial, setPartial] = useState<string[]>([]);
   const [receipt, setReceipt] = useState<ReceiptLine[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [money, setMoney] = useState<string[]>([]);
@@ -47,6 +49,8 @@ export function App() {
   const vars = useRef<Record<string, unknown>>({});
   const latest = useRef(new Map<string, Promise<{ rows: Post[] }>>());
   const isSample = replay !== null;
+  /** A follow-up asked for before the screen existed, such as the pricing tab clicked in the landing preview. Sent once. */
+  const pending = useRef<string | null>(null);
 
   const onEvent = (e: HuntEvent) => {
     if (e.t === "status") setStatus(e.text);
@@ -59,6 +63,7 @@ export function App() {
     else if (e.t === "plan") setMoney(e.money);
     else if (e.t === "build") setStatus("Building the screen");
     else if (e.t === "fail") setError(e.text);
+    else if (e.t === "partial") setPartial((had) => (had.includes(e.text) ? had : [...had, e.text]));
   };
 
   const update = useCallback((key: string, change: ThreadState) => {
@@ -84,6 +89,7 @@ export function App() {
     setPosts([]);
     setMoney([]);
     setError("");
+    setPartial([]);
     setReplay(null);
     setSelection(null);
     setLifted(null);
@@ -166,7 +172,9 @@ export function App() {
       if (failed || run.signal.aborted) return;
       const merged = mergeStatements(program, patch);
       if (!patch.trim() || merged.trim() === program.trim()) return setError("That didn't change anything. Try asking it another way.");
-      setLifted(null);
+      // Only a new condition clears "Show everyone". A pricing view or a new window keeps what the founder lifted.
+      const condition = /\bOnly\(\s*"([^"]*)"/.exec(patch)?.[1];
+      if (condition !== undefined && condition !== lifted) setLifted(null);
       const set = variablesIn(patch);
       vars.current = { ...vars.current, ...set };
       setInitial(vars.current);
@@ -181,7 +189,7 @@ export function App() {
         const el = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(view)}"]`);
         document.querySelector(".lenses")?.scrollIntoView({ block: "start" });
         el?.focus({ preventScroll: true });
-        setAnnounce(`The screen changed. ${el?.querySelector("h2")?.textContent ?? ""}`);
+        setAnnounce(`The screen changed. ${el?.querySelector("h2")?.textContent ?? ""}`.trim());
       }, 80);
     } catch (e) {
       if (!run.signal.aborted) setError(e instanceof Error ? e.message : "Something went wrong");
@@ -223,8 +231,14 @@ export function App() {
 
   useEffect(() => {
     const id = location.hash.slice(1);
-    const asked = new URLSearchParams(location.search).get("q")?.trim();
-    if (id === "sample") void start("", true);
+    const params = new URLSearchParams(location.search);
+    // ?q= is still read for old links, then dropped from the address at once.
+    const asked = takeHandOff() || params.get("q")?.trim();
+    const then = params.get("then")?.trim();
+    if (id === "sample") {
+      if (then) { pending.current = then; history.replaceState(null, "", `${location.pathname}#sample`); }
+      void start("", true);
+    }
     else if (id) reopen(id);
     else if (asked) {
       history.replaceState(null, "", location.pathname);
@@ -234,6 +248,13 @@ export function App() {
     return () => abort.current?.abort();
     // Runs once, on load.
   }, []);
+
+  useEffect(() => {
+    if (!program || busy || !pending.current) return;
+    const ask = pending.current;
+    pending.current = null;
+    void change(ask);
+  }, [program, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tools = useMemo(() => ({
     latest_posts: (args: Record<string, unknown>) => {
@@ -260,7 +281,8 @@ export function App() {
     selection,
     select: setSelection,
     lifted,
-    setLifted,
+    // A local change is still a change: the live region says what the screen now shows.
+    setLifted: (label: string | null) => { setLifted(label); setAnnounce(label ? `Showing everyone, not only “${label}”.` : "The condition is on again."); },
     views: viewsIn(program),
     busy,
     search: (text: string) => { setInput(text); window.scrollTo({ top: 0 }); void start(text); },
@@ -307,7 +329,8 @@ export function App() {
               </div>
               {hunts.length > 0 && (
                 <div className="saved">
-                  <h2>Your hunts</h2>
+                  <h2>Your hunts <button type="button" className="link" onClick={() => { if (confirm("Forget every saved hunt, draft and correction in this browser?")) { clearHistory(); setHunts([]); setThreads({}); } }}>Clear history</button></h2>
+                  <p className="kept-note">Saved in this browser only. Your idea is sent to Monid's search tools and the AI model to run a hunt; nothing is posted.</p>
                   <ul>{hunts.map((h) => <li key={h.id}><button type="button" onClick={() => reopen(h.id)}><b>{h.idea}</b> <span>{day(Number(h.id))}</span></button></li>)}</ul>
                 </div>
               )}
@@ -326,6 +349,7 @@ export function App() {
                 {!isSample && !program && <button className="link" onClick={() => void start("", true)}>Replay the recorded hunt</button>}
               </p>
             )}
+            {partial.map((t) => <p key={t} className="partial" role="status">{t}</p>)}
             {busy && <p className="working"><span className="pulse" /> {status || "Working"}</p>}
             {!shown && busy && (
               <ol className="progress" aria-hidden>
@@ -341,6 +365,10 @@ export function App() {
                 initialState={initial}
                 onStateUpdate={(s) => {
                   const mine = Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith("$")));
+                  // Switching views is local, so it is announced here: no new answer arrives to say it.
+                  if (mine.$view && vars.current.$view && mine.$view !== vars.current.$view) {
+                    setTimeout(() => setAnnounce(document.querySelector(`[data-view="${CSS.escape(String(mine.$view))}"] h2`)?.textContent ?? ""), 60);
+                  }
                   vars.current = { ...vars.current, ...mine };
                   if (program) persist(program, posts, receipt);
                 }}

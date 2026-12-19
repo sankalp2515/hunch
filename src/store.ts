@@ -54,3 +54,23 @@ export function seenBefore(idea: string): string[] | null {
   const before = loadHunts().find((h) => same(h.idea, idea));
   return before ? [...new Set([...(before.seen ?? []), ...before.posts.map(threadKey)])] : null;
 }
+
+/** Forgets every saved hunt and every draft, mark and correction in this browser. Nothing is kept anywhere else. */
+export function clearHistory(): void {
+  for (const k of [HUNTS, THREADS(false), THREADS(true)]) {
+    try { localStorage.removeItem(k); } catch { /* nothing stored */ }
+  }
+}
+
+/** An idea typed on the landing page travels to the app here, not in the address, so it never lands in history or logs. */
+const ASK = "hunch.ask";
+export const handOff = (idea: string) => { try { sessionStorage.setItem(ASK, idea); } catch { /* private mode: the app opens empty */ } };
+export function takeHandOff(): string {
+  try {
+    const v = sessionStorage.getItem(ASK) ?? "";
+    sessionStorage.removeItem(ASK);
+    return v.trim();
+  } catch {
+    return "";
+  }
+}

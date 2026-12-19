@@ -55,6 +55,8 @@ export type HuntEvent =
   | { t: "build" }
   /** Throw away the program so far. A new one follows. */
   | { t: "restart" }
+  /** Part of the research couldn't run. The answer stands on the rest, and says so. */
+  | { t: "partial"; text: string }
   | { t: "fail"; text: string };
 
 export interface HuntRequest {
@@ -69,4 +71,6 @@ export interface HuntRequest {
   money?: string[];
   /** Replay the recorded hunt instead of searching. Costs nothing and needs no key. */
   sample?: boolean;
+  /** Set on the server when part of the research failed. Never read from the client. */
+  searchNote?: string;
 }

@@ -1,7 +1,7 @@
 import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField, useTriggerAction } from "@openuidev/react-lang";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { z } from "zod/v4";
-import { ageDays, backs, says, costQuestion, DEFAULT_WINDOW, excerpt, introduce, judge, locate, makes, meets, named, probe, tools, unbacked, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type Only as Rule, type RuledOut, type Ruling } from "../evidence";
+import { ageDays, backs, says, costQuestion, DEFAULT_WINDOW, excerpt, introduce, judge, locate, makes, meets, named, probe, toolLines, unbacked, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type Only as Rule, type RuledOut, type Ruling } from "../evidence";
 import { GoCtx, useHunt, type ThreadState } from "./context";
 import { LANES, MONEY_ASK, type Lane, type Post } from "./types";
 
@@ -209,22 +209,22 @@ function Verdict({ left, term, label, wider }: { left: Row[]; term: string; labe
 
   return (
     <div className="verdict">
-      <ol className="checked" aria-label={`Each person checked for ${term}`}>
+      <ol className="checked" aria-label={`Who moved, and why`}>
         {left.map((r, i) => {
-          const named = tools(r.post, [term]);
+          const named = toolLines(r.post, [term])[0];
           return (
             <li key={r.key} style={{ "--i": i } as CSSProperties}>
-              <b>{r.p.who}</b>
-              <span className="miss"><s>{term}</s> not in their post or replies</span>
-              <span className="instead">{named.length ? <>Names <em>{named.join(", ")}</em> instead</> : "Names no tool"}</span>
+              <a className="who" href={r.post.url} target="_blank" rel="noreferrer">{r.p.who}</a>
+              <span className="miss">No “{term}” in the post or the writer's replies, so it moved to research.</span>
+              {named ? <q className="instead"><b>Mentions {named.name}</b> “{clip(named.sentence, 140)}”</q> : <span className="instead">Mentions no tool in their own words.</span>}
             </li>
           );
         })}
       </ol>
       {wider && <p className="note">{many(wider.n, "person", "people")} would fit with a {wider.d}-day window. Older threads are less likely to answer.</p>}
       <div className="probe">
-        <h3>Find out where their work goes today</h3>
-        <p>They still describe the problem, so keep them as sources. Ask about their workflow, and don't name {term}: let them name it.</p>
+        <h3>Ask about their current workflow</h3>
+        <p>They still describe the problem. Ask one of them where the work goes today, without naming {term}, and let them name their own tools.</p>
         <div className="pick" role="radiogroup" aria-label="Who to ask">
           {left.map((r) => (
             <button key={r.key} type="button" role="radio" aria-checked={r.key === row.key} onClick={() => setPick(r.key)}>{r.p.who}</button>
@@ -245,12 +245,67 @@ function Verdict({ left, term, label, wider }: { left: Row[]; term: string; labe
               select({ key: row.key });
             }}
           >
-            Use this question
+            Ask {clip(row.p.who, 36)} this
           </button>
           <button type="button" onClick={() => setLifted(label)}>Show everyone</button>
         </div>
         <p className="note">Your current question for them stays until you choose this one.</p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The research note a founder takes away: what the threads show, what the idea still assumes, who to ask and with what question.
+ * Built from the judged rows and the founder's own drafts, never from the model's prose.
+ */
+function researchNote(idea: string, rows: Row[], days: number, asOf: number, threads: Record<string, ThreadState>, term: string | undefined, lifted: boolean): string {
+  const asking = rows.filter((r) => r.ruling.lane === "ask");
+  const left = rows.filter((r) => r.ruling.unmet);
+  const pool = [...asking, ...left];
+  const challenges = rows.filter((r) => r.ruling.lane === "challenge");
+  const draft = (r: Row) => threads[r.key]?.draft ?? pastQuestion(r.p.question, locate(r.post, r.p.tried)?.text);
+  const quote = (r: Row) => pointed(r) || clip(excerpt(r.post), 160);
+  const day = new Date(asOf).toISOString().slice(0, 10);
+  const backed = term ? pool.filter((r) => backs(r.post, term)).length : 0;
+  const lines = [
+    `Hunch research note: ${idea}`,
+    `Scope: these results only, posts from the last ${days} days, as of ${day}. Quotes are the writers' own words.`,
+    "",
+    `Problem: ${many(pool.length, "post")} describe it in the writer's own words.`,
+    ...(term && pool.length ? [`Unresolved premise: ${term}. ${backed} of ${pool.length} mention it. A mention is not a request.`] : []),
+    ...(left.length && !lifted ? [`After the ${term ?? "founder's"} check, ${many(left.length, "post")} moved to research and nobody is left to ask on that condition.`] : []),
+    "",
+    "Evidence:",
+    ...pool.map((r) => `- ${r.p.who}: “${quote(r)}” ${r.post.url}`),
+    ...(challenges.length ? ["", "Challenges:", ...challenges.map((r) => `- ${r.p.who}: “${quote(r)}” ${r.post.url}`)] : []),
+    "",
+    ...(pool[0] ? [`Next question, for ${pool[0].p.who}:`, draft(pool[0]) || "(write one)", pool[0].post.url] : ["Next question: none yet. Describe the problem the way someone stuck with it would."]),
+  ];
+  return lines.join("\n");
+}
+
+function ResearchNote({ rows, days }: { rows: Row[]; days: number }) {
+  const { asOf, threads, lifted } = useHunt();
+  const idea = useContext(IdeaCtx);
+  const only = useContext(OnlyCtx);
+  const [state, setState] = useState<"" | "copied" | "blocked">("");
+  const [text, setText] = useState("");
+  const term = only?.rule.words[0] ?? named(idea)[0];
+  if (!rows.length) return null;
+  return (
+    <div className="note-out">
+      <button
+        type="button"
+        onClick={() => {
+          const t = researchNote(idea, rows, days, asOf, threads, term, !!lifted);
+          setText(t);
+          navigator.clipboard.writeText(t).then(() => setState("copied"), () => setState("blocked"));
+        }}
+      >
+        {state === "copied" ? "Research note copied" : "Copy research note"}
+      </button>
+      {state === "blocked" && <textarea readOnly value={text} rows={8} aria-label="Research note" onFocus={(e) => e.currentTarget.select()} autoFocus />}
     </div>
   );
 }
@@ -342,6 +397,7 @@ const Inbox = defineComponent({
               </ul>
             </div>
           ))}
+          <ResearchNote rows={rows} days={days} />
         </nav>
       </section>
       </>
@@ -389,51 +445,61 @@ const Decision = defineComponent({
     const trigger = useTriggerAction();
     const left = rows.filter((r) => r.ruling.unmet);
     const pool = [...asking, ...left];
-    const term = only?.rule.words[0] ?? named(idea)[0];
+    const named_ = named(idea);
+    const term = only?.rule.words[0] ?? named_[0];
     const backed = term ? pool.filter((r) => backs(r.post, term)).length : 0;
-    const zero = !streaming && only && !only.lifted && !asking.length && left.length > 0;
-    const claim = !streaming && stands && pool.length ? unbacked(`${props.headline} ${props.because}`, idea, pool.map((r) => r.post)) : undefined;
+    const zero = !streaming && !!only && !only.lifted && !asking.length && left.length > 0;
+    const claim = stands && pool.length ? unbacked(`${props.headline} ${props.because}`, idea, pool.map((r) => r.post)) : undefined;
+    // While the answer streams its rows are not judged yet, so a line naming the idea's own tool waits until they are.
+    const early = (t: string) => streaming && named_.some((w) => says(t, w));
     const check = term ? `Show only people who mention ${term}` : "";
-    const offer = !only && !!term && !backed && (!asks || asks.includes(check));
-    const mentions = (n: number) => (only && !/^mention/i.test(only.rule.label) ? `fit “${only.rule.label}”` : n === 1 ? `mentions ${term}` : `mention ${term}`);
+    const offer = !only && !!term && pool.length > 0 && (!asks || asks.includes(check));
+    const posts = (n: number) => many(n, "post");
+    const fit = only && !/^mention/i.test(only.rule.label) ? `fit “${only.rule.label}”` : `mention ${term}`;
+    const relisted = !streaming && !!only?.lifted && !!term && !backed && asking.length > 0;
+    const unknownNames = props.unknown && term && named_.some((w) => says(props.unknown, w)) && !backed;
 
-    // Showing everyone again after the check: the people stay, and the screen keeps saying what the check found.
-    const relisted = !streaming && only?.lifted && !!term && !backed && asking.length > 0;
-    const headline = zero ? `0 of ${left.length} ${mentions(0)}` : relisted ? `Ask how their work goes today, not about ${term}` : stands ? (claim && says(props.headline, claim) ? `Ask the people who describe the problem` : intro(props.headline)) : asking.length ? `Start with: ${asking[0].p.who}` : "Nobody here is ready to be asked yet";
+    const headline = zero
+      ? `None of the ${pool.length} mentions ${term}, so ${pool.length === 1 ? "it moved" : "all " + pool.length + " moved"} to research`
+      : relisted ? `Ask how their work goes today, not about ${term}`
+      : stands ? (early(props.headline) || (claim && says(props.headline, claim)) ? "Ask the people who describe the problem" : intro(props.headline))
+      : asking.length ? `Start with: ${asking[0].p.who}` : "Nobody here is ready to be asked yet";
     const because = zero
-      ? `The problem is real for these ${many(left.length, "writer")}. ${term} is unconfirmed: nothing they wrote names it. That covers these posts, not everyone.`
-      : relisted
-        ? `None of these ${many(asking.length, "person", "people")} mentions ${term}, and they still describe the problem. Let them tell you where it goes.`
-        : stands
-        ? claim ? `${many(pool.length, "person", "people")} describe the problem in their own words. Nothing they wrote yet shows they want ${claim}: that part is still your idea.` : intro(props.because)
-        : asking.length ? `${asking[0].p.why} ${gone}` : gone || neutral(props.because);
+      ? `The problem is real in these ${posts(pool.length)}. ${term} is unconfirmed: none of the writers names it. That covers these results, not everyone.`
+      : relisted ? `None of these ${posts(asking.length)} mentions ${term}, and each still describes the problem. Let them tell you where the work goes.`
+      : stands ? (early(props.because) ? "" : claim ? `${posts(pool.length)} describe the problem in the writer's own words. None of the ${pool.length} mentions ${claim}.` : intro(props.because))
+      : asking.length ? `${asking[0].p.why} ${gone}` : gone || neutral(props.because);
+    const unknown = unknownNames ? `Where does this work go for them today?` : props.unknown && !early(props.unknown) ? neutral(props.unknown) : "";
 
     return (
       <header className={`decision${zero ? " is-zero" : ""}`}>
         <h2>{headline}</h2>
-        <p>{because}</p>
+        {because ? <p>{because}</p> : streaming && <p className="pending">Checking the answer against the threads…</p>}
         {term && pool.length > 0 && !streaming && (
-          <dl className="backing" aria-label="What these threads support">
-            <div className="yes">
-              <dt>The problem</dt>
-              <dd><b>{pool.length}</b> {pool.length === 1 ? "person describes" : "people describe"} it in their own words</dd>
-            </div>
-            <div className={backed ? "yes" : offer ? "open" : "no"}>
-              <dt>{term}, from your idea</dt>
-              <dd>{offer ? "Not checked against their words yet" : <><b className="count">{backed} of {pool.length}</b> {mentions(backed)}</>}</dd>
-              {offer && <button type="button" disabled={busy} onClick={() => trigger(check)}>Check for {term}</button>}
-              {only && !only.lifted && <button type="button" onClick={() => setLifted(only.rule.label)}>Show everyone</button>}
-              {only?.lifted && <button type="button" onClick={() => setLifted(null)}>Check again</button>}
-            </div>
-            {zero && (
-              <div className="no">
-                <dt>Worth asking</dt>
-                <dd><s>{left.length}</s> <b className="count">0</b> after the check</dd>
-              </div>
+          <div className={`premise${zero ? " is-on" : ""}`} role="group" aria-label={`${term} fit`}>
+            {offer ? (
+              <>
+                <p>Your idea adds <b>{term}</b>. Test it against their words:</p>
+                <button type="button" className="test" disabled={busy} onClick={() => trigger(check)}>
+                  Check {term} fit <span>{backed} of {pool.length} {backed === 1 ? `mentions` : `mention`} it</span>
+                </button>
+              </>
+            ) : zero ? (
+              <>
+                <p><b className="count">{backed} of {pool.length}</b> {fit}. Worth asking: <s>{left.length}</s> → <b className="count">0</b></p>
+                <button type="button" onClick={() => setLifted(only!.rule.label)}>Show everyone</button>
+              </>
+            ) : only ? (
+              <>
+                <p>{only.lifted ? "Showing everyone. " : ""}{term} fit: <b>{backed} of {pool.length}</b> {fit}.</p>
+                {only.lifted && <button type="button" onClick={() => setLifted(null)}>Check {term} fit again</button>}
+              </>
+            ) : (
+              <p>{term}: <b>{backed} of {pool.length}</b> {backed === 1 ? "mentions" : "mention"} it. A mention is not a request.</p>
             )}
-          </dl>
+          </div>
         )}
-        {props.unknown && <p className="unknown"><b>Still unknown</b> {neutral(props.unknown)}</p>}
+        {unknown && <p className="unknown"><b>Still unknown</b> {unknown}</p>}
       </header>
     );
   },

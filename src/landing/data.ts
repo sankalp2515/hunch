@@ -17,7 +17,9 @@ export const asks: string[] = demo.followups.map((f) => f.ask);
 const runs = receipt.filter((l) => l.step === "run");
 export const monidCalls = runs.length;
 export const monidCost = runs.reduce((s, l) => s + (l.cost ?? 0), 0);
-export const aiSteps = receipt.filter((l) => l.step === "model").length + demo.followups.flatMap((f) => f.events as Event[]).filter((e) => e.line?.step === "model").length;
+/** Everything below is for the first answer only, the screen the hero replays. Follow-ups run their own searches and AI steps. */
+export const aiSteps = receipt.filter((l) => l.step === "model" && l.ok).length;
+export const kept = posts.length;
 export const found = Number(/Found (\d+) posts/.exec(events.map((e) => e.text ?? "").join(" "))?.[1] ?? posts.length);
 export const read = posts.filter((p) => p.replies?.length).length;
 
@@ -32,7 +34,7 @@ export const after = decision((jira as { patch?: string } | undefined)?.patch ??
 export const jiraAsk = jira?.ask ?? "Show only people who mention Jira";
 
 /** Figures from `npm run measure` across every recorded hunt (docs/measurement.md). */
-export const measured = { exact: 173, quotes: 178, dropped: 29, suggested: 78, moneyDropped: 94, moneyClaims: 118, average: 0.0109 };
+export const measured = { hunts: 22, exact: 173, quotes: 178, dropped: 29, suggested: 78, moneyDropped: 94, moneyClaims: 118, average: 0.0109 };
 
 /** Thread lanes the model proposed and the checks kept, by post id. */
 export const lanes: Record<string, "ask" | "challenge" | "research"> = Object.fromEntries(
@@ -53,3 +55,14 @@ export const askers = shortlist.length;
 export const jiraMentions = shortlist.filter((p) => backs(p, "Jira")).length;
 export const instead = shortlist.flatMap((p) => tools(p, ["Jira"]));
 export const discovery = probe(quotes[shortlist[0]?.id ?? ""]);
+
+/** The research note the app copies for this recording, built from the same rules and words. */
+export const note = [
+  `Hunch research note: ${idea}`,
+  `Scope: these results only, as of ${recordedAt.slice(0, 10)}.`,
+  `Problem: ${askers} posts describe it in the writer's own words.`,
+  `Unresolved premise: Jira. ${jiraMentions} of ${askers} mention it.`,
+  ...shortlist.map((p) => `- ${who[p.id]}: “${quotes[p.id]}”`),
+  `Next question, for ${who[shortlist[0]?.id ?? ""]}:`,
+  discovery,
+];

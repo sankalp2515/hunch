@@ -2,9 +2,11 @@ import { Renderer } from "@openuidev/react-lang";
 import { useEffect, useMemo, useState } from "react";
 import { HuntCtx, type HuntContext, type Selection, type ThreadState } from "../openui/context";
 import { library } from "../openui/library";
+import { handOff } from "../store";
 import { asks, fresh, posts, program, recordedAt } from "./data";
 
-const toApp = (hash = "#sample") => location.assign(`/hunt${hash}`);
+/** Opens the app on the recorded hunt, carrying what was clicked so it opens there, once. */
+const toApp = (ask?: string) => location.assign(ask ? `/hunt?then=${encodeURIComponent(ask)}#sample` : "/hunt#sample");
 
 /**
  * The real product, not a picture of it: the recorded hunt's OpenUI Lang program, streamed line by line
@@ -44,7 +46,7 @@ export function Sheet() {
     setLifted,
     views: new Set(["talk"]),
     busy: !done,
-    search: (text) => location.assign(`/hunt?q=${encodeURIComponent(text)}`),
+    search: (text) => { handOff(text); location.assign("/hunt"); },
     editSearch: () => document.getElementById("hero-idea")?.focus(),
   }), [threads, selection, lifted, done]);
 
@@ -60,7 +62,7 @@ export function Sheet() {
             isStreaming={!done}
             toolProvider={tools}
             onAction={(event) => {
-              if (event.type === "continue_conversation") toApp();
+              if (event.type === "continue_conversation") toApp(event.humanFriendlyMessage);
             }}
           />
         )}

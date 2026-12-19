@@ -157,7 +157,10 @@ export async function investigate(hunch: string, first: Post[], emit: Emit, auth
   let pick = await shortlist(hunch, posts, signal, line);
   if (pick.strong < 3 && pick.again.length) {
     emit({ t: "status", text: `Not enough yet. Searching again for ${pick.again.map((q) => `"${q}"`).join(" and ")}` });
-    const more = await searchAll(pick.again.map((query): Find => ({ src: REDDIT, query, span: "month" })), emit, authors, signal).catch(() => []);
+    const more = await searchAll(pick.again.map((query): Find => ({ src: REDDIT, query, span: "month" })), emit, authors, signal).catch(() => {
+      if (!signal?.aborted) emit({ t: "partial", text: "The second round of searches couldn't run, so this answer uses the first round only." });
+      return [];
+    });
     const extra = number(recent(more), 30, posts);
     if (extra.length) {
       posts = [...posts, ...extra];
@@ -191,7 +194,14 @@ async function gatherMoney(req: HuntRequest, emit: Emit, signal?: AbortSignal): 
   const had = req.posts ?? [];
   const queries = req.money?.length ? req.money : [`${req.hunch.slice(0, 50)} pricing`];
   emit({ t: "status", text: "Searching for what people already pay" });
-  const found = await searchAll(queries.map((query) => ({ src: REDDIT, query, span: "year" as const })), emit, new Map(), signal).catch(() => []);
+  // A failed search is not an empty market. The model and the founder are both told.
+  const found = await searchAll(queries.map((query) => ({ src: REDDIT, query, span: "year" as const })), emit, new Map(), signal).catch(() => {
+    if (!signal?.aborted) {
+      req.searchNote = "The pricing searches failed. Only the posts already found are below: do not say nobody pays, say the price searches could not run.";
+      emit({ t: "partial", text: "The pricing searches couldn't run. This view uses only the posts already found, so it can't show that nobody pays." });
+    }
+    return [];
+  });
   return [...had, ...number(recent(found), 16, had)];
 }
 
@@ -211,6 +221,7 @@ export function userMessage(req: HuntRequest, all: Post[]): string {
     const threads = aboutMoney(req.followup) ? [] : statementsOf(req.program).filter((s) => s.value.startsWith("Thread("));
     if (threads.length) lines.push("", "Threads on screen now:", ...threads.map((s) => `${s.name} = ${s.value}`));
     lines.push("", `Founder: ${req.followup}`);
+    if (req.searchNote) lines.push("", `Note: ${req.searchNote}`);
   }
   return lines.join("\n");
 }

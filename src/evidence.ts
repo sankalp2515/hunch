@@ -127,7 +127,8 @@ export interface Only { label: string; words: string[] }
 
 export const says = (text: string, word: string) => {
   const w = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return w.length > 1 && new RegExp(`(^|[^\\p{L}\\p{N}])${w}`, "iu").test(text);
+  // A whole word, or its plural: "Jira" and "Jiras", never "Jirathon".
+  return w.length > 1 && new RegExp(`(^|[^\\p{L}\\p{N}])${w}(?:e?s)?(?![\\p{L}\\p{N}])`, "iu").test(text);
 };
 
 /** The author's own sentence that meets the condition, or who else does. Only the author's words can meet it. */
@@ -142,16 +143,33 @@ export function meets(post: Post, only: Only): { proof?: string; other: boolean 
  * a thread can show the problem and still say nothing about it, so it is checked on its own.
  */
 export function named(idea: string): string[] {
-  const words = (idea.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, ""));
-  return [...new Set(words.filter((w) => w.length > 2 && !/^(AI|API|SDK|UI|UX|LLM|App|Apps)$/.test(w)))];
+  // A capital inside the idea is a name. At the start, or typed in lowercase, only a known tool counts, so "Sync" or "notes" never do.
+  const capitals = (idea.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).filter((w) => w.length > 2 && !/^(AI|API|SDK|UI|UX|LLM|App|Apps)$/.test(w));
+  const known = (idea.match(/[\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).flatMap((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? []);
+  const all = [...known, ...capitals].map((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? w);
+  const order = (w: string) => idea.toLowerCase().indexOf(w.toLowerCase());
+  return [...new Set(all)].sort((a, b) => order(a) - order(b));
 }
+/** Tools a founder may type in lowercase or first, as in "jira tickets from notes". Words that are also ordinary English (Linear, Teams, Zoom) count only when capitalised mid-idea. */
+const KNOWN = ["Jira", "Asana", "Trello", "Notion", "Slack", "Confluence", "ClickUp", "Airtable", "GitHub", "GitLab", "Salesforce", "HubSpot", "Shopify", "Stripe", "QuickBooks", "Xero", "Zapier", "Figma", "Excel", "Discord", "WhatsApp", "Gmail", "Outlook", "Calendly", "Monday.com", "Basecamp", "Webflow", "WordPress"];
 
 /** The author's own words name it. */
 export const backs = (post: Post, word: string) => !!meets(post, { label: word, words: [word] }).proof;
 
-/** A word from the idea that the model's text uses but none of these authors wrote. Then the text speaks for them. */
+/** Words that turn a mention into its opposite: "we stopped using Jira", "never want Jira tickets". */
+const AGAINST = /\b(not|never|no longer|stopped|quit|left|ditched|dropped|moved (?:off|away from)|instead of|hate|don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|isn['’]?t)\b/i;
+
+/** The author's own sentence that names it without turning against it. A mention is the most it shows, never demand. */
+export function mentionOf(post: Post, word: string): string | undefined {
+  return ownWords(post).flatMap(sentences).find((s) => says(s, word) && !AGAINST.test(s));
+}
+
+/**
+ * A word from the idea that the model's text uses while none of these authors names it, or only to turn against it.
+ * Then the text speaks for them, and the screen says so instead.
+ */
 export function unbacked(text: string, idea: string, posts: Post[]): string | undefined {
-  return named(idea).find((w) => says(text, w) && !posts.some((p) => backs(p, w)));
+  return named(idea).find((w) => says(text, w) && !posts.some((p) => mentionOf(p, w)));
 }
 
 const NOT_A_NAME = /^(I|I'm|I’m|I'd|I’d|I've|I’ve|AI|The|This|That|That's|That’s|These|Those|It|It's|It’s|There|What|What's|What’s|Which|Who|When|Where|Why|How|My|Our|We|You|They|He|She|Everyone|Someone|Anyone|Nobody|Nothing|Everything|Any|Has|Have|Do|Does|Did|And|But|So|Or|For|If|Ideally|Half|A|An|Also|Just|Then|Now|Yes|No|Thanks|Edit|Update|Reddit|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)$/;
@@ -161,7 +179,11 @@ const NOT_A_NAME = /^(I|I'm|I’m|I'd|I’d|I've|I’ve|AI|The|This|That|That's|
  * A capital inside a sentence counts. One that starts a sentence counts only when it is doing something ("Bluedot has").
  */
 export function tools(post: Post, skip: string[] = []): string[] {
-  const out = new Set<string>();
+  return toolLines(post, skip).map((t) => t.name);
+}
+/** Each tool an author names, with the sentence it is in, so the screen can quote it rather than read use into it. */
+export function toolLines(post: Post, skip: string[] = []): { name: string; sentence: string }[] {
+  const out = new Map<string, string>();
   for (const s of ownWords(post).flatMap(sentences)) {
     for (const m of s.matchAll(/(^|[\s(“"'])([A-Z][\p{L}\p{N}]*[\p{L}\p{N}])(?=[\s,.;:!?)”"']|$)/gu)) {
       const word = m[2];
@@ -169,10 +191,10 @@ export function tools(post: Post, skip: string[] = []): string[] {
       const first = /^[\s“"'(]*$/.test(s.slice(0, at));
       if (NOT_A_NAME.test(word) || (word.length < 3 && word === word.toUpperCase())) continue;
       if (first && !/^\s+(has|is|does|lets|works|keeps|makes|gives|helps)\b/.test(s.slice(at + word.length))) continue;
-      if (!skip.some((k) => k.toLowerCase() === word.toLowerCase())) out.add(word);
+      if (!skip.some((k) => k.toLowerCase() === word.toLowerCase()) && !out.has(word)) out.set(word, s);
     }
   }
-  return [...out].slice(0, 3);
+  return [...out].slice(0, 3).map(([name, sentence]) => ({ name, sentence }));
 }
 
 /** One question that finds out where the work goes today, without naming the founder's answer for them. */
@@ -180,7 +202,7 @@ export function probe(said: string | undefined): string {
   const s = (said ?? "").replace(/[.!?\s]+$/, "");
   const clause = s.length > 100 ? s.split(/,\s+|;\s+|\s+then\s+/)[0] : s;
   const lead = clause && clause.length <= 100 ? `You wrote “${clause}”. ` : "";
-  return `${lead}The last time that happened, what did you open first to sort it out?`;
+  return `${lead}The last time that happened, where did the work end up, and what got lost?`;
 }
 
 /** "My sales lead asked" is about somebody else, so the writer must not be introduced as the sales lead. */
