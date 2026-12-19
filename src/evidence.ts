@@ -115,15 +115,48 @@ export function solvedLine(post: Post): string | undefined {
   return ownWords(post).slice(1).flatMap(sentences).find((s) => s.length < 400 && SOLVED.test(s) && !NOT_SOLVED.test(s));
 }
 
+/** The model sometimes calls a maker "worth asking" while describing them as one. Its own words settle it. */
+const RIVAL = /^\W*(founder|builder|maker|creator|developer|author|vendor) (of|showing|testing|launching|pitching|selling|promoting|building)\b|\b(already )?(built|shipped|launched|sells|selling) (the|this|a very|almost the|nearly the)( exact| same| very)? (idea|thing|product|tool)\b|\b(a|direct) competitor\b/i;
+
 /** Why a founder may rule someone out. Their word beats the model and the checks. */
 export const RULED_OUT = { solved: "Already solved", selling: "Selling something", different: "Different problem" } as const;
 export type RuledOut = keyof typeof RULED_OUT;
+
+/** A condition the founder set, such as "only people who mention Jira". `words` are what would show it. */
+export interface Only { label: string; words: string[] }
+
+const says = (text: string, word: string) => {
+  const w = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return w.length > 1 && new RegExp(`(^|[^\\p{L}\\p{N}])${w}`, "iu").test(text);
+};
+
+/** The author's own sentence that meets the condition, or who else does. Only the author's words can meet it. */
+export function meets(post: Post, only: Only): { proof?: string; other: boolean } {
+  const hit = (t: string) => only.words.some((w) => says(t, w));
+  const proof = ownWords(post).flatMap(sentences).find(hit);
+  return { proof, other: !proof && (post.replies ?? []).some((r) => r.by === "other" && hit(r.text)) };
+}
+
+/** "My sales lead asked" is about somebody else, so the writer must not be introduced as the sales lead. */
+export function introduce(post: Post, text: string): string {
+  const all = ownWords(post).join("\n");
+  for (const m of all.matchAll(/\b(?:my|our)\s+((?:[a-z]+\s+){0,2}?(?:lead|manager|boss|director|assistant|ceo|cto|founder|pm|owner|client|customer|accountant|developer|designer|engineer|colleague|coworker|team lead))\b/gi)) {
+    const role = m[1].replace(/\s+/g, " ");
+    const own = new RegExp(`\\b(i'm|i’m|i am|as|me as|i work as|working as)\\s+(a|an|the|our)\\s+([a-z]+\\s+){0,2}${role}\\b`, "i");
+    if (own.test(all)) continue;
+    text = text.replace(new RegExp(`\\b${role}\\b(?!['’]s)`, "gi"), (r) => (/^[A-Z]/.test(r) ? "Team" : "team"));
+  }
+  return text;
+}
 
 export interface Claim {
   lane: Lane;
   quote?: string;
   /** The model's reading of the replies. */
   state?: "open" | "solved" | "unclear";
+  /** The model's own description of the person. Used only to lower a thread it describes as a maker. */
+  who?: string;
+  why?: string;
 }
 export interface Ruling {
   lane: Lane;
@@ -133,16 +166,22 @@ export interface Ruling {
   proof?: string;
   /** The founder ruled it out, so they can undo it. */
   byFounder?: boolean;
+  /** It left because of the founder's condition. */
+  unmet?: boolean;
 }
 
 /**
  * Decides whether a thread may be offered as worth asking. The model can lower a thread itself,
  * but only facts from the fetched post can raise one, so a weak match never becomes a prospect by wording.
  */
-export function judge(post: Post, claim: Claim, asOf: number, window = DEFAULT_WINDOW, ruledOut?: RuledOut): Ruling {
+export function judge(post: Post, claim: Claim, asOf: number, window = DEFAULT_WINDOW, ruledOut?: RuledOut, only?: Only): Ruling {
   if (claim.lane !== "ask") return { lane: claim.lane };
   if (ruledOut) return { lane: "research", why: `You ruled this out: ${RULED_OUT[ruledOut].toLowerCase()}.`, byFounder: true };
   const down = (why: string, proof?: string): Ruling => ({ lane: "research", why, proof });
+  if (only) {
+    const m = meets(post, only);
+    if (!m.proof) return { ...down(m.other ? `Someone else in the thread fits "${only.label}", but the author's own words don't show it.` : `Nothing the author wrote shows "${only.label}".`), unmet: true };
+  }
   const solved = solvedLine(post);
   if (solved) return down("The author has since written that it's sorted.", solved);
   if (claim.state === "solved") return down("The author's replies read as if they have what they needed. Check the thread.");
@@ -150,6 +189,7 @@ export function judge(post: Post, claim: Claim, asOf: number, window = DEFAULT_W
   if (!found) return down("No matching words in the post to back this up.");
   if (found.where === "reply") return down("The quote is from someone else in the thread, not the person who posted.");
   if (PROMO.test(post.title)) return down("They're presenting something they made.");
+  if (RIVAL.test(claim.who ?? "") || RIVAL.test(claim.why ?? "")) return down("They already make something like this. A peer or a competitor, not someone with the problem.");
   if (post.closed) return down("The thread no longer takes replies.");
   const age = ageDays(post.date, asOf);
   if (age === undefined) return down("No usable date, so we can't tell if it's still live.");
@@ -158,14 +198,14 @@ export function judge(post: Post, claim: Claim, asOf: number, window = DEFAULT_W
 }
 
 /** A money amount stated in the words themselves. */
-const AMOUNT = /(?:\b\d[\d,]*(?:\.\d+)?\s?(?:\/|a |per )\s?(?:year|yr|month|mo|user|seat)\b)|(?:[$€£₹]\s?\d[\d.,]*\s?[kKmM]?)|(?:\b\d[\d.,]*\s?[$€£₹])|(?:\b\d[\d.,]*\s?(?:usd|eur|gbp|inr|dollars|euros|pounds|bucks)\b)/gi;
+const AMOUNT = /(?:\b\d[\d,]*(?:\.\d+)?\s?(?:\/|a |per )\s?(?:year|yr|month|mo|user|seat)\b)|(?:[$€£₹]\s?\d[\d.,]*(?:\s?[kKmM]\b)?)|(?:\b\d[\d.,]*\s?[$€£₹])|(?:\b\d[\d.,]*\s?(?:usd|eur|gbp|inr|dollars|euros|pounds|bucks)\b)/gi;
 const I = "\\b(i|we)(['’](d|ll|m|re|ve)| would| will| am| are| have| was| were)?\\b";
 /** The writer says they would pay. */
 const WILLING = new RegExp(`${I}[^.?!]{0,30}\\b(happily|gladly|happy to|willing to|ready to|prepared to|would|['’]d|will)?\\s*(pay|buy|subscribe|spend)\\b|\\b(wouldn|don)['’]?t mind (pay|spend)ing\\b|\\btake my money\\b|\\b(have|got) (a |the |some )?budget\\b|\\b(my|our) budget (is|for|of)\\b`, "i");
 const CONDITIONAL = /\b(would|will|['’]d|['’]ll|happy to|willing to|ready to|prepared to|gladly|mind (pay|spend)ing|take my money|budget)\b/i;
 /** The writer says they pay, or paid, for something. */
 const PAYING = new RegExp(`${I}[^.?!]{0,40}\\b(paying|paid|pay|spending|spent|spend|subscribed|bought)\\b|(^|[.!?;,]\\s*)(already |still |currently |was |been |am )?(paying|paid|spending|spent)\\b|\\b(costs?|costing|charged|charges|charging) (me|us)\\b|\\b(my|our) [^.?!]{0,30}\\b(subscription|bill|cost|plan)\\b|${I} (have|got) (a|the) [^.?!]{0,30}\\b(subscription|plan)\\b`, "i");
-const REFUSES = /\b(never|not|no|won['’]?t|wouldn['’]?t|don['’]?t|can['’]?t|cannot|haven['’]?t|hasn['’]?t|rather not|without|refuse to|stopped|too (expensive|much))\b/i;
+const REFUSES = /\b(never|not|no|won['’]?t|wouldn['’]?t|don['’]?t|can['’]?t|cannot|haven['’]?t|hasn['’]?t|rather not|without|refuse to|stopped|cancell?(ed|ing)?|too (expensive|much))\b/i;
 /** "Don't want to pay $150" is a refusal, even though it names a price. */
 const WONT = /\b(never|not|won['’]?t|wouldn['’]?t|don['’]?t|can['’]?t|cannot|refuse to|rather not|no way)\b[^.?!,;]{0,24}\b(pay|spend|buy|subscribe|afford)\b/i;
 const DOUBLE_NO = /\b(wouldn|don)['’]?t mind\b/i;
@@ -202,7 +242,8 @@ export function moneyProof(post: Post, quote: string | undefined, claimed: Money
   const said = stance(found.text);
   if (said === "budget") return found.where === "reply" || SELLS.test(post.text) || PROMO.test(post.title) ? null : { ...found, kind: "budget" };
   if (said === "spend") return { ...found, kind: "spend" };
-  return claimed === "free" && said !== "asks" && FREE.test(found.text) ? { ...found, kind: "free" } : null;
+  // Something people can use instead. Their words must state it, not ask or complain about price.
+  return claimed === "free" && (said === null || (said === "refuses" && FREE.test(found.text))) ? { ...found, kind: "free" } : null;
 }
 
 /** Why words that look like money evidence don't count. Undefined when they aren't about money, or do count. */
@@ -213,7 +254,7 @@ export function moneyMiss(post: Post, quote: string | undefined, claimed: MoneyK
   const why =
     said === "budget"
       ? found.where === "reply" ? "Said by someone else in the thread, not the person with the problem." : "They are selling or showing their own product."
-      : said === "asks" ? "A question about paying. Nobody here answers it with money."
+      : said === "asks" ? "A question about paying, not an answer."
       : said === "time" ? "Time, not money. Worth asking what those hours cost."
       : said === "refuses" ? "They say they can't or won't pay."
       : amounts(found.text).length ? "Names a price, but not that they pay it."
@@ -232,19 +273,33 @@ export function moneyOf(post: Post): { kind: "budget" | "spend" | "time"; text: 
   return null;
 }
 
-/** The model's own sentence, dropped when it names an amount the source does not. */
+const PERIOD = /(?:\/|\bper |\ba |\bevery )\s?(month|mo|year|yr|week|hour|user|seat)\b|\b(month|year|week)ly\b/gi;
+const periods = (s: string) => [...s.matchAll(PERIOD)].map((m) => (m[1] ?? m[2]).toLowerCase().replace(/^mo$/, "month").replace(/^yr$/, "year"));
+
+/** The model's own sentence, dropped when it names an amount or a billing period the source does not. */
 export const safeNote = (note: string | undefined, source: string): string => {
+  if (!note) return "";
   const known = new Set(amounts(source));
-  return note && amounts(note).every((a) => known.has(a)) ? note : "";
+  const named = amounts(note);
+  if (!named.every((a) => known.has(a))) return "";
+  const said = new Set(periods(source));
+  return named.length && !periods(note).every((p) => said.has(p)) ? "" : note;
 };
 
 const HYPOTHETICAL = /\b(would|could|will) (you|it|that|they|a|an|the|this)\b|\bif (a|an|the|there was a) (tool|app|product|service|reminder|answer|sdk)\b|\bwould\b[^.?!]*\bpay\b/i;
 
-/** Keeps the part of a question about what happened, and drops "would you use…", which only collects politeness. */
-export function pastQuestion(q: string | undefined): string {
+/**
+ * Keeps one question about what happened, and drops "would you use…", which only collects politeness.
+ * When nothing usable is left, asks where the thing they already tried broke.
+ */
+export function pastQuestion(q: string | undefined, tried?: string): string {
   const parts = sentences((q ?? "").trim());
+  if (!parts.length) return "";
   const kept = parts.filter((s) => !HYPOTHETICAL.test(s));
-  return kept.some((s) => s.includes("?")) ? kept.join(" ") : kept.length ? `${kept.join(" ")} What happened the last time?` : parts.length ? "What happened the last time, and what did you do about it?" : "";
+  const asked = kept.findIndex((s) => s.includes("?"));
+  if (asked >= 0) return kept.slice(0, asked + 1).join(" ");
+  const said = tried && tried.length < 160 ? `You wrote “${tried.replace(/[.!?\s]+$/, "")}”.` : kept.join(" ");
+  return `${said} Where did that break the last time?`.trim();
 }
 
 /** The money question must ask what the problem cost, not what they would pay. */
@@ -268,6 +323,13 @@ export function neutral(s: string | undefined): string {
     .replace(/\bhis\b/gi, (w) => cased(w, "their"))
     .replace(/\bher\b(?= [a-z])/gi, (w) => cased(w, "their"))
     .replace(/\bher\b/gi, (w) => cased(w, "them"));
+}
+
+/** How many telling words two short texts share. Shows when a headline describes a different person from the one it cites. */
+export function overlap(a: string, b: string): number {
+  const telling = (s: string) => new Set((s.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).filter((w) => !/^(who|whose|with|that|their|they|them|from|about|already|still|into|when|what|which|built|testing|using)$/.test(w)));
+  const other = telling(b);
+  return [...telling(a)].filter((w) => other.has(w)).length;
 }
 
 /** The part of a post worth showing when there is no usable quote. */

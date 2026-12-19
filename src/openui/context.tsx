@@ -29,6 +29,9 @@ export interface HuntContext {
   update: (key: string, change: ThreadState) => void;
   selection: Selection | null;
   select: (s: Selection) => void;
+  /** The condition the founder switched off for now, by its label. */
+  lifted: string | null;
+  setLifted: (label: string | null) => void;
   /** Views already on the screen, so switching back needs no new answer. */
   views: Set<string>;
   busy: boolean;
@@ -40,7 +43,7 @@ export interface HuntContext {
 const nothing = () => {};
 export const HuntCtx = createContext<HuntContext>({
   posts: {}, asOf: Date.now(), asks: null, seen: null, threads: {}, update: nothing, selection: null, select: nothing,
-  views: new Set(), busy: false, search: nothing, editSearch: nothing,
+  lifted: null, setLifted: nothing, views: new Set(), busy: false, search: nothing, editSearch: nothing,
 });
 export const useHunt = () => useContext(HuntCtx);
 

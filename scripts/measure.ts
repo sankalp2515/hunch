@@ -21,8 +21,9 @@ const files = named.length ? named : readdirSync("fixtures").filter((f) => f.sta
 const total = { hunts: 0, threads: 0, found: 0, asks: 0, stopped: 0, money: 0, dropped: 0, cost: 0 };
 const why = new Map<string, number>();
 
-for (const file of files) {
-  const d = JSON.parse(readFileSync(file, "utf8")) as Saved;
+// A hunt whose follow-ups were recorded again is still one hunt: keep its latest file.
+const hunts = new Map(files.map((f) => JSON.parse(readFileSync(f, "utf8")) as Saved).map((d) => [d.at, d]));
+for (const d of hunts.values()) {
   const posts = postsIn(d.events);
   const by = Object.fromEntries(posts.map((p) => [p.id, p]));
   const threads = nodes(view(d.program, "talk").find((b) => b.typeName === "Inbox")?.props.threads).map((t) => t.props as unknown as Claim & { post: string });
@@ -64,7 +65,7 @@ for (const file of files) {
 
 const pct = (a: number, b: number) => (b ? `${a} of ${b} (${Math.round((100 * a) / b)}%)` : "none");
 console.log(`
-${total.hunts} live hunts
+${total.hunts} live hunts on ${new Set([...hunts.values()].map((d) => d.hunch)).size} ideas
   Quotes found word for word in the post they cite: ${pct(total.found, total.threads)}
   People the model called worth asking that the checks stopped: ${pct(total.stopped, total.asks)}
 ${[...why].sort((a, b) => b[1] - a[1]).map(([w, n]) => `    ${n}  ${w}`).join("\n")}

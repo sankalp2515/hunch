@@ -1,7 +1,7 @@
 import { createParser, mergeStatements } from "@openuidev/lang-core";
 import { describe, expect, it } from "vitest";
 import { graft, statementsOf, withoutExtraViews } from "../server/graft";
-import { aboutMoney, complete, explain, forChange, parseRequest, systemPrompt } from "../server/hunt";
+import { aboutMoney, complete, explain, forChange, parseRequest, suggest, systemPrompt } from "../server/hunt";
 import { cut, forPrompt, hnPost, interleave, number, reachable, redditPost, rowsOf, toIso } from "../server/posts";
 import type { Post } from "../src/openui/types";
 import spec from "../src/openui/spec.json" with { type: "json" };
@@ -76,7 +76,7 @@ describe("numbering posts", () => {
     const out = forPrompt([p], Date.parse("2026-12-19T00:00:00Z"));
     expect(out).toContain("(title only)");
     expect(out).toContain("AUTHOR REPLIED: Still stuck.");
-    expect(out).toContain("someone else: Call them.");
+    expect(out).toContain("NOT THE AUTHOR, a commenter: Call them.");
   });
 });
 
@@ -148,6 +148,18 @@ describe("putting a panel on the screen", () => {
     expect(complete(clean)).toBe(true);
     expect(clean).not.toContain('View("money"');
     expect(withoutExtraViews(SCREEN)).toBeNull();
+  });
+});
+
+describe("the suggested condition", () => {
+  const posts = [{ ...raw({ text: "It all ends up in Jira." }), id: "r1" }, { ...raw({ url: "https://www.reddit.com/comments/b/", text: "We use Notion." }), id: "r2" }];
+  it("names the tool in the idea when only some authors mention it", () => {
+    expect(suggest(SCREEN, posts, "Turn meeting notes into Jira tickets")).toContain('Next("Only people who mention Jira", "Show only people who mention Jira", "change")');
+  });
+  it("leaves the model's suggestion when everyone or nobody mentions it, or the idea names nothing", () => {
+    expect(suggest(SCREEN, [posts[0]], "Turn notes into Jira tickets")).toBe(SCREEN);
+    expect(suggest(SCREEN, posts, "Turn notes into Trello cards")).toBe(SCREEN);
+    expect(suggest(SCREEN, posts, "Invoice reminders")).toBe(SCREEN);
   });
 });
 

@@ -4,7 +4,7 @@ import spec from "../src/openui/spec.json" with { type: "json" };
 import { EDIT_EXAMPLES, EDIT_INSTRUCTIONS, EXAMPLES, INSTRUCTIONS, MONEY_EXAMPLES, MONEY_INSTRUCTIONS } from "../src/openui/prompt.js";
 import type { HuntEvent, HuntRequest, Post, ReceiptLine } from "../src/openui/types.js";
 import { ask, firstObject, modelReady, note, quick, withModel } from "./models.js";
-import { threadKey } from "../src/evidence.js";
+import { meets, pastQuestion, threadKey } from "../src/evidence.js";
 import { graft, statementsOf, withoutExtraViews } from "./graft.js";
 import { HN, REDDIT, REPLIES, findTools, monidReady, readThread, search, type SearchResult, type Source, type Span } from "./monid.js";
 import { forPrompt, interleave, number, reachable } from "./posts.js";
@@ -24,9 +24,9 @@ export type Mode = "first" | "money" | "edit";
 const only = (root: string, keep: (name: string) => boolean) => ({ ...spec, root, components: Object.fromEntries(Object.entries(spec.components).filter(([name]) => keep(name))) });
 const SETUP = {
   // Without this, the first answer draws a money view from posts that were never searched for prices.
-  first: { library: only("Hunt", (n) => n !== "Money" && n !== "Proof"), examples: EXAMPLES, instructions: INSTRUCTIONS },
+  first: { library: only("Hunt", (n) => n !== "Money" && n !== "Proof" && n !== "Only"), examples: EXAMPLES, instructions: INSTRUCTIONS },
   money: { library: only("Money", (n) => n === "Money" || n === "Proof"), examples: MONEY_EXAMPLES, instructions: MONEY_INSTRUCTIONS },
-  edit: { library: only("View", (n) => ["View", "Decision", "Recency", "Inbox", "Thread"].includes(n)), examples: EDIT_EXAMPLES, instructions: EDIT_INSTRUCTIONS },
+  edit: { library: only("View", (n) => ["View", "Decision", "Recency", "Inbox", "Only", "Thread"].includes(n)), examples: EDIT_EXAMPLES, instructions: EDIT_INSTRUCTIONS },
 };
 
 export const systemPrompt = (mode: Mode = "first") => {
@@ -177,7 +177,7 @@ export async function investigate(hunch: string, first: Post[], emit: Emit, auth
   const read = (p: Post): Post => (p.comments === 0 ? { ...p, replies: [] } : replies.get(p.id) ? { ...p, replies: replies.get(p.id) } : p);
   // Threads that were read go first, so the answer is built on them. The rest is capped to keep the prompt small.
   const chosen = new Set(picked.map((p) => p.id));
-  return [...picked, ...posts.filter((p) => !chosen.has(p.id)).slice(0, 34)].map(read);
+  return [...picked, ...posts.filter((p) => !chosen.has(p.id)).slice(0, 24)].map(read);
 }
 
 /** A question about money gets its own searches, since people rarely mention price in the post that describes the pain. */
@@ -227,21 +227,63 @@ async function playSample(req: HuntRequest, write: (s: string) => void, signal?:
     if (!f) return event({ t: "fail", text: "This is a recorded hunt, so only its suggested changes work. Run your own idea to change the screen freely." });
     for (const e of f.events) {
       event(e);
-      await pause(e.t === "receipt" ? 160 : 60);
+      await pause(12);
     }
     text = f.patch;
   } else {
     for (const e of SAMPLE.events) {
       if (signal?.aborted) return;
       event(e);
-      await pause(e.t === "receipt" ? 160 : 60);
+      await pause(12);
     }
   }
-  for (let i = 0; i < text.length; i += 24) {
+  for (let i = 0; i < text.length; i += 160) {
     if (signal?.aborted) return;
-    write(text.slice(i, i + 24));
+    write(text.slice(i, i + 160));
     await pause(8);
   }
+}
+
+const QUESTIONS = `A founder wants to learn from people who wrote public posts. For each person you get their post, their own later replies, and the founder's idea. Write the one question to post as a public reply to each.
+- Find the step that still goes wrong for them after what they already tried. Their latest reply usually says it. Ask about that step.
+- Open with a short clause that repeats a detail they wrote, then ask for one concrete case from the last time: which one it was, what they did with it, or how long it took.
+- Exactly one question mark, under 40 words, plain friendly words.
+- Never ask would, could or if. Never ask for opinions, wishes or prices. Never mention the idea, a tool to build, or a fix. Never assume something they did not write.
+Good: "You keep the original quote next to each task. On your last call, which proposed task did you throw out after reading the quote?"
+Reply with one JSON object and nothing else: {"<post id>": "<question>"}`;
+
+/** Rewrites the question on each thread worth asking from that person's own words and replies, in a step that sees nothing else. Keeps the first one when the new one breaks the rules. */
+export async function sharpen(program: string, posts: Post[], hunch: string, signal?: AbortSignal): Promise<string> {
+  const by = new Map(posts.map((p) => [p.id, p]));
+  const asks = statementsOf(program).flatMap((st) => {
+    const id = st.value.match(/^Thread\("([rh]\d+)", "ask"/)?.[1];
+    const post = id ? by.get(id) : undefined;
+    return post && (st.value.match(/"(?:[^"\\]|\\.)*"/g) ?? []).length === 8 ? [{ ...st, post }] : [];
+  });
+  if (!asks.length) return program;
+  const own = asks.map(({ post }) => forPrompt([{ ...post, replies: post.replies?.filter((r) => r.by === "author") }], Date.now(), 1200)).join("\n\n");
+  const raw = firstObject(await ask(QUESTIONS, `Idea, for you only: ${hunch}\n\n${own}`, signal).catch(() => ""));
+  const lines = asks.flatMap(({ name, value, post }) => {
+    const q = String(raw?.[post.id] ?? "").replace(/\s+/g, " ").trim();
+    const good = q.length > 20 && q.length < 400 && q.split("?").length === 2 && pastQuestion(q) === q;
+    return good ? [`${name} = ${value.replace(/"(?:[^"\\]|\\.)*"\s*\)\s*$/, () => `${JSON.stringify(q)})`)}`] : [];
+  });
+  return lines.length ? mergeStatements(program, lines.join("\n")) : program;
+}
+
+/**
+ * When the idea names something, such as Jira, and only some of these authors mention it, that is the condition worth offering:
+ * it can be checked word for word. Replaces a vaguer suggestion from the model.
+ */
+export function suggest(program: string, posts: Post[], hunch: string): string {
+  const by = new Map(posts.map((p) => [p.id, p]));
+  const shown = cited(program).split(",").flatMap((id) => by.get(id) ?? []);
+  const next = statementsOf(program).find((st) => /^Next\(.*"change"\s*\)\s*$/s.test(st.value));
+  const word = (hunch.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).find((w) => {
+    const n = shown.filter((p) => meets(p, { label: w, words: [w] }).proof).length;
+    return w.length > 2 && n > 0 && n < shown.length;
+  });
+  return next && word ? mergeStatements(program, `${next.name} = Next("Only people who mention ${word}", "Show only people who mention ${word}", "change")`) : program;
 }
 
 /** What went wrong, in words the founder can act on. A search that broke must never read as "nobody needs this". */
@@ -317,7 +359,12 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
           if (!patch) return null;
           const merged = mergeStatements(req.program!, patch);
           // "Show only…" that shows the same people is a question ignored.
-          if (mode === "edit" && cited(merged) === cited(req.program!)) return null;
+          const narrows = /\b(only|just)\b/i.test(req.followup!);
+          if (mode === "edit" && narrows && !/\bOnly\(/.test(patch)) return null;
+          // "Only people who mention Jira" must be checked by the word Jira, not by looser ones.
+          const word = req.followup!.match(/\bmention(?:s|ed|ing)?\s+["“']?([\p{L}\p{N}][\p{L}\p{N}.+#-]*)/iu)?.[1].replace(/[.]+$/, "").toLowerCase();
+          if (mode === "edit" && word && !patch.match(/\bOnly\([^\n]*/)?.[0].toLowerCase().includes(`"${word}`)) return null;
+          if (mode === "edit" && !narrows && cited(merged) === cited(req.program!)) return null;
           return complete(merged, mode) ? patch : null;
         };
         const restart = () => {
@@ -333,7 +380,13 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
           restart();
           throw new Error(mode === "first" ? "The model didn't finish the screen. The posts were found, so try again." : "These posts don't split that way, so your screen is as it was. Try another question, or a new search.");
         }
-        if (mode !== "first") write(done);
+        if (mode === "first") {
+          const better = suggest(await sharpen(done, posts, req.hunch, signal), posts, req.hunch);
+          if (better !== done) {
+            restart();
+            write(better);
+          }
+        } else write(mode === "edit" ? await sharpen(done, posts, req.hunch, signal) : done);
         controller.close();
       } catch (e) {
         if (signal?.aborted) return controller.error(e);

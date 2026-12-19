@@ -137,7 +137,7 @@ export function forPrompt(posts: Post[], now = Date.now(), chars = 700): string 
       const days = p.date ? Math.max(0, Math.round((now - new Date(p.date).getTime()) / 86_400_000)) : undefined;
       const meta = [p.community, days !== undefined ? `${days}d ago` : "no date", p.comments != null ? `${p.comments} comments` : "", p.replies ? "thread read" : ""].filter(Boolean).join(", ");
       const long = p.replies ? chars * 2 : chars;
-      const replies = (p.replies ?? []).map((r) => `\n   ${r.by === "author" ? "AUTHOR REPLIED" : "someone else"}: ${r.text}`).join("");
+      const replies = (p.replies ?? []).map((r) => `\n   ${r.by === "author" ? "AUTHOR REPLIED" : "NOT THE AUTHOR, a commenter"}: ${r.text}`).join("");
       return `${p.id} [${meta}] ${p.title.slice(0, 200)}${p.text ? `\n   ${cut(p.text, long)}` : "\n   (title only)"}${replies}`;
     })
     .join("\n");

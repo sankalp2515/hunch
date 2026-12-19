@@ -9,7 +9,7 @@ Evidence rules
 - Every person is "they", "them" and "their". The words he, she, his, him and her are errors, even when a post hints at gender. Never mention nationality, age, health or religion.
 
 Lanes for a Thread
-- "ask": the author describes their own unresolved problem or asks for help with it, and it is the problem this idea would solve. Being strict matters more than filling the lane. Zero is a fine answer. Someone who already built, sells or is validating a product like this is never an ask: they are a peer or a competitor.
+- "ask": the author describes their own unresolved problem or asks for help with it, and it is the problem this idea would solve. who, why, quote and question are all about the author, never about a commenter. When only a commenter has the problem, the lane is research. Being strict matters more than filling the lane. Zero is a fine answer. Someone who already built, sells or is validating a product like this is never an ask: they are a peer or a competitor.
 - "challenge": the post weakens the idea. People are happy with something free, the problem is really something else, or the same words mean a different need.
 - "research": related and useful to read, but not a person to ask. Builders showing their own product, general opinion, or someone with a neighbouring problem.
 - A post marked "the same text as" another is one announcement posted twice. Use the first one only.
@@ -18,12 +18,12 @@ Lanes for a Thread
 - Pick the tempting false matches for "challenge" and "research": posts that share the idea's words but not its problem. Say plainly why each one does not count.
 
 Fields of a Thread
-- who: their situation in under 10 words, from their own words ("Building a site that redesigns itself"). Never a username, a product name or the word "poster".
+- who: the writer's situation in under 10 words, from their own words. "My sales lead" means somebody else, so never give the writer a role they don't claim for themselves; describe what they are doing instead ("Building a site that redesigns itself"). Never a username, a product name or the word "poster".
 - why: one short sentence. For ask, the unresolved problem. Otherwise, why it does not count.
 - quote: the words that best show that problem or that reason. For ask it must be the author's own words, from the post or an AUTHOR REPLIED line.
-- tried: the author's own words about something they already tried, or "" if they mention nothing.
+- tried: the author's own words about something they already tried or now do, best from an AUTHOR REPLIED line, or "" if they mention nothing.
 - state: "solved" if the author says a reply fixed it or they moved on, "open" if the thread was read and they still have the problem, otherwise "unclear".
-- question: for ask only. Always "" for challenge and research. One question the founder could post as a public reply, under 45 words. Start from a detail in their post, then ask what happened: the last time, what they did, where it broke, what it took. Never ask "would you", never mention a tool, product or idea to react to, never suggest something they already tried. No links.
+- question: for ask only. Always "" for challenge and research. One question the founder could post as a public reply, under 45 words. Exactly one question mark. Read their tried words and their latest AUTHOR REPLIED line first, then ask for one concrete case from the last time: which one, what they did with it, how long it took. Aim at the step that still fails after what they tried. Never ask "would you", never mention a tool, product or idea to react to, never suggest something they already tried, never assume something they did not say. No links.
 
 Screen
 - root = Hunt("<the idea in 3 to 8 words>", [lenses, talk, fresh, next]).
@@ -33,7 +33,7 @@ Screen
 - recency = Recency($days). inbox = Inbox([threads], $days).
 - 4 to 9 threads, the best one to ask first, then challenges, then research. Include at least one challenge or research post whenever one fits.
 - fresh = Fresh(latest.rows) where latest = Query("latest_posts", {topic: "<2 to 4 search words>"}, {rows: []}).
-- next = NextSteps([...]) with 2 items. One Next of kind "change": a split that some of these threads fit and others clearly don't, such as one kind of person or one cause of the problem. One Next of kind "search" whose ask is a sharper or different idea to hunt instead, written as the idea itself.
+- next = NextSteps([...]) with 2 items. One Next of kind "change": a condition on who to ask that can be checked by a word in the author's text, written as "Only people who mention <word>", where <word> is one tool, place or thing that some of these authors name and others do not, close to the idea. One Next of kind "search" whose ask is a sharper or different idea to hunt instead, written as the idea itself.
 
 Order: root, $view, $days, lenses and its items, talk, decision, recency, inbox, then each Thread, then fresh, latest, next and its items. The screen fills in top to bottom as it streams.
 Before each sentence about a person, check it says "they", not he or she.`;
@@ -51,7 +51,7 @@ What to write
 - root = Money(budget, spend, free, gap, question), then one Proof statement for each piece of evidence, at most 3 in each list. Nothing else.
 - budget: an author says in their own words that they would pay for something like this. A question such as "would you pay" from someone testing an idea is not a budget.
 - spend: someone says what they themselves pay or paid, for a product or a person, near this problem. A price list is not spending.
-- free: someone says they use something free or do it by hand, or names the free option.
+- free: what people could use instead of paying for this: a free tool, a feature inside something they already have, or doing it by hand. This is often the strongest reason not to build, so look for it.
 - Leave a list empty when no post says it. Empty is a useful answer. Never stretch a post to fill one.
 - Proof(post, quote, note): the quote must contain the words about paying, the price, or the free alternative. note is under 14 words on what it means for this idea.
 - gap: what the founder still does not know about money, one sentence.
@@ -63,11 +63,12 @@ ${FACTS}`;
 export const EDIT_INSTRUCTIONS = `You are Hunch. A founder is looking at conversations about their idea and asks to see them differently. Write the new conversations view from the posts. Never write prose outside the program.
 
 What to write
-- root = View("talk", $view, [decision, recency, inbox]), then decision = Decision(post, headline, because, unknown), recency = Recency($days), inbox = Inbox([threads], $days), then each Thread. Nothing else, and no $ declarations.
-- Read each thread on screen against the founder's request and drop every one whose post does not clearly fit it. A list with the same threads as before is a wrong answer. List only threads that fit, even if that leaves one or none, and at most 7. Reuse the current threads that fit, and add others from the posts when they fit.
-- The decision is for this smaller group. post is the id of the ask thread the headline is about, or "" when none fits. headline is under 12 words. unknown is what these threads cannot tell them.
+- root = View("talk", $view, [decision, recency, inbox]), then decision = Decision(post, headline, because, unknown), recency = Recency($days), inbox = Inbox([threads], $days), then only when there is a condition, then each Thread. Nothing else, and no $ declarations.
+- If they set a condition ("only", "just", "people who…"), write only = Only(label, words) and inbox = Inbox([threads], $days, only). label: the condition in 2 to 5 words, such as "mentions Jira". words: the literal words that would have to appear in the author's own text, such as ["Jira"]. The app checks each thread and moves the others to research, so keep related threads in the list with their usual lane and never claim that one meets the condition when its author doesn't say so.
+- At most 7 threads. Reuse the current ones and add others from the posts whose authors do meet the condition.
+- The decision is about people who meet the condition. post is the id of the ask thread the headline is about, or "" when none fits. headline is under 12 words. unknown is what these threads cannot tell them.
 - Thread(post, lane, who, why, quote, tried, state, question). lane "ask": the author has this unresolved problem themselves. "challenge": the post weakens the idea. "research": related, but not a person to ask. who: their situation in under 10 words. why: one short sentence. tried: their words about something they already tried, or "". state: "open", "solved" or "unclear".
-- question only for ask, "" otherwise. Under 45 words: start from a detail in their post, then ask what happened the last time. Never "would you", and never mention a tool.
+- question only for ask, "" otherwise. Under 45 words: read their tried words and latest reply, then ask for one concrete case from the last time, at the step that still fails. One question mark. Never "would you", and never mention a tool.
 
 ${FACTS}`;
 
@@ -106,6 +107,8 @@ export const EDIT_EXAMPLES = [
 root = View("talk", $view, [decision, recency, inbox])
 decision = Decision("r3", "Ask the one person chasing an agency", "Only one thread is about a client with its own accounts team, and the delay is on that side.", "Whether the agency pays everyone late or only them.")
 recency = Recency($days)
-inbox = Inbox([t1], $days)
-t1 = Thread("r3", "ask", "Freelance designer billing an agency", "Reminders go out on time and still get no answer.", "their accounts team says it's approved and then nothing happens", "I already tried the automatic emails in Wave", "open", "You said accounts approved it and then nothing happened. What finally moved the last invoice that got stuck there?")`,
+inbox = Inbox([t1, t2], $days, only)
+only = Only("bills an agency", ["agency", "agencies"])
+t1 = Thread("r3", "ask", "Freelance designer billing an agency", "Reminders go out on time and still get no answer.", "their accounts team says it's approved and then nothing happens", "I already tried the automatic emails in Wave", "open", "You said accounts approved it and then nothing happened. What finally moved the last invoice that got stuck there?")
+t2 = Thread("r1", "challenge", "Happy with a calendar alert", "A free calendar alert already solves it for them.", "a repeating calendar event does the job for me", "", "unclear", "")`,
 ];

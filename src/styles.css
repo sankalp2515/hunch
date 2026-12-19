@@ -64,6 +64,10 @@ button:hover:not(:disabled), .button:hover { border-color: var(--ink-3); }
 
 main { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
 .replay { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); background: var(--amber-soft); border-radius: 10px; padding: 10px 14px; }
+.replay summary { cursor: pointer; font-weight: 600; }
+.only { margin: 0; background: var(--amber-soft); border-radius: 10px; padding: 10px 14px; line-height: 1.5; font-size: 14.5px; }
+.only button { padding: 4px 9px; font-size: 13.5px; margin-left: 4px; }
+.ledger:empty { display: none; }
 .error { margin: 0; background: #fdecec; color: #9b1c1c; padding: 12px 16px; border-radius: 10px; line-height: 1.5; }
 .working { position: sticky; top: 8px; z-index: 3; margin: 0; display: flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 14.5px; width: fit-content; max-width: 100%; }
 .pulse { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ff8a4c; animation: pulse 1.1s ease-in-out infinite; }
@@ -150,7 +154,7 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
 .shift .now-none, .shift .now-time { color: var(--amber); }
 .shift .now-budget { color: var(--green); }
 .shift q { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
-.ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.ledger { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .col { padding: 15px 16px; min-width: 0; }
 .col + .col { border-left: 1px solid var(--line); }
 .col li, .misses li { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; line-height: 1.45; }
@@ -178,7 +182,8 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
 .foot { margin-top: auto; padding-top: 44px; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
 
 @media (max-width: 860px) {
-  .inbox, .ledger { grid-template-columns: minmax(0, 1fr); }
+  .inbox { grid-template-columns: minmax(0, 1fr); }
+  .ledger { grid-auto-flow: row; grid-auto-columns: auto; }
   .rows, .detail { grid-column: 1; grid-row: auto; }
   .col + .col { border-left: 0; border-top: 1px solid var(--line); }
 }
@@ -193,7 +198,11 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
   main { margin-top: 12px; gap: 12px; }
   .hunt, .view { gap: 12px; }
   .lenses { gap: 18px; }
-  .lenses button { font-size: 15.5px; padding: 8px 0 9px; }
+  .replay { padding: 7px 12px; font-size: 13.5px; }
+  .decision h2 { font-size: 21px; }
+  .decision p, .thread p { font-size: 15px; }
+  .recency span { flex-basis: 100%; }
+  .lenses button { font-size: 15px; padding: 8px 0 9px; }
   .thread, .empty { padding: 14px 15px; gap: 11px; }
   blockquote > p:first-child { font-size: 15.5px; }
   .shift li button { grid-template-columns: minmax(0, 1fr); gap: 2px; }

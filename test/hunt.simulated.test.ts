@@ -20,9 +20,9 @@ t2 = Thread("r2", "research", "Peer", "Builds one.", "q", "", "unclear", "")
 `;
 const MONEY = 'root = Money([], [], [], "Gap.", "How many hours?")\n';
 
-interface Fake { screens: string[]; search?: () => Response; posts?: object[] }
+interface Fake { screens: string[]; search?: () => Response; posts?: object[]; questions?: Record<string, string> }
 
-function fake({ screens, search, posts }: Fake) {
+function fake({ screens, search, posts, questions }: Fake) {
   const prompts: string[] = [];
   const ran: string[] = [];
   let drawn = 0;
@@ -33,6 +33,7 @@ function fake({ screens, search, posts }: Fake) {
     if (url.pathname.endsWith("/chat/completions")) {
       const system = String(body.messages[0].content);
       if (!body.stream) {
+        if (system.startsWith("A founder wants to learn")) return json({ choices: [{ message: { content: JSON.stringify(questions ?? {}) } }] });
         const content = system.startsWith("You plan") ? '{"reddit":["late invoice","chase client"],"hn":"late invoices","money":["invoice app pricing"]}' : '{"read":["r1"],"strong":3,"again":[]}';
         return json({ choices: [{ message: { content } }] });
       }
@@ -93,6 +94,16 @@ describe("a hunt, with Monid and the model simulated", () => {
     expect(f.prompts[0]).toContain("AUTHOR REPLIED");
   });
 
+  it("rewrites the question from the person's own words, and keeps the old one if the new one fishes for a yes", async () => {
+    const good = "You said it is still not paid. What did the client say the last time you called?";
+    fake({ screens: [FIRST], questions: { r1: good } });
+    expect((await run({ hunch: "Invoices" })).program).toContain(good);
+    fake({ screens: [FIRST], questions: { r1: "You said it is still unpaid. Would you pay for a reminder tool?" } });
+    const kept = (await run({ hunch: "Invoices" })).program;
+    expect(kept).toContain("What happened?");
+    expect(kept).not.toContain("Would you");
+  });
+
   it("draws again with the backup when the first answer is a fragment", async () => {
     const f = fake({ screens: ['root = Hunt("x", [', FIRST] });
     const out = await run({ hunch: "Invoices" });
@@ -111,16 +122,25 @@ describe("a hunt, with Monid and the model simulated", () => {
   });
 
   it("makes any other change without a new search", async () => {
-    const f = fake({ screens: ['root = View("talk", $view, [d, rec, i])\nd = Decision("r1", "H", "B", "U")\nrec = Recency($days)\ni = Inbox([t1], $days)\nt1 = Thread("r1", "ask", "W", "Y", "q", "", "open", "Q?")'] });
+    const f = fake({ screens: ['root = View("talk", $view, [d, rec, i])\nd = Decision("r1", "H", "B", "U")\nrec = Recency($days)\ni = Inbox([t1], $days, o)\no = Only("is a designer", ["designer"])\nt1 = Thread("r1", "ask", "W", "Y", "q", "", "open", "Q?")'] });
     const out = await run({ hunch: "Invoices", program: FIRST, followup: "Only designers", posts: onScreen });
     expect(f.ran).toEqual([]);
-    expect(mergeStatements(FIRST, out.program).match(/Thread\(/g)).toHaveLength(1);
+    const merged = mergeStatements(FIRST, out.program);
+    expect(merged.match(/Thread\(/g)).toHaveLength(1);
+    expect(merged).toMatch(/Only\("is a designer", \["designer"\]\)/);
+  });
+
+  it("refuses an \"only\" answer that carries no condition to enforce", async () => {
+    fake({ screens: ['root = View("talk", $view, [i])\ni = Inbox([t1], $days)\nt1 = Thread("r1", "ask", "W", "Y", "q", "", "open", "Q?")'] });
+    const out = await run({ hunch: "Invoices", program: FIRST, followup: "Only designers", posts: onScreen });
+    expect(out.program.trim()).toBe("");
+    expect(out.fail).toBeDefined();
   });
 
   it("leaves the screen alone when a change changes nothing", async () => {
     const same = 'root = View("talk", $view, [d, rec, i])\nd = Decision("r1", "H", "B", "U")\nrec = Recency($days)\ni = Inbox([t1, t2], $days)\nt1 = Thread("r1", "ask", "W", "Y", "q", "", "open", "Q?")\nt2 = Thread("r2", "ask", "W", "Y", "q", "", "open", "Q?")';
     fake({ screens: [same] });
-    const out = await run({ hunch: "Invoices", program: FIRST, followup: "Only designers", posts: onScreen });
+    const out = await run({ hunch: "Invoices", program: FIRST, followup: "Show the ones who sound most stuck", posts: onScreen });
     expect(out.program.trim()).toBe("");
     expect(out.fail).toMatch(/screen is as it was/);
   });

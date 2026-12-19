@@ -34,6 +34,7 @@ export function App() {
   const [seen, setSeen] = useState<string[] | null>(null);
   const [threads, setThreads] = useState<Record<string, ThreadState>>({});
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [lifted, setLifted] = useState<string | null>(null);
   const [followup, setFollowup] = useState("");
   const [initial, setInitial] = useState<Record<string, unknown>>({});
   /** Bumped when a patch sets a $variable, so the renderer starts from it. Drafts live outside the renderer and survive. */
@@ -83,6 +84,7 @@ export function App() {
     setError("");
     setReplay(null);
     setSelection(null);
+    setLifted(null);
     setFollowup("");
     setInitial({});
     vars.current = {};
@@ -161,6 +163,7 @@ export function App() {
       if (failed || run.signal.aborted) return;
       const merged = mergeStatements(program, patch);
       if (!patch.trim() || merged.trim() === program.trim()) return setError("That didn't change anything. Try asking it another way.");
+      setLifted(null);
       const set = variablesIn(patch);
       vars.current = { ...vars.current, ...set };
       setInitial(vars.current);
@@ -203,6 +206,7 @@ export function App() {
     setSeen(h.seen);
     setThreads(loadThreads(false));
     setSelection(null);
+    setLifted(null);
     setStartedAt(Number(h.id));
     vars.current = h.state ?? {};
     setInitial(vars.current);
@@ -245,11 +249,13 @@ export function App() {
     update,
     selection,
     select: setSelection,
+    lifted,
+    setLifted,
     views: viewsIn(program),
     busy,
     search: (text: string) => { setInput(text); window.scrollTo({ top: 0 }); void start(text); },
     editSearch: () => { box.current?.focus(); box.current?.select(); },
-  }), [posts, replay, seen, threads, update, selection, program, busy]);
+  }), [posts, replay, seen, threads, update, selection, lifted, program, busy]);
 
   const runs = receipt.filter((l) => l.step === "run");
   // A run that failed and was answered by another tool is a switch, not a gap in the evidence.
@@ -300,7 +306,7 @@ export function App() {
 
         {started && (
           <main>
-            {replay && <p className="replay"><b>Recorded {day(Date.parse(replay.at))}.</b> {replay.note} Ages are counted from that day.</p>}
+            {replay && <details className="replay"><summary>Recorded hunt from {day(Date.parse(replay.at))}</summary> {replay.note} Ages are counted from that day, and only the suggested changes work.</details>}
             {error && (
               <p className="error" role="alert">
                 {error}
@@ -310,7 +316,7 @@ export function App() {
             {busy && <p className="working"><span className="pulse" /> {status || "Working"}</p>}
             {!shown && busy && (
               <ol className="progress" aria-hidden>
-                {receipt.slice(-7).map((l, i) => <li key={receipt.length - i} className={l.ok ? "" : "bad"}>{l.detail}</li>)}
+                {runs.filter((l) => l.ok).map((l, i) => <li key={i}>{l.detail}</li>).slice(-8)}
               </ol>
             )}
             {shown && (

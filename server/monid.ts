@@ -223,6 +223,6 @@ export async function search(src: Source, tools: Tool[], query: string, span: Sp
 
 /** Opens one thread and returns its replies, or undefined when no tool could read it. */
 export async function readThread(tools: Tool[], post: Post, author: string, emit: Emit, signal?: AbortSignal): Promise<Reply[] | undefined> {
-  const r = await run(tools, { url: post.url, limit: 25 }, `read ${post.id}`, (o) => rowsOf(o).length, "replies", emit, signal);
+  const r = await run(tools, { url: post.url, limit: 25 }, `replies to "${post.title.slice(0, 60).replace(/:/g, "")}"`, (o) => rowsOf(o).length, "replies", emit, signal);
   return r.answered ? repliesOf(r.output, author) : undefined;
 }

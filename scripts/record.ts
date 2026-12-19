@@ -2,11 +2,13 @@
  * Runs one real hunt and every change its screen offers, and saves them together.
  *   npm run record -- "Your idea"            saves fixtures/recorded-<time>.json (not committed)
  *   npm run record -- "Your idea" --sample   also replaces fixtures/demo.json, the hunt anyone can replay without keys
+ *   npm run record -- --from fixtures/recorded-1.json --sample
+ *                                            keeps that hunt's searches and posts, and records its changes again
  */
 import { createParser, mergeStatements } from "@openuidev/lang-core";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import spec from "../src/openui/spec.json" with { type: "json" };
-import { judge, locate, moneyProof, sourceOf, type Claim, type MoneyKind } from "../src/evidence";
+import { judge, locate, moneyProof, pastQuestion, sourceOf, type Claim, type MoneyKind } from "../src/evidence";
 import { MONEY_ASK, type HuntEvent, type HuntRequest, type Post } from "../src/openui/types";
 import { loadEnv } from "./env";
 
@@ -19,9 +21,11 @@ const nodes = (v: unknown) => [v].flat().filter((n): n is Node => !!(n as Node)?
 const blocks = (program: string) => nodes(parser.parse(program).root?.props.blocks);
 
 async function main() {
-  const { EVENT, fresh, handle } = await import("../server/hunt");
+  const { EVENT, fresh, handle, suggest } = await import("../server/hunt");
   const { used } = await import("../server/models");
-  const idea = process.argv.slice(2).filter((a) => !a.startsWith("--")).join(" ").trim();
+  const fromAt = process.argv.indexOf("--from");
+  const old = fromAt > 0 ? (JSON.parse(readFileSync(process.argv[fromAt + 1], "utf8")) as { hunch: string; at: string; events: HuntEvent[]; program: string; fresh: Post[] }) : null;
+  const idea = old?.hunch ?? process.argv.slice(2).filter((a) => !a.startsWith("--")).join(" ").trim();
   if (!idea) throw new Error('Say what to hunt: npm run record -- "Invoice reminders for freelancers"');
 
   const run = async (req: HuntRequest) => {
@@ -44,9 +48,10 @@ async function main() {
   };
   const postsIn = (events: HuntEvent[], had: Post[] = []) => events.reduce((p, e) => (e.t === "posts" ? e.posts : p), had);
 
-  const at = new Date();
-  const first = await run({ hunch: idea });
+  const at = old ? new Date(old.at) : new Date();
+  const first = old ? { events: old.events, program: old.program, ms: 0 } : await run({ hunch: idea });
   const posts = postsIn(first.events);
+  if (old) first.program = suggest(first.program, posts, idea);
   const money = first.events.flatMap((e) => (e.t === "plan" ? e.money : []));
 
   // Every change the screen offers gets a real recorded answer, so a replay never shows a dead button.
@@ -64,7 +69,7 @@ async function main() {
   if (process.argv.includes("--sample") && !followups.some((f) => /charge/i.test(f.ask))) throw new Error("The money question failed, so this recording can't be the sample. Run it again.");
 
   const topic = first.program.match(/Query\("latest_posts",\s*\{\s*topic:\s*"([^"]+)"/)?.[1];
-  const latest = topic ? (await fresh(topic)).rows : [];
+  const latest = old ? old.fresh : topic ? (await fresh(topic)).rows : [];
 
   print(idea, first.program, posts, at.getTime(), first.ms);
   for (const f of followups) printMoney(f.ask, mergeStatements(first.program, f.patch), postsIn(f.events, posts), f.ms);
@@ -81,7 +86,7 @@ async function main() {
     followups: followups.map(({ ask, events, patch }) => ({ ask, events, patch })),
   };
   mkdirSync("fixtures", { recursive: true });
-  const file = `fixtures/recorded-${at.getTime()}.json`;
+  const file = `fixtures/recorded-${Date.now()}.json`;
   writeFileSync(file, JSON.stringify(saved, null, 1) + "\n");
   console.log(`Saved ${file}`);
   if (process.argv.includes("--sample")) {
@@ -103,8 +108,9 @@ function print(idea: string, program: string, posts: Post[], asOf: number, ms: n
       console.log(`  [dropped: ${t.post} was never fetched]`);
       continue;
     }
-    const r = judge(post, t, asOf);
-    console.log(`  ${r.lane.padEnd(9)} ${t.post} ${post.date?.slice(0, 10)} ${t.who}\n      ${t.why}${r.why ? `\n      overruled: ${r.why}` : ""}\n      "${locate(post, t.quote)?.text ?? "(quote not found, hidden)"}"${t.question ? `\n      Q: ${t.question}` : ""}`);
+    const only = nodes(talk.find((b) => b.typeName === "Inbox")?.props.only)[0]?.props as { label: string; words: string[] } | undefined;
+    const r = judge(post, t, asOf, undefined, undefined, only);
+    console.log(`  ${r.lane.padEnd(9)} ${t.post} ${post.date?.slice(0, 10)} ${t.who}\n      ${t.why}${r.why ? `\n      overruled: ${r.why}` : ""}\n      "${locate(post, t.quote)?.text ?? "(quote not found, hidden)"}"${r.lane === "ask" ? `\n      Q: ${pastQuestion(t.question, locate(post, t.tried)?.text)}` : ""}`);
   }
 }
 

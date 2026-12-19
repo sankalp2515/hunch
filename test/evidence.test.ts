@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageDays, costQuestion, judge, locate, makes, moneyMiss, moneyOf, moneyProof, neutral, pastQuestion, safeNote, solvedLine, sourceOf, threadKey, type Claim } from "../src/evidence";
+import { ageDays, costQuestion, introduce, judge, locate, makes, meets, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, safeNote, solvedLine, sourceOf, threadKey, type Claim } from "../src/evidence";
 import type { Post } from "../src/openui/types";
 
 const NOW = Date.parse("2026-12-19T00:00:00Z");
@@ -90,6 +90,12 @@ describe("who is worth asking", () => {
     expect(solvedLine(post({ replies: [{ by: "other", text: "That worked for me." }] }))).toBeUndefined();
   });
 
+  it("does not offer a maker the model itself describes as one", () => {
+    expect(judge(post(), { ...ask(q), who: "Builder of Mostra, agent-built pages" }, NOW).why).toMatch(/already make something like this/);
+    expect(judge(post(), { ...ask(q), why: "They shipped the idea and admit it has no traction." }, NOW).lane).toBe("research");
+    expect(judge(post(), { ...ask(q), who: "Building a site that redesigns itself", why: "They built a spreadsheet and it broke." }, NOW).lane).toBe("ask");
+  });
+
   it("brings an older thread back when the window is wider", () => {
     expect(lane(post({ date: "2026-12-01T00:00:00Z" }), ask(q), 14)).toBe("research");
     expect(lane(post({ date: "2026-12-01T00:00:00Z" }), ask(q), 30)).toBe("ask");
@@ -110,6 +116,43 @@ describe("who is worth asking", () => {
   });
 });
 
+describe("a condition the founder sets", () => {
+  const jira = { label: "mentions Jira", words: ["Jira"] };
+  const q = "I keep rebuilding the same screen";
+  const rule = (p: Post, window?: number) => judge(p, ask(q), NOW, window, undefined, jira);
+  it("is met only by the author's own words, with the sentence that shows it", () => {
+    const p = post({ text: "I keep rebuilding the same screen. Then I paste it into jira by hand." });
+    expect(rule(p)).toEqual({ lane: "ask" });
+    expect(meets(p, jira).proof).toBe("Then I paste it into jira by hand.");
+    expect(rule(post({ replies: [{ by: "author", text: "It all lands in Jira, sadly." }] })).lane).toBe("ask");
+  });
+  it("moves everyone else to research and says why", () => {
+    expect(rule(post())).toMatchObject({ lane: "research", unmet: true, why: 'Nothing the author wrote shows "mentions Jira".' });
+    expect(rule(post({ replies: [{ by: "other", text: "Use Jira for this." }] }))).toMatchObject({ lane: "research", why: expect.stringMatching(/Someone else in the thread/) });
+    expect(rule(post({ text: "I keep rebuilding the same screen with xjira." })).lane).toBe("research");
+  });
+  it("still holds with a wider window, and never lifts another check", () => {
+    const old = post({ date: "2026-12-01T00:00:00Z" });
+    expect(rule(old, 90).lane).toBe("research");
+    expect(rule({ ...old, text: `${old.text} In Jira.` }, 14).why).toMatch(/days old/);
+    expect(rule({ ...old, text: `${old.text} In Jira.` }, 90).lane).toBe("ask");
+    expect(judge(post({ text: "I keep rebuilding the same screen in Jira." }), ask(q), NOW, 14, "solved", jira).byFounder).toBe(true);
+  });
+});
+
+describe("who is writing", () => {
+  it("doesn't give the writer somebody else's role", () => {
+    const p = post({ text: "I'm testing Kylon. My sales lead hated the first version." });
+    expect(introduce(p, "Sales lead testing Kylon on transcripts")).toBe("Team testing Kylon on transcripts");
+    expect(introduce(p, "Ask the sales lead already testing it")).toBe("Ask the team already testing it");
+  });
+  it("keeps a role they claim, and leaves others alone", () => {
+    expect(introduce(post({ text: "I'm a sales lead. My sales lead friend agrees." }), "Sales lead with a messy inbox")).toBe("Sales lead with a messy inbox");
+    expect(introduce(post(), "Freelancer with a slow client")).toBe("Freelancer with a slow client");
+    expect(introduce(post({ text: "My client never pays." }), "Consultant whose client's bill is late")).toBe("Consultant whose client's bill is late");
+  });
+});
+
 describe("money", () => {
   const of = (text: string, claimed: "budget" | "spend" | "free", extra: Partial<Post> = {}) => moneyProof(post({ text, ...extra }), text, claimed)?.kind ?? null;
 
@@ -123,6 +166,8 @@ describe("money", () => {
     ["I have paid as much as $250, but they didn't do the basics.", "spend", "spend"],
     ["Was paying 250.00 / year and now it's going to 324.00 / year.", "spend", "spend"],
     ["I have the $20/month ChatGPT subscription.", "spend", "spend"],
+    ["Put automatic reminders on every invoice, your app has them.", "free", "free"],
+    ["Is there anything free that does this, or do people pay?", "free", null],
     ["I just use a spreadsheet and a calendar.", "free", "free"],
   ] as const)("files %s claimed as %s under %s", (text, claimed, kind) => expect(of(text, claimed)).toBe(kind));
 
@@ -130,6 +175,7 @@ describe("money", () => {
     ["I would never pay $30 per month for this.", "budget", /can't or won't pay/],
     ["I'd rather not add another monthly subscription to my expenses.", "spend", /can't or won't pay/],
     ["I don't want to pay $150 to get all of the results.", "spend", /can't or won't pay/],
+    ["I want to cancel my Jira Premium subscription.", "spend", /can't or won't pay/],
     ["We have no budget for this.", "budget", /can't or won't pay/],
     ["Would you pay $30 for a tool like this?", "budget", /question/],
     ["Is anyone actually paying for a tool that chases automatically?", "budget", /question/],
@@ -166,13 +212,17 @@ describe("money", () => {
   it("hides a note that names an amount the source does not", () => {
     expect(safeNote("They would pay $40.", "I pay $15 now")).toBe("");
     expect(safeNote("They pay $15 today.", "I pay $15 now")).toBe("They pay $15 today.");
+    expect(safeNote("Some pay $250/month for this.", "I have paid as much as $250")).toBe("");
+    expect(safeNote("Pays $15 a month.", "Paying $15 monthly")).toBe("Pays $15 a month.");
   });
 });
 
 describe("questions", () => {
   it("drops the part that asks for an opinion", () => {
     expect(pastQuestion("You spend an hour checking notes. What did you miss last week? Would a tool that drafts them help?")).toBe("You spend an hour checking notes. What did you miss last week?");
-    expect(pastQuestion("You delete the apologies. If a tool drafted it, would you send it sooner?")).toBe("You delete the apologies. What happened the last time?");
+    expect(pastQuestion("You delete the apologies. If a tool drafted it, would you send it sooner?")).toBe("You delete the apologies. Where did that break the last time?");
+    expect(pastQuestion("Would you want this?", "I tried Zapier, but it was fragile.")).toBe("You wrote “I tried Zapier, but it was fragile”. Where did that break the last time?");
+    expect(pastQuestion("You keep the quote. Which task did you reject last? And how long did it take?")).toBe("You keep the quote. Which task did you reject last?");
     expect(pastQuestion("")).toBe("");
   });
   it("asks what it cost, never what they would pay", () => {
@@ -190,6 +240,13 @@ describe("people are they", () => {
     ["It matters to him. She was late and doesn't know his name.", "It matters to them. They were late and don't know their name."],
     ["The team sends reminders.", "The team sends reminders."],
   ])("%s", (a, b) => expect(neutral(a)).toBe(b));
+});
+
+describe("a headline about the wrong person", () => {
+  it("shares more words with the other thread", () => {
+    const h = "Ask the BA who built a Jira story generator";
+    expect(overlap(h, "Business analyst who built a Jira story generator")).toBeGreaterThan(overlap(h, "Team testing Kylon on Granola transcripts"));
+  });
 });
 
 describe("thread keys", () => {

@@ -1,7 +1,7 @@
 import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField, useTriggerAction } from "@openuidev/react-lang";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { z } from "zod/v4";
-import { ageDays, costQuestion, DEFAULT_WINDOW, excerpt, judge, locate, makes, moneyMiss, moneyOf, moneyProof, neutral, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type RuledOut, type Ruling } from "../evidence";
+import { ageDays, costQuestion, DEFAULT_WINDOW, excerpt, introduce, judge, locate, makes, meets, moneyMiss, moneyOf, moneyProof, neutral, overlap, pastQuestion, RULED_OUT, safeNote, sourceOf, threadKey, type Found, type MoneyKind, type Only as Rule, type RuledOut, type Ruling } from "../evidence";
 import { GoCtx, useHunt, type ThreadState } from "./context";
 import { LANES, MONEY_ASK, type Lane, type Post } from "./types";
 
@@ -28,7 +28,7 @@ const status = (s: ThreadState | undefined) => (s?.replied ? "Replied" : s?.copi
 interface Row { node: unknown; p: ThreadProps; post: Post; key: string; ruling: Ruling; also: Post[] }
 
 /** The threads a screen may show: fetched, named once, with repeats of one announcement folded together, each judged by the app. */
-function rowsOf(nodes: unknown, days: number, posts: Record<string, Post>, asOf: number, threads: Record<string, ThreadState>): Row[] {
+function rowsOf(nodes: unknown, days: number, posts: Record<string, Post>, asOf: number, threads: Record<string, ThreadState>, only?: Rule): Row[] {
   const rows = new Map<string, Row>();
   for (const node of list(nodes as unknown[])) {
     const p = propsOf(node);
@@ -37,11 +37,16 @@ function rowsOf(nodes: unknown, days: number, posts: Record<string, Post>, asOf:
     if (!post || !p.who || rows.has(post.id)) continue;
     const key = threadKey(post);
     const also = Object.values(posts).filter((x) => x.sameAs === post.id);
-    rows.set(post.id, { node, p, post, key, also, ruling: judge(post, p, asOf, days, threads[key]?.ruledOut) });
+    const named = { ...p, who: introduce(post, p.who), why: introduce(post, p.why) };
+    rows.set(post.id, { node, p: named, post, key, also, ruling: judge(post, named, asOf, days, threads[key]?.ruledOut, only) });
   }
-  return [...rows.values()];
+  // A founder reads a shortlist, not a feed. The model's order decides who is kept in each group.
+  const room: Record<Lane, number> = { ask: 5, challenge: 4, research: 5 };
+  return [...rows.values()].filter((r) => room[r.ruling.lane]-- > 0);
 }
 
+/** The founder's condition, read from the Inbox. Null when there is none or they lifted it. */
+const OnlyCtx = createContext<{ rule: Rule; lifted: boolean } | null>(null);
 /** The judged threads, shared by every view so the count, the headline and the money question always agree. */
 const RowsCtx = createContext<Row[]>([]);
 
@@ -77,7 +82,7 @@ const Thread = defineComponent({
     question: z.string().optional(),
   }),
   component: ({ props }) => {
-    const { posts, threads, update } = useHunt();
+    const { posts, threads, update, select } = useHunt();
     const row = useContext(RowsCtx).find((r) => r.post.id === props.post || r.also.some((a) => a.id === props.post));
     const box = useRef<HTMLTextAreaElement>(null);
     const [blocked, setBlocked] = useState(false);
@@ -86,7 +91,9 @@ const Thread = defineComponent({
     const mine = threads[key] ?? {};
     const found = locate(post, props.quote);
     const tried = locate(post, props.tried);
-    const draft = mine.draft ?? pastQuestion(props.question);
+    const draft = mine.draft ?? pastQuestion(props.question, tried?.text);
+    const only = useContext(OnlyCtx);
+    const fits = only && !only.lifted && ruling.lane === "ask" ? meets(post, only.rule).proof : undefined;
     const authorReplies = list(post.replies).filter((r) => r.by === "author").length;
 
     const copy = async () => {
@@ -124,7 +131,8 @@ const Thread = defineComponent({
           {also.length > 0 && <p className="where">One announcement, also posted in {also.map((a, i) => <span key={a.id}>{i > 0 && ", "}<a href={a.url} target="_blank" rel="noreferrer">{a.community}</a></span>)}</p>}
         </blockquote>
 
-        {tried && <p className="tried"><b>Already tried</b> “{tried.text}”</p>}
+        {tried && tried.text !== found?.text && <p className="tried"><b>{tried.where === "author-reply" ? "Later they added" : "Already tried"}</b> “{tried.text}”</p>}
+        {fits && fits !== found?.text && <p className="tried"><b>Fits “{only!.rule.label}”</b> “{clip(fits, 200)}”</p>}
         {ruling.lane === "ask" && makes(post) && <p className="peer">They also make something themselves. Listen to them as a peer, not a buyer.</p>}
 
         {ruling.lane === "ask" && (
@@ -139,7 +147,11 @@ const Thread = defineComponent({
               <button type="button" aria-pressed={!!mine.replied} onClick={() => update(key, { replied: !mine.replied })}>{mine.replied ? "Replied ✓ (undo)" : "I replied"}</button>
               <details className="ruleout">
                 <summary>Not a fit</summary>
-                {(Object.keys(RULED_OUT) as RuledOut[]).map((k) => <button key={k} type="button" onClick={() => update(key, { ruledOut: k })}>{RULED_OUT[k]}</button>)}
+                {(Object.keys(RULED_OUT) as RuledOut[]).map((k) => <button key={k} type="button" onClick={() => {
+                  // Stay on this thread, so Undo is right where the choice was made.
+                  select({ key });
+                  update(key, { ruledOut: k });
+                }}>{RULED_OUT[k]}</button>)}
               </details>
             </div>
             {blocked && <p className="note" role="alert">Your browser blocked copying. The question is selected: press Ctrl+C or ⌘C, then open the thread.</p>}
@@ -160,14 +172,27 @@ const Thread = defineComponent({
   },
 });
 
+const Only = defineComponent({
+  name: "Only",
+  description: "A condition the founder set on who to ask. `label`: the condition in a few words (\"mentions Jira\"). `words`: 1 to 6 literal words or short phrases, any of which in the author's own text shows it. The app checks every thread against them and moves the rest to research.",
+  props: z.object({ label: z.string(), words: z.array(z.string()) }),
+  component: () => null, // Inbox shows it, next to what it changed.
+});
+const ruleOf = (node: unknown): Rule | undefined => {
+  const p = (node as { props?: Partial<Rule> } | undefined)?.props;
+  const words = list(p?.words).map(String).filter((w) => w.trim().length > 1);
+  return p?.label && words.length ? { label: p.label, words } : undefined;
+};
+
 const ORDER: Lane[] = ["ask", "challenge", "research"];
 
 const Inbox = defineComponent({
   name: "Inbox",
-  description: "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer.",
-  props: z.object({ threads: z.array(Thread.ref), days: z.number().optional() }),
+  description: "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer. `only` is the founder's condition, when they set one.",
+  props: z.object({ threads: z.array(Thread.ref), days: z.number().optional(), only: z.optional(Only.ref) }),
   component: ({ props, renderNode }) => {
-    const { asOf, threads, selection, select, seen, editSearch } = useHunt();
+    const { asOf, threads, selection, select, seen, editSearch, setLifted } = useHunt();
+    const only = useContext(OnlyCtx);
     const rows = useContext(RowsCtx);
     const streaming = useIsStreaming();
     const days = Number(props.days) || DEFAULT_WINDOW;
@@ -176,17 +201,28 @@ const Inbox = defineComponent({
     const groups = ORDER.map((lane) => ({ lane, rows: rows.filter((r) => r.ruling.lane === lane) }));
     const asking = groups[0].rows;
     const open = rows.find((r) => r.key === selection?.key) ?? asking[0];
-    const wider = [30, 90].filter((d) => d > days).map((d) => ({ d, n: rows.filter((r) => judge(r.post, r.p, asOf, d, threads[r.key]?.ruledOut).lane === "ask").length })).find((w) => w.n > 0);
+    const wider = [30, 90].filter((d) => d > days).map((d) => ({ d, n: rows.filter((r) => judge(r.post, r.p, asOf, d, threads[r.key]?.ruledOut, only?.lifted ? undefined : only?.rule).lane === "ask").length })).find((w) => w.n > 0);
 
     if (!rows.length) return streaming ? null : <p className="none">None of these posts match the idea closely enough to show. Try describing the problem the way someone stuck with it would.</p>;
 
+    const left = rows.filter((r) => r.ruling.unmet);
     return (
+      <>
+      {only && (
+        <p className="only">
+          {only.lifted ? (
+            <>Showing everyone, not only “{only.rule.label}”. <button type="button" onClick={() => setLifted(null)}>Apply it again</button></>
+          ) : (
+            <><b>Only “{only.rule.label}”.</b> {left.length ? `${left.map((r) => r.p.who).join("; ")} left the shortlist.` : "Nobody left the shortlist."} <button type="button" onClick={() => setLifted(only.rule.label)}>Show everyone</button></>
+          )}
+        </p>
+      )}
       <section className="inbox">
         <div className="detail" ref={detail} tabIndex={-1}>
           {open && renderNode(open.node)}
           {!open && !streaming && (
             <div className="empty">
-              <h3>Nobody to ask in the last {days} days</h3>
+              <h3>{only && !only.lifted && left.length ? `Nobody to ask who fits “${only.rule.label}”` : `Nobody to ask in the last ${days} days`}</h3>
               <p>
                 {wider ? `${many(wider.n, "person", "people")} would qualify with a ${wider.d}-day window. Older threads are less likely to get an answer.` : "The threads below share the idea's words but not its problem. That is worth knowing before you build."}
               </p>
@@ -227,6 +263,7 @@ const Inbox = defineComponent({
           ))}
         </nav>
       </section>
+      </>
     );
   },
 });
@@ -259,12 +296,14 @@ const Decision = defineComponent({
     const asking = rows.filter((r) => r.ruling.lane === "ask");
     const about = rows.find((r) => r.post.id === props.post);
     // The model wrote its headline before the app's checks and the founder's corrections. When its pick no longer stands, the headline moves too.
-    const stands = streaming || (about ? about.ruling.lane === "ask" : !asking.length);
-    const gone = !stands && about?.ruling.why ? `The first pick didn't hold up. ${about.ruling.why}` : "";
+    const mixed = about && rows.some((r) => r !== about && overlap(props.headline, r.p.who) > overlap(props.headline, about.p.who));
+    const stands = streaming || (about ? about.ruling.lane === "ask" && !mixed : !asking.length);
+    const intro = (t: string) => (about ? introduce(about.post, neutral(t)) : neutral(t));
+    const gone = !stands && !mixed && !about?.ruling.unmet && about?.ruling.why ? `The first pick didn't hold up. ${about.ruling.why}` : "";
     return (
       <header className="decision">
-        <h2>{stands ? neutral(props.headline) : asking.length ? `Start with: ${asking[0].p.who}` : "Nobody here is ready to be asked yet"}</h2>
-        <p>{stands ? neutral(props.because) : asking.length ? `${asking[0].p.why} ${gone}` : gone || neutral(props.because)}</p>
+        <h2>{stands ? intro(props.headline) : asking.length ? `Start with: ${asking[0].p.who}` : "Nobody here is ready to be asked yet"}</h2>
+        <p>{stands ? intro(props.because) : asking.length ? `${asking[0].p.why} ${gone}` : gone || neutral(props.because)}</p>
         {props.unknown && <p className="unknown"><b>Still unknown</b> {neutral(props.unknown)}</p>}
       </header>
     );
@@ -282,7 +321,7 @@ type ProofProps = { post: string; quote: string; note: string };
 const MONEY: { kind: MoneyKind; title: string; none: string }[] = [
   { kind: "budget", title: "Says they would pay", none: "No explicit budget found in these results." },
   { kind: "spend", title: "Already pays for something", none: "Nobody says what they pay today." },
-  { kind: "free", title: "Free option to beat", none: "No free alternative mentioned." },
+  { kind: "free", title: "What they could use instead", none: "No alternative named in these results." },
 ];
 
 const Money = defineComponent({
@@ -319,7 +358,7 @@ const Money = defineComponent({
 
     const question = costQuestion(props.question);
     const target = asking.find((a) => a.key === selection?.key) ?? asking[0];
-    const current = target ? threads[target.key]?.draft ?? pastQuestion(target.p.question) : "";
+    const current = target ? threads[target.key]?.draft ?? pastQuestion(target.p.question, locate(target.post, target.p.tried)?.text) : "";
     const added = current.includes(question);
 
     return (
@@ -351,10 +390,10 @@ const Money = defineComponent({
         )}
 
         <div className="ledger">
-          {groups.map((g) => (
+          {groups.filter((g) => g.items.length).map((g) => (
             <section key={g.kind} className={`col col-${g.kind}`}>
               <h3>{g.title} <span>{g.items.length}</span></h3>
-              {g.items.length ? (
+              {(
                 <ul>
                   {g.items.map((i) => (
                     <li key={i.post.id + i.words.text}>
@@ -365,27 +404,11 @@ const Money = defineComponent({
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <p className="none">{streaming ? "" : g.none}</p>
               )}
             </section>
           ))}
         </div>
-
-        {misses.length > 0 && (
-          <section className="misses">
-            <h3>Looks like money, but doesn't count <span>{misses.length}</span></h3>
-            <ul>
-              {misses.map((i) => (
-                <li key={i.post.id + i.words.text}>
-                  <p className="words"><Words found={i.words} /></p>
-                  <p className="why">{i.why}</p>
-                  <Source post={i.post} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {!streaming && groups.some((g) => !g.items.length) && <p className="none">{groups.filter((g) => !g.items.length).map((g) => g.none).join(" ")}</p>}
 
         {props.gap && <p className="unknown"><b>Still unknown</b> {neutral(props.gap)}</p>}
         <div className="ask-money">
@@ -415,6 +438,20 @@ const Money = defineComponent({
             <button type="button" onClick={() => go("talk")}>Back to conversations</button>
           </div>
         </div>
+        {misses.length > 0 && (
+          <section className="misses">
+            <h3>Looks like money, but doesn't count <span>{misses.length}</span></h3>
+            <ul>
+              {misses.map((i) => (
+                <li key={i.post.id + i.words.text}>
+                  <p className="words"><Words found={i.words} /></p>
+                  <p className="why">{i.why}</p>
+                  <Source post={i.post} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </section>
     );
   },
@@ -531,15 +568,17 @@ const Hunt = defineComponent({
   description: "The whole answer: Lenses first, then each View, then Fresh and NextSteps.",
   props: z.object({ idea: z.string(), blocks: z.array(z.union([Lenses.ref, View.ref, Fresh.ref, NextSteps.ref])) }),
   component: ({ props, renderNode }) => {
-    const { posts, asOf, threads } = useHunt();
+    const { posts, asOf, threads, lifted } = useHunt();
     const kids = (v: unknown) => list(v as unknown[]) as { typeName?: string; props?: Record<string, unknown> }[];
     const inbox = kids(props.blocks).filter((b) => b.typeName === "View").flatMap((v) => kids(v.props?.blocks)).find((b) => b.typeName === "Inbox");
-    const rows = rowsOf(inbox?.props?.threads, Number(inbox?.props?.days) || DEFAULT_WINDOW, posts, asOf, threads);
-    return <RowsCtx.Provider value={rows}><div className="hunt">{renderNode(list(props.blocks))}</div></RowsCtx.Provider>;
+    const rule = ruleOf(inbox?.props?.only);
+    const only = rule ? { rule, lifted: lifted === rule.label } : null;
+    const rows = rowsOf(inbox?.props?.threads, Number(inbox?.props?.days) || DEFAULT_WINDOW, posts, asOf, threads, only?.lifted ? undefined : only?.rule);
+    return <OnlyCtx.Provider value={only}><RowsCtx.Provider value={rows}><div className="hunt">{renderNode(list(props.blocks))}</div></RowsCtx.Provider></OnlyCtx.Provider>;
   },
 });
 
 export const library = createLibrary({
   root: "Hunt",
-  components: [Hunt, Lenses, Lens, View, Decision, Recency, Inbox, Thread, Money, Proof, Fresh, NextSteps, Next],
+  components: [Hunt, Lenses, Lens, View, Decision, Recency, Inbox, Only, Thread, Money, Proof, Fresh, NextSteps, Next],
 });

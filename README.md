@@ -1,68 +1,79 @@
 # Hunch
 
-**Type a startup hunch. Get the people who need it right now, each as a card you can act on.**
+**Describe your idea. Hunch shows which conversations are worth joining, which ones challenge your assumptions, and what to ask next.**
 
-Hunch searches Reddit and Hacker News live through [Monid](https://monid.ai), then answers with a screen built in [OpenUI](https://www.openui.com). The screen holds a verdict on the hunch, the real people who have the problem today, and a helpful reply for each one that you edit and post yourself.
+You have a free weekend and an idea. Search finds plenty of posts that seem to prove people want it. Most don't: the post is a month old, the author already solved it, the good line came from a commenter, or "would you pay $29 for this?" was another founder asking.
 
-Built for [Burn The Chat](https://www.burnthechat.com), the OpenUI buildathon.
+Hunch searches Reddit and Hacker News through [Monid](https://monid.ai), opens the promising threads, reads the replies, and answers with a working screen built in [OpenUI](https://www.openui.com).
 
-## Why
-GummySearch, the Reddit research tool more than 135,000 founders used, shut down over Reddit API licensing ([its founder's note](https://gummysearch.com/final-chapter/)). The tools left behind return lists of links. A chatbot asked the same question names nobody: we asked one three times and got 0 people and 0 links ([measurement](docs/measurement.md)).
+## Try it in one command
+```sh
+npm run demo
+```
+Needs Node 20.19 or newer. It installs the locked dependencies, builds the page and serves it at http://localhost:8787. No keys needed: choose **Replay a recorded hunt**, which is one real Monid run with its posts, searches and costs. Press Ctrl+C to stop. Set `PORT` if 8787 is taken.
 
-## What you see
-1. **Verdict.** Build it, dig deeper or pass, with one sentence of reasoning. Each signal behind it is a count of real posts you can open. The app does the counting, so the model never writes a number.
-2. **Tabs.** Everyone, asking for a tool, would pay, has a workaround, venting. They filter the queue instantly with no new model call.
-3. **People to help.** One card per person: what they need, their real words with a link, and a reply draft. "Copy reply & open thread" copies your edited reply and opens their post. Hunch never posts anything.
-4. **New since you looked.** The newest posts on the topic, fetched live from your browser.
-5. **Next steps.** Follow-ups such as "Judge it as a paid product". They edit the screen in place instead of redrawing it.
-6. **Monid receipt.** Every tool the agent found, inspected and ran, with the cost from Monid's billing record.
+For your own ideas, copy `.env.example` to `.env`, add a model key and a Monid key, and run it again.
+
+## What you can do with the answer
+- **See who to ask, and who only looks like a match.** Each person comes with their own words, the age of the post, and what they already tried. Rejected matches stay visible with the reason.
+- **Ask "Could I charge for this?"** Hunch runs new Monid searches for prices and adds a second view. The same people carry over, each with what they have said about money. Below it: "Looks like money, but doesn't count".
+- **Set a condition**, such as "only people who mention Jira". The app checks each author's own words, says who left the shortlist, and keeps the condition when you change dates, rule someone out or switch views.
+- **Disagree.** Mark someone "Not a fit" and the headline, list and money view follow. Undo brings them back with your draft intact.
+- **Leave with one question**, written from that person's own replies. You edit it and post it yourself. Hunch never posts.
+
+## What the model decides, and what the app enforces
+The model proposes. These rules are code, in [`src/evidence.ts`](src/evidence.ts):
+
+| Rule | Why |
+|---|---|
+| A quote must exist word for word in the post. The whole sentence is shown. | A cropped quote can hide a "never". |
+| Only the author's own words make them worth asking. | The best line in a thread is often a commenter's. |
+| Undated, future, closed, solved or older than your window: not offered. | You can widen the window. |
+| A question, a refusal or a price list is not a budget. Paying for something else is shown as that. | "Would you pay?" is not "I would pay". |
+| "My sales lead" does not make the writer a sales lead. | Wrong names for people lose trust. |
+| Opening or copying never counts as replying. | Only you can say you replied. |
+
+In 18 live hunts on 4 ideas, the checks stopped **27 of 62** people the model called worth asking, and **89 of 112** claims that someone pays or would pay. [How this was counted, and what it doesn't show](docs/measurement.md).
 
 ## How OpenUI is used
-| OpenUI feature | Where |
-|---|---|
-| Custom component library (`createLibrary`) | 9 Hunch components in `src/openui/library.tsx`: Hunt, Verdict, Signal, Tabs, Queue, Person, Fresh, NextSteps, Next |
-| Streaming render | The verdict and the cards build in as the answer arrives |
-| Reactive state (`$show`, `reactive`, `useStateField`) | The tabs narrow the queue with no model call |
-| Query with a tool provider | `Query("new_posts", …)` fetches new posts from the browser through `/api/fresh` |
-| Actions (`useTriggerAction`, `@ToAssistant`) | Next buttons send a follow-up |
-| Incremental editing (`editMode`, `mergeStatements`) | A follow-up is a small patch merged into the screen; the page shows the tokens saved |
-| Generated system prompt (`generateSystemPrompt`) | Built from the library spec, with tools, bindings and edit mode on |
+| Feature | What it does for the founder | Where |
+|---|---|---|
+| Custom component library | 14 components for this one job | `src/openui/library.tsx` |
+| Streaming | The decision appears first, then the people | `server/hunt.ts` |
+| Reactive variables | `$view` and `$days` re-sort the whole screen with no new answer | `Lenses`, `Recency`, `Inbox` |
+| Query with a tool | This week's posts load from the browser through Monid | `Fresh` |
+| Actions | The money tab and suggested conditions ask for a change | `Lenses`, `Next` |
+| Patches | A question adds or swaps one view; everything else stays | `server/graft.ts` |
+| Generated prompts | Each kind of request is told only about the components it may use | `systemPrompt` in `server/hunt.ts` |
+
+**Why patches are grafted.** Asked to edit the whole screen, the model got the money view right 8 times out of 12 and other changes 1 time out of 8. Now it writes only the panel the question is about, and the server attaches it. That was right 12 of 12 times for each.
 
 ## How Monid is used
-For every hunch, the server:
-1. Plans three Reddit searches (the pain, a request for a tool, the workaround) and one Hacker News search.
-2. Calls Monid `/v1/discover` to find search tools for each site, at request time.
-3. Calls `/v1/inspect` to read the chosen tool's input schema and price, and fills the input from the schema.
-4. Calls `/v1/run` for each search in parallel and polls `/v1/runs/:id`.
-5. Puts each step on the receipt, with the cost from the run's billing record.
+1. `/discover` finds tools for three jobs at run time: search Reddit, search Hacker News, read a Reddit thread.
+2. `/inspect` gives the tool's input schema and price. Hunch fills the input from the schema.
+3. `/run` does the searches in parallel, with a cost limit on each. If the first round is thin, Hunch searches again in the words people really used.
+4. It opens up to 8 threads and reads the replies. This is where "they already solved it" shows up.
+5. If a tool hits its limit or fails, the next one takes over. The receipt shows both.
 
-If the wallet is empty, Hunch falls back to Monid's free Reddit search and says so on the receipt. Set `MONID_FREE_ONLY=1` to use only free tools.
+The receipt lists every call with the cost from Monid's own record. A missing cost says "not reported", never $0. A full hunt with follow-ups has averaged about one cent in Monid calls.
 
-## Why the quotes can be trusted
-The model sees each post with a short id (`r4`, `h2`) and may only cite ids. The Person card reads the quote, author, date and link from the fetched post. A card with an id that was never fetched renders nothing. The tests check that every id in the sample was fetched.
-
-## Run it
+## Develop
 ```sh
 npm install
-cp .env.example .env   # add THESYS_API_KEY (or FALLBACK_API_KEY) and MONID_API_KEY
-npm run spec
-npm run api            # API on :8787
-npm run dev            # page on :5173
+npm run api         # API on :8787, reads .env
+npm run dev         # page on :5173
+npm test            # 126 tests, with Monid and the model simulated
+npm run build       # component spec, typecheck, production build
+npm run record -- "Your idea"     # one real hunt, saved to fixtures/
+npm run measure     # what the checks did in your recorded hunts
 ```
-Without keys, "See a sample hunt" still works. It plays a saved hunt: real posts fetched on 18 Dec 2026, labelled as a sample on the page.
-
-Free tiers are enough: the OpenUI Gateway's free models (about 100 calls a day) and Monid's free Reddit search (about 50 calls an hour). A hunt uses 2 model calls and about 4 Monid runs.
-
-```sh
-npm test        # unit tests, with Monid simulated
-npm run build   # typecheck and production build
-```
-
-Deploys to Vercel: a static Vite site plus `api/hunt.ts` and `api/fresh.ts`. Set the same keys as environment variables.
+It also deploys to Vercel as a static site with two functions in `api/`. That has not been tested on Vercel yet.
 
 ## Limits
-- Read-only, public posts only. Hunch stores nothing on a server; "done" marks live in your browser.
-- Results depend on what Reddit and Hacker News search return for the planned queries.
-- Follow-ups reuse the posts already found. They do not search again.
+- Public Reddit and Hacker News posts only. Other places may say something different.
+- The checks are word rules, mostly for English. They can miss a real signal, so rejected matches stay readable.
+- Runs vary. The same idea can bring back different threads an hour later.
+- A live hunt takes about 30 to 40 seconds.
+- Hunts and drafts are saved in your browser only. Usernames are dropped before anything reaches the page or the model.
 
-MIT licence.
+Built for [Burn The Chat](https://www.burnthechat.com). MIT licence.

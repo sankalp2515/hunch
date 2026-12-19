@@ -26,8 +26,12 @@
       "description": "How recent a thread must be to count as worth asking. Bind `days` to $days, declared as $days = 14."
     },
     "Inbox": {
-      "signature": "Inbox(threads: Thread[], days?: number)",
-      "description": "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer."
+      "signature": "Inbox(threads: Thread[], days?: number, only?: Only)",
+      "description": "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer. `only` is the founder's condition, when they set one."
+    },
+    "Only": {
+      "signature": "Only(label: string, words: string[])",
+      "description": "A condition the founder set on who to ask. `label`: the condition in a few words (\"mentions Jira\"). `words`: 1 to 6 literal words or short phrases, any of which in the author's own text shows it. The app checks every thread against them and moves the rest to research."
     },
     "Thread": {
       "signature": "Thread(post: string, lane: \"ask\" | \"research\" | \"challenge\", who: string, why: string, quote: string, tried?: string, state?: \"open\" | \"solved\" | \"unclear\", question?: string)",
@@ -79,6 +83,9 @@
       "Inbox": {
         "$ref": "#/$defs/Inbox"
       },
+      "Only": {
+        "$ref": "#/$defs/Only"
+      },
       "Thread": {
         "$ref": "#/$defs/Thread"
       },
@@ -106,6 +113,7 @@
       "Decision",
       "Recency",
       "Inbox",
+      "Only",
       "Thread",
       "Money",
       "Proof",
@@ -275,13 +283,16 @@
           },
           "days": {
             "type": "number"
+          },
+          "only": {
+            "$ref": "#/$defs/Only"
           }
         },
         "required": [
           "threads"
         ],
         "additionalProperties": false,
-        "description": "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer."
+        "description": "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer. `only` is the founder's condition, when they set one."
       },
       "Thread": {
         "type": "object",
@@ -330,6 +341,26 @@
         ],
         "additionalProperties": false,
         "description": "One fetched thread and what to do with it. Positional: post id, lane, who, why, quote, tried, state, question. The app looks up quote and tried in the post and shows the post's own words; it moves an ask to research when the facts don't support it."
+      },
+      "Only": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "words"
+        ],
+        "additionalProperties": false,
+        "description": "A condition the founder set on who to ask. `label`: the condition in a few words (\"mentions Jira\"). `words`: 1 to 6 literal words or short phrases, any of which in the author's own text shows it. The app checks every thread against them and moves the rest to research."
       },
       "Money": {
         "type": "object",
