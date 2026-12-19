@@ -179,7 +179,7 @@ function Case() {
   const [ref, on] = useOnce<HTMLDivElement>();
   return (
     <section className="case" aria-labelledby="case-title">
-      <div className="wrap case-grid">
+      <div className={`wrap case-grid${on ? " on" : ""}`}>
         <div className="case-copy">
           <h2 id="case-title">It told us not to build the Jira bot.</h2>
           <p>We ran Hunch on our own idea: a tool that turns meeting notes into Jira tickets. It found people losing action items, so far so good. Then we asked one more question.</p>

@@ -284,7 +284,7 @@ export function App() {
 
   return (
     <HuntCtx.Provider value={ctx}>
-      <div className={`app${started ? " started" : ""}`}>
+      <div className={`app${started ? " started" : ""}${busy && !program ? " streaming" : ""}`}>
         <header className="top">
           <a className="brand" href="/">hunch</a>
           {!started && <span className="tagline">Who to ask before you build it</span>}

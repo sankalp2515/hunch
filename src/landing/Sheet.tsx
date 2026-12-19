@@ -52,7 +52,7 @@ export function Sheet() {
 
   return (
     <HuntCtx.Provider value={ctx}>
-      <div className="sheet-body">
+      <div className={`sheet-body${done ? "" : " streaming"}`}>
         {shown && (
           <Renderer
             library={library}

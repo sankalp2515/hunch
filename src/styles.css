@@ -146,7 +146,9 @@ blockquote { margin: 0; }
 blockquote > p:first-child { font-family: var(--serif); font-size: 19px; line-height: 1.5; }
 blockquote .plain { color: var(--ink-2); font-size: 15px !important; }
 /* The highlighter: drawn once across a quote the app has checked against the thread. */
-mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 62% / 100% 72%; border-radius: 2px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; animation: highlight 620ms var(--ease-out) 120ms both; }
+mark { color: inherit; background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 62% / 100% 72%; border-radius: 2px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* Only while the screen streams in. Clicking between threads shows the highlight already there. */
+.streaming mark { animation: highlight 620ms var(--ease-out) 120ms both; }
 @keyframes highlight { from { background-size: 0% 72%; } to { background-size: 100% 72%; } }
 .where { font-size: 13px; color: var(--ink-3); margin: 4px 0 0 !important; }
 .source { margin: 8px 0 0 !important; font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--ink-3); }
@@ -234,4 +236,4 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
   .receipt li > span:first-child { display: none; }
   .receipt li > span:nth-child(3) { grid-column: 1; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; } }

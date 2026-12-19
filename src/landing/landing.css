@@ -116,21 +116,36 @@
 .mark .tick { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; stroke-dashoffset: 22; }
 .mark .blk { fill: var(--ink); opacity: 0.85; }
 .mark .b2 { fill: var(--mark); opacity: 1; }
-.stages.on .mark *, .stage:hover .mark * { animation-iteration-count: 2; animation-duration: 3s; animation-timing-function: var(--ease-in-out); animation-fill-mode: both; }
-.stages.on .mark-search .lens, .stage:hover .mark-search .lens { animation-name: lens; }
-.stages.on .mark-read .cursor, .stage:hover .mark-read .cursor { animation-name: cursor; }
-.stages.on .mark-check .hl, .stage:hover .mark-check .hl { animation-name: hl; }
-.stages.on .mark-check .tick, .stage:hover .mark-check .tick { animation-name: tick; }
-.stages.on .mark-answer .blk, .stage:hover .mark-answer .blk { animation-name: blk; }
-.stages.on .mark-answer .b2, .stage:hover .mark-answer .b2 { animation-delay: 120ms; }
-.stages.on .mark-answer .b3, .stage:hover .mark-answer .b3 { animation-delay: 240ms; }
-.stage:nth-child(2) .mark * { animation-delay: 150ms; }
-.stage:nth-child(3) .mark * { animation-delay: 300ms; }
+.stages.on .mark * { animation-iteration-count: 2; animation-duration: 3s; animation-timing-function: var(--ease-in-out); animation-fill-mode: both; }
+.stages.on .mark-search .lens { animation-name: lens; }
+.stages.on .mark-read .cursor { animation-name: cursor; }
+.stages.on .mark-check .hl { animation-name: hl; }
+.stages.on .mark-check .tick { animation-name: tick; }
+.stages.on .mark-answer .blk { animation-name: blk; }
+.stages.on .mark-answer .b2 { animation-delay: 120ms; }
+.stages.on .mark-answer .b3 { animation-delay: 240ms; }
+.stages.on .stage:nth-child(2) .mark * { animation-delay: 150ms; }
+.stages.on .stage:nth-child(3) .mark * { animation-delay: 300ms; }
+/* Hover replays the mark once. Separate names, so it restarts even after the arrival loops have run. */
+@media (hover: hover) and (pointer: fine) {
+  .stages .stage:hover .mark * { animation-iteration-count: 1; animation-delay: 0ms; animation-duration: 2.6s; }
+  .stages .stage:hover .mark-search .lens { animation-name: lens-again; }
+  .stages .stage:hover .mark-read .cursor { animation-name: cursor-again; }
+  .stages .stage:hover .mark-check .hl { animation-name: hl-again; }
+  .stages .stage:hover .mark-check .tick { animation-name: tick-again; }
+  .stages .stage:hover .mark-answer .blk { animation-name: blk-again; }
+}
 @keyframes lens { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(22px, -8px); } 60% { transform: translate(10px, 14px); } }
 @keyframes cursor { 0%, 15% { transform: translateY(0); } 35%, 45% { transform: translateY(8px); } 65%, 75% { transform: translateY(16px); } 95%, 100% { transform: translateY(24px); } }
 @keyframes hl { 0% { transform: scaleX(0); } 40%, 100% { transform: scaleX(1); } }
 @keyframes tick { 0%, 40% { stroke-dashoffset: 22; } 60%, 100% { stroke-dashoffset: 0; } }
 @keyframes blk { 0% { opacity: 0; transform: translateY(4px); } 30%, 100% { opacity: 1; transform: translateY(0); } }
+
+@keyframes lens-again { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(22px, -8px); } 60% { transform: translate(10px, 14px); } }
+@keyframes cursor-again { 0%, 15% { transform: translateY(0); } 35%, 45% { transform: translateY(8px); } 65%, 75% { transform: translateY(16px); } 95%, 100% { transform: translateY(24px); } }
+@keyframes hl-again { 0% { transform: scaleX(0); } 40%, 100% { transform: scaleX(1); } }
+@keyframes tick-again { 0%, 40% { stroke-dashoffset: 22; } 60%, 100% { stroke-dashoffset: 0; } }
+@keyframes blk-again { 0% { opacity: 0; transform: translateY(4px); } 30%, 100% { opacity: 1; transform: translateY(0); } }
 
 /* Case study */
 .case-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
@@ -149,6 +164,11 @@
 .finding p { margin: 0; }
 .finding-who { font: 600 14px var(--sans); }
 .finding-words { font: 400 18px/1.5 var(--serif); }
+.finding mark { background-size: 0% 72%; }
+.case-grid.on .finding mark { animation: highlight 620ms var(--ease-out) both; }
+.case-grid.on .finding:nth-child(2) mark { animation-delay: 90ms; }
+.case-grid.on .finding:nth-child(3) mark { animation-delay: 180ms; }
+.case-grid.on .finding:nth-child(4) mark { animation-delay: 270ms; }
 .finding-src { font: 500 12.5px var(--mono); margin-top: auto !important; }
 .finding-src a { color: var(--ink-3); text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .finding-src a:hover { color: var(--ink); text-decoration: underline; } }
@@ -178,8 +198,8 @@
 .faq details { border-bottom: 1px solid var(--line); }
 .faq summary { list-style: none; cursor: pointer; padding: 22px 40px 22px 0; font: 500 21px/1.3 var(--serif); position: relative; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 12px; height: 12px; margin-top: -8px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: rotate(45deg); transition: transform 220ms var(--ease-out); }
-.faq details[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.faq summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: translateY(-2px) rotate(45deg); transition: transform 220ms var(--ease-out); }
+.faq details[open] summary::after { transform: translateY(3px) rotate(-135deg); }
 .faq details p { margin: 0 0 22px; font-size: 16px; line-height: 1.6; color: var(--ink-2); max-width: 60ch; }
 .faq details[open] p { animation: line-in 240ms var(--ease-out) both; }
 
