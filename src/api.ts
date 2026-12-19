@@ -1,4 +1,4 @@
-import type { HuntEvent, HuntRequest, Post } from "./openui/types";
+import type { HuntEvent, HuntRequest, Post, ReceiptLine } from "./openui/types";
 
 export const EVENT = "\u001e";
 
@@ -16,6 +16,15 @@ export async function streamHunt(req: HuntRequest, h: StreamHandlers, signal?: A
   const decoder = new TextDecoder();
   let program = "";
   let tail = "";
+  const event = (line: string) => {
+    try {
+      const e = JSON.parse(line.slice(1)) as HuntEvent;
+      if (e.t === "restart") program = "";
+      h.onEvent(e);
+    } catch {
+      // A malformed event is skipped.
+    }
+  };
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -23,23 +32,19 @@ export async function streamHunt(req: HuntRequest, h: StreamHandlers, signal?: A
     const lines = tail.split("\n");
     tail = lines.pop() ?? "";
     for (const line of lines) {
-      if (line.startsWith(EVENT)) {
-        try {
-          h.onEvent(JSON.parse(line.slice(1)) as HuntEvent);
-        } catch {
-          // A malformed event is skipped.
-        }
-      } else program += line + "\n";
+      if (line.startsWith(EVENT)) event(line);
+      else program += line + "\n";
     }
     h.onProgram(tail.startsWith(EVENT) ? program : program + tail);
   }
-  if (tail && !tail.startsWith(EVENT)) program += tail;
+  if (tail.startsWith(EVENT)) event(tail);
+  else program += tail;
   h.onProgram(program);
   return program;
 }
 
-export async function newPosts(args: Record<string, unknown>, sample = false): Promise<{ rows: Post[] }> {
-  const res = await fetch("/api/fresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: String(args.topic ?? ""), sample }) });
+export async function latestPosts(topic: string, sample = false): Promise<{ rows: Post[]; receipt?: ReceiptLine[] }> {
+  const res = await fetch("/api/fresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic, sample }) });
   if (!res.ok) return { rows: [] };
   return res.json();
 }

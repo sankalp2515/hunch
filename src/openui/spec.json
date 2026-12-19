@@ -2,40 +2,56 @@
   "root": "Hunt",
   "components": {
     "Hunt": {
-      "signature": "Hunt(hunch: string, blocks: (Verdict | Tabs | Queue | Fresh | NextSteps)[])",
-      "description": "The whole answer: the Verdict, then the Tabs, the Queue, Fresh, and NextSteps, in that order."
+      "signature": "Hunt(idea: string, blocks: (Lenses | View | Fresh | NextSteps)[])",
+      "description": "The whole answer: Lenses first, then each View, then Fresh and NextSteps."
     },
-    "Verdict": {
-      "signature": "Verdict(stance: \"build\" | \"dig\" | \"pass\", headline: string, reason: string, signals: Signal[])",
-      "description": "The short answer to the hunch, from the posts only. `stance`: build (people ask for this and would pay), dig (real pain, unclear money or fit), pass (little real demand). `headline` is under 10 words. `reason` is one sentence."
+    "Lenses": {
+      "signature": "Lenses(value: $binding<string>, items: Lens[])",
+      "description": "The questions at the top of the screen. Bind `value` to $view. Choosing one opens its View, or asks for it once and keeps it."
     },
-    "Signal": {
-      "signature": "Signal(label: string, posts: string[])",
-      "description": "One piece of evidence behind the verdict. `posts` lists the ids of the posts that show it; the app counts them and links them, so never write a number yourself."
+    "Lens": {
+      "signature": "Lens(id: string, label: string, ask: string)",
+      "description": "A question the founder can put to the same evidence. `id` is the View it opens. `ask` is sent back when that view doesn't exist yet."
     },
-    "Tabs": {
-      "signature": "Tabs(value: $binding<string>)",
-      "description": "Tabs that filter the Queue by intent. Bind `value` to $show, declared as $show = \"all\"."
+    "View": {
+      "signature": "View(id: string, value: $binding<string>, blocks: (Decision | Recency | Inbox | Money)[])",
+      "description": "One way of looking at the evidence. It shows only while `value` equals its id. Bind `value` to $view. Use \"talk\" for conversations and \"money\" for the question of charging."
     },
-    "Queue": {
-      "signature": "Queue(title: string, people: Person[], show?: string)",
-      "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Tabs narrow the queue without another answer."
+    "Decision": {
+      "signature": "Decision(post: string, headline: string, because: string, unknown: string)",
+      "description": "The next decision, from the threads only. `post`: the ask thread the headline is about, or \"\". `headline`: what to do next, under 12 words. `because`: one sentence. `unknown`: the one thing the threads can't tell."
     },
-    "Person": {
-      "signature": "Person(post: string, intent: \"asking-for-tool\" | \"would-pay\" | \"has-workaround\" | \"venting\", need: string, reply: string)",
-      "description": "One real person from the fetched posts who has this problem right now. `post` is the post id exactly as given (e.g. \"r4\"). The app shows their real words and link from the id; never repeat their words. `need` says in one short sentence what they need. `reply` is a genuinely helpful public reply to them: answer their question first, plain and specific, no links, no product pitch, under 60 words."
+    "Recency": {
+      "signature": "Recency(days: $binding<number>)",
+      "description": "How recent a thread must be to count as worth asking. Bind `days` to $days, declared as $days = 14."
+    },
+    "Inbox": {
+      "signature": "Inbox(threads: Thread[], days?: number)",
+      "description": "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer."
+    },
+    "Thread": {
+      "signature": "Thread(post: string, lane: \"ask\" | \"research\" | \"challenge\", who: string, why: string, quote: string, tried?: string, state?: \"open\" | \"solved\" | \"unclear\", question?: string)",
+      "description": "One fetched thread and what to do with it. Positional: post id, lane, who, why, quote, tried, state, question. The app looks up quote and tried in the post and shows the post's own words; it moves an ask to research when the facts don't support it."
+    },
+    "Money": {
+      "signature": "Money(budget: Proof[], spend: Proof[], free: Proof[], gap: string, question: string)",
+      "description": "What the posts say about paying: explicit budgets, what people pay today, the free options to beat, what is still missing, and the one question that would find out. The app re-checks each Proof and shows what each person worth asking has said about money."
+    },
+    "Proof": {
+      "signature": "Proof(post: string, quote: string, note: string)",
+      "description": "One piece of evidence about money: the post id, the exact words that state it, and a short note. The app drops it when those words are not in the post or don't mention money."
     },
     "Fresh": {
       "signature": "Fresh(rows: any[])",
-      "description": "Newest posts on this hunch, fetched live from the user's browser. Pass the rows of a Query: fresh = Query(\"new_posts\", {topic: \"<short search words>\"}, {rows: []}) then Fresh(fresh.rows)."
+      "description": "This week's Reddit posts on the idea, fetched from the user's browser. Pass the rows of a Query: latest = Query(\"latest_posts\", {topic: \"<short search words>\"}, {rows: []}) then Fresh(latest.rows)."
     },
     "NextSteps": {
       "signature": "NextSteps(items: Next[])",
-      "description": "Two or three follow-ups that change this screen, such as narrowing the people or changing the angle."
+      "description": "Two next moves: one that changes this screen and one new search."
     },
     "Next": {
-      "signature": "Next(label: string, ask: string)",
-      "description": "One follow-up the user can tap. `ask` is sent back as their next message."
+      "signature": "Next(label: string, ask: string, kind: \"change\" | \"search\")",
+      "description": "One next move. kind \"change\": `ask` changes this screen from the posts already found. kind \"search\": `ask` is a new idea to hunt."
     }
   },
   "schema": {
@@ -45,20 +61,32 @@
       "Hunt": {
         "$ref": "#/$defs/Hunt"
       },
-      "Verdict": {
-        "$ref": "#/$defs/Verdict"
+      "Lenses": {
+        "$ref": "#/$defs/Lenses"
       },
-      "Signal": {
-        "$ref": "#/$defs/Signal"
+      "Lens": {
+        "$ref": "#/$defs/Lens"
       },
-      "Tabs": {
-        "$ref": "#/$defs/Tabs"
+      "View": {
+        "$ref": "#/$defs/View"
       },
-      "Queue": {
-        "$ref": "#/$defs/Queue"
+      "Decision": {
+        "$ref": "#/$defs/Decision"
       },
-      "Person": {
-        "$ref": "#/$defs/Person"
+      "Recency": {
+        "$ref": "#/$defs/Recency"
+      },
+      "Inbox": {
+        "$ref": "#/$defs/Inbox"
+      },
+      "Thread": {
+        "$ref": "#/$defs/Thread"
+      },
+      "Money": {
+        "$ref": "#/$defs/Money"
+      },
+      "Proof": {
+        "$ref": "#/$defs/Proof"
       },
       "Fresh": {
         "$ref": "#/$defs/Fresh"
@@ -72,11 +100,15 @@
     },
     "required": [
       "Hunt",
-      "Verdict",
-      "Signal",
-      "Tabs",
-      "Queue",
-      "Person",
+      "Lenses",
+      "Lens",
+      "View",
+      "Decision",
+      "Recency",
+      "Inbox",
+      "Thread",
+      "Money",
+      "Proof",
       "Fresh",
       "NextSteps",
       "Next"
@@ -86,7 +118,7 @@
       "Hunt": {
         "type": "object",
         "properties": {
-          "hunch": {
+          "idea": {
             "type": "string"
           },
           "blocks": {
@@ -94,13 +126,10 @@
             "items": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/Verdict"
+                  "$ref": "#/$defs/Lenses"
                 },
                 {
-                  "$ref": "#/$defs/Tabs"
-                },
-                {
-                  "$ref": "#/$defs/Queue"
+                  "$ref": "#/$defs/View"
                 },
                 {
                   "$ref": "#/$defs/Fresh"
@@ -113,131 +142,253 @@
           }
         },
         "required": [
-          "hunch",
+          "idea",
           "blocks"
         ],
         "additionalProperties": false,
-        "description": "The whole answer: the Verdict, then the Tabs, the Queue, Fresh, and NextSteps, in that order."
+        "description": "The whole answer: Lenses first, then each View, then Fresh and NextSteps."
       },
-      "Verdict": {
-        "type": "object",
-        "properties": {
-          "stance": {
-            "type": "string",
-            "enum": [
-              "build",
-              "dig",
-              "pass"
-            ]
-          },
-          "headline": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "signals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/Signal"
-            }
-          }
-        },
-        "required": [
-          "stance",
-          "headline",
-          "reason",
-          "signals"
-        ],
-        "additionalProperties": false,
-        "description": "The short answer to the hunch, from the posts only. `stance`: build (people ask for this and would pay), dig (real pain, unclear money or fit), pass (little real demand). `headline` is under 10 words. `reason` is one sentence."
-      },
-      "Signal": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string"
-          },
-          "posts": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "label",
-          "posts"
-        ],
-        "additionalProperties": false,
-        "description": "One piece of evidence behind the verdict. `posts` lists the ids of the posts that show it; the app counts them and links them, so never write a number yourself."
-      },
-      "Tabs": {
+      "Lenses": {
         "type": "object",
         "properties": {
           "value": {
             "type": "string"
-          }
-        },
-        "required": [
-          "value"
-        ],
-        "additionalProperties": false,
-        "description": "Tabs that filter the Queue by intent. Bind `value` to $show, declared as $show = \"all\"."
-      },
-      "Queue": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
           },
-          "people": {
+          "items": {
             "type": "array",
             "items": {
-              "$ref": "#/$defs/Person"
+              "$ref": "#/$defs/Lens"
             }
+          }
+        },
+        "required": [
+          "value",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "The questions at the top of the screen. Bind `value` to $view. Choosing one opens its View, or asks for it once and keeps it."
+      },
+      "Lens": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
           },
-          "show": {
+          "label": {
+            "type": "string"
+          },
+          "ask": {
             "type": "string"
           }
         },
         "required": [
-          "title",
-          "people"
+          "id",
+          "label",
+          "ask"
         ],
         "additionalProperties": false,
-        "description": "The people to help, most promising first. `show` is the active filter: pass the $show variable so the Tabs narrow the queue without another answer."
+        "description": "A question the founder can put to the same evidence. `id` is the View it opens. `ask` is sent back when that view doesn't exist yet."
       },
-      "Person": {
+      "View": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Decision"
+                },
+                {
+                  "$ref": "#/$defs/Recency"
+                },
+                {
+                  "$ref": "#/$defs/Inbox"
+                },
+                {
+                  "$ref": "#/$defs/Money"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "value",
+          "blocks"
+        ],
+        "additionalProperties": false,
+        "description": "One way of looking at the evidence. It shows only while `value` equals its id. Bind `value` to $view. Use \"talk\" for conversations and \"money\" for the question of charging."
+      },
+      "Decision": {
         "type": "object",
         "properties": {
           "post": {
             "type": "string"
           },
-          "intent": {
-            "type": "string",
-            "enum": [
-              "asking-for-tool",
-              "would-pay",
-              "has-workaround",
-              "venting"
-            ]
-          },
-          "need": {
+          "headline": {
             "type": "string"
           },
-          "reply": {
+          "because": {
+            "type": "string"
+          },
+          "unknown": {
             "type": "string"
           }
         },
         "required": [
           "post",
-          "intent",
-          "need",
-          "reply"
+          "headline",
+          "because",
+          "unknown"
         ],
         "additionalProperties": false,
-        "description": "One real person from the fetched posts who has this problem right now. `post` is the post id exactly as given (e.g. \"r4\"). The app shows their real words and link from the id; never repeat their words. `need` says in one short sentence what they need. `reply` is a genuinely helpful public reply to them: answer their question first, plain and specific, no links, no product pitch, under 60 words."
+        "description": "The next decision, from the threads only. `post`: the ask thread the headline is about, or \"\". `headline`: what to do next, under 12 words. `because`: one sentence. `unknown`: the one thing the threads can't tell."
+      },
+      "Recency": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "additionalProperties": false,
+        "description": "How recent a thread must be to count as worth asking. Bind `days` to $days, declared as $days = 14."
+      },
+      "Inbox": {
+        "type": "object",
+        "properties": {
+          "threads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Thread"
+            }
+          },
+          "days": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "threads"
+        ],
+        "additionalProperties": false,
+        "description": "The threads, sorted into worth asking, challenges the idea and research only, with the chosen one open beside the list. `days` is the age window: pass $days so Recency re-sorts the inbox with no new answer."
+      },
+      "Thread": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "string"
+          },
+          "lane": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "research",
+              "challenge"
+            ]
+          },
+          "who": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "tried": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "solved",
+              "unclear"
+            ]
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "post",
+          "lane",
+          "who",
+          "why",
+          "quote"
+        ],
+        "additionalProperties": false,
+        "description": "One fetched thread and what to do with it. Positional: post id, lane, who, why, quote, tried, state, question. The app looks up quote and tried in the post and shows the post's own words; it moves an ask to research when the facts don't support it."
+      },
+      "Money": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Proof"
+            }
+          },
+          "spend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Proof"
+            }
+          },
+          "free": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Proof"
+            }
+          },
+          "gap": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "budget",
+          "spend",
+          "free",
+          "gap",
+          "question"
+        ],
+        "additionalProperties": false,
+        "description": "What the posts say about paying: explicit budgets, what people pay today, the free options to beat, what is still missing, and the one question that would find out. The app re-checks each Proof and shows what each person worth asking has said about money."
+      },
+      "Proof": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "post",
+          "quote",
+          "note"
+        ],
+        "additionalProperties": false,
+        "description": "One piece of evidence about money: the post id, the exact words that state it, and a short note. The app drops it when those words are not in the post or don't mention money."
       },
       "Fresh": {
         "type": "object",
@@ -251,7 +402,7 @@
           "rows"
         ],
         "additionalProperties": false,
-        "description": "Newest posts on this hunch, fetched live from the user's browser. Pass the rows of a Query: fresh = Query(\"new_posts\", {topic: \"<short search words>\"}, {rows: []}) then Fresh(fresh.rows)."
+        "description": "This week's Reddit posts on the idea, fetched from the user's browser. Pass the rows of a Query: latest = Query(\"latest_posts\", {topic: \"<short search words>\"}, {rows: []}) then Fresh(latest.rows)."
       },
       "NextSteps": {
         "type": "object",
@@ -267,7 +418,7 @@
           "items"
         ],
         "additionalProperties": false,
-        "description": "Two or three follow-ups that change this screen, such as narrowing the people or changing the angle."
+        "description": "Two next moves: one that changes this screen and one new search."
       },
       "Next": {
         "type": "object",
@@ -277,14 +428,22 @@
           },
           "ask": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "change",
+              "search"
+            ]
           }
         },
         "required": [
           "label",
-          "ask"
+          "ask",
+          "kind"
         ],
         "additionalProperties": false,
-        "description": "One follow-up the user can tap. `ask` is sent back as their next message."
+        "description": "One next move. kind \"change\": `ask` changes this screen from the posts already found. kind \"search\": `ask` is a new idea to hunt."
       }
     }
   }

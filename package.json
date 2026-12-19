@@ -2,13 +2,17 @@
   "name": "hunch",
   "version": "0.1.0",
   "private": true,
-  "description": "Type a startup hunch. Get the people who need it right now, as cards you can act on. Built with OpenUI and Monid.",
+  "description": "Describe your idea. Hunch shows which conversations are worth joining, which challenge your assumptions and what to ask next. Built with OpenUI and Monid.",
   "type": "module",
+  "engines": { "node": ">=20.19" },
   "license": "MIT",
   "scripts": {
+    "demo": "node scripts/demo.mjs",
     "dev": "vite",
     "api": "tsx server/dev.ts",
     "spec": "tsx scripts/spec.ts",
+    "record": "tsx scripts/record.ts",
+    "measure": "tsx scripts/measure.ts",
     "build": "npm run spec && tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

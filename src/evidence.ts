@@ -1,0 +1,283 @@
+import type { Lane, Post } from "./openui/types.js";
+
+/** A reply lands best while the problem is fresh. The founder can widen this on the page. */
+export const DEFAULT_WINDOW = 14;
+const DAY = 86_400_000;
+/** Servers' clocks differ a little. Anything further ahead is a bad date, not a fresh post. */
+const CLOCK_SLIP = 3_600_000;
+
+/** Whole days between a post and `asOf`. Undefined for a missing, unreadable or future date. */
+export function ageDays(date: string | undefined, asOf: number): number | undefined {
+  const t = date ? Date.parse(date) : NaN;
+  if (!Number.isFinite(t) || t > asOf + CLOCK_SLIP) return undefined;
+  return Math.max(0, Math.floor((asOf - t) / DAY));
+}
+
+export type Where = "title" | "post" | "author-reply" | "reply";
+export interface Found {
+  /** The whole sentence around the quote, so cropping can't hide a "never". */
+  text: string;
+  /** The part the model quoted, as positions in `text`. */
+  from: number;
+  to: number;
+  where: Where;
+}
+
+/** Letters and digits only, with a map back to the original, so quote marks, dashes and markdown don't matter. */
+function flatten(s: string): { flat: string; at: number[] } {
+  let flat = "";
+  const at: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i].toLowerCase();
+    if (/[\p{L}\p{N}]/u.test(c)) {
+      flat += c[0];
+      at.push(i);
+    }
+  }
+  return { flat, at };
+}
+
+const REACH = 150;
+/** A full stop, or a line break, which is how lists and most Reddit posts end a thought. */
+const isEnd = (s: string, i: number) => s[i] === "\n" || /[.!?]/.test(s[i]) && (i + 1 >= s.length || /[\s"'’”)]/.test(s[i + 1]));
+
+/** Grows a span to the sentences it sits in, or to a word break when the writer uses no full stops. */
+function sentence(s: string, from: number, to: number): { text: string; from: number; to: number } {
+  let a = from;
+  while (a > 0 && from - a < REACH && !(isEnd(s, a - 1) || (/\s/.test(s[a - 1]) && a > 1 && /[.!?"'’”)]/.test(s[a - 2]) && isEnd(s, a - 2)))) a--;
+  let b = to;
+  if (!isEnd(s, b - 1)) while (b < s.length && b - to < REACH && !isEnd(s, b - 1)) b++;
+  const cutStart = a > 0 && from - a >= REACH;
+  const cutEnd = b < s.length && b - to >= REACH;
+  if (cutStart) while (a < from && !/\s/.test(s[a - 1])) a++;
+  if (cutEnd) while (b > to && !/\s/.test(s[b])) b--;
+  while (a < from && /\s/.test(s[a])) a++;
+  while (b < s.length && /["'’”)]/.test(s[b])) b++;
+  const lead = cutStart ? "…" : "";
+  return { text: lead + s.slice(a, b).trimEnd() + (cutEnd ? "…" : ""), from: from - a + lead.length, to: to - a + lead.length };
+}
+
+function slice(source: string, quote: string): Omit<Found, "where"> | null {
+  const want = flatten(quote).flat;
+  if (want.length < 8) return null;
+  const { flat, at } = flatten(source);
+  const i = flat.indexOf(want);
+  return i < 0 ? null : sentence(source, at[i], at[i + want.length - 1] + 1);
+}
+
+/**
+ * Finds the model's quote in the post it cites and returns the post's own words.
+ * Null when those words are not there, so a made-up or reworded quote can never reach the page.
+ */
+export function locate(post: Post, quote: string | undefined): Found | null {
+  if (!quote) return null;
+  const parts: [string, Where][] = [
+    [post.text, "post"],
+    [post.title, "title"],
+    ...(post.replies ?? []).map((r): [string, Where] => [r.text, r.by === "author" ? "author-reply" : "reply"]),
+  ];
+  for (const [text, where] of parts) {
+    const hit = text ? slice(text, quote) : null;
+    if (hit) return { ...hit, where };
+  }
+  return null;
+}
+
+/**
+ * The post a quote really comes from. Models sometimes cite the right words under the wrong number,
+ * so when the cited post doesn't have them and exactly one other does, that one is the source.
+ */
+export function sourceOf(posts: Record<string, Post>, cited: string, quote: string | undefined): Post | undefined {
+  const post = posts[cited];
+  if (post && locate(post, quote)) return post;
+  const others = Object.values(posts).filter((p) => !p.sameAs && locate(p, quote));
+  return others.length === 1 ? others[0] : post;
+}
+
+/** Everything the person who started the thread wrote, oldest first. */
+const ownWords = (post: Post): string[] => [post.title, post.text, ...(post.replies ?? []).filter((r) => r.by === "author").map((r) => r.text)].filter(Boolean);
+const sentences = (s: string) => s.split(/(?<=[.!?]["'’”)]?)\s+|\n+/).filter(Boolean);
+
+/** Someone presenting their own thing is a peer or a competitor, not a person to interview about a need. */
+const PROMO = /^(show hn|launch hn)\b|\b(i|we)(['’]ve| have| just)?\s+(just\s+)?(built|made|created|launched|released|shipped|open[- ]sourced)\b|\b(introducing|my new (app|tool|library))\b/i;
+const THING = "(app|tool|library|sdk|framework|saas|platform|product|startup|extension|plug-?in|package|engine|service|api)";
+const MAKER = new RegExp(`\\b(i|we)(['’](ve|m|re)| have| am| are)?\\s+(just\\s+|currently\\s+|also\\s+)?(built|made|created|launched|released|shipped|building|maintain|run|sell|founded)\\b[^.?!]{0,60}\\b${THING}\\b|\\bmy ${THING}\\b`, "i");
+const SELLS = /\b(our|my) (pricing|paid (plan|tier)|customers|landing page|waitlist)\b|\b(sign up|try it|check it out|early access|free trial|we offer|i offer|use code)\b/i;
+
+/** True when the author says they make something in this space. They can still have the problem, so it is a flag, not a verdict. */
+export const makes = (post: Post) => ownWords(post).some((t) => MAKER.test(t));
+
+const SOLVED = /\b(that|this|it|which)( has| have)? (just |finally |actually )?(worked|fixed it|solved it|did the trick)\b|\b(problem|issue) (is )?(solved|fixed|resolved)\b|\b(solved|fixed|sorted) (it|now|this)\b|\b(update|edit)\W{1,4}(solved|fixed|resolved|they paid|got paid)\b|\bended up (using|going with|switching to)\b/i;
+const NOT_SOLVED = /\b(not|never|hasn['’]?t|haven['’]?t|didn['’]?t|isn['’]?t|until|if|would|hope)\b/i;
+
+/** The author's own sentence saying the problem is over, from the post or a later reply. */
+export function solvedLine(post: Post): string | undefined {
+  return ownWords(post).slice(1).flatMap(sentences).find((s) => s.length < 400 && SOLVED.test(s) && !NOT_SOLVED.test(s));
+}
+
+/** Why a founder may rule someone out. Their word beats the model and the checks. */
+export const RULED_OUT = { solved: "Already solved", selling: "Selling something", different: "Different problem" } as const;
+export type RuledOut = keyof typeof RULED_OUT;
+
+export interface Claim {
+  lane: Lane;
+  quote?: string;
+  /** The model's reading of the replies. */
+  state?: "open" | "solved" | "unclear";
+}
+export interface Ruling {
+  lane: Lane;
+  /** Why a proposed "ask" was not offered. */
+  why?: string;
+  /** The author's words behind `why`, when there are some. */
+  proof?: string;
+  /** The founder ruled it out, so they can undo it. */
+  byFounder?: boolean;
+}
+
+/**
+ * Decides whether a thread may be offered as worth asking. The model can lower a thread itself,
+ * but only facts from the fetched post can raise one, so a weak match never becomes a prospect by wording.
+ */
+export function judge(post: Post, claim: Claim, asOf: number, window = DEFAULT_WINDOW, ruledOut?: RuledOut): Ruling {
+  if (claim.lane !== "ask") return { lane: claim.lane };
+  if (ruledOut) return { lane: "research", why: `You ruled this out: ${RULED_OUT[ruledOut].toLowerCase()}.`, byFounder: true };
+  const down = (why: string, proof?: string): Ruling => ({ lane: "research", why, proof });
+  const solved = solvedLine(post);
+  if (solved) return down("The author has since written that it's sorted.", solved);
+  if (claim.state === "solved") return down("The author's replies read as if they have what they needed. Check the thread.");
+  const found = locate(post, claim.quote);
+  if (!found) return down("No matching words in the post to back this up.");
+  if (found.where === "reply") return down("The quote is from someone else in the thread, not the person who posted.");
+  if (PROMO.test(post.title)) return down("They're presenting something they made.");
+  if (post.closed) return down("The thread no longer takes replies.");
+  const age = ageDays(post.date, asOf);
+  if (age === undefined) return down("No usable date, so we can't tell if it's still live.");
+  if (age > window) return down(`${age} days old, outside your ${window}-day window.`);
+  return { lane: "ask" };
+}
+
+/** A money amount stated in the words themselves. */
+const AMOUNT = /(?:\b\d[\d,]*(?:\.\d+)?\s?(?:\/|a |per )\s?(?:year|yr|month|mo|user|seat)\b)|(?:[$€£₹]\s?\d[\d.,]*\s?[kKmM]?)|(?:\b\d[\d.,]*\s?[$€£₹])|(?:\b\d[\d.,]*\s?(?:usd|eur|gbp|inr|dollars|euros|pounds|bucks)\b)/gi;
+const I = "\\b(i|we)(['’](d|ll|m|re|ve)| would| will| am| are| have| was| were)?\\b";
+/** The writer says they would pay. */
+const WILLING = new RegExp(`${I}[^.?!]{0,30}\\b(happily|gladly|happy to|willing to|ready to|prepared to|would|['’]d|will)?\\s*(pay|buy|subscribe|spend)\\b|\\b(wouldn|don)['’]?t mind (pay|spend)ing\\b|\\btake my money\\b|\\b(have|got) (a |the |some )?budget\\b|\\b(my|our) budget (is|for|of)\\b`, "i");
+const CONDITIONAL = /\b(would|will|['’]d|['’]ll|happy to|willing to|ready to|prepared to|gladly|mind (pay|spend)ing|take my money|budget)\b/i;
+/** The writer says they pay, or paid, for something. */
+const PAYING = new RegExp(`${I}[^.?!]{0,40}\\b(paying|paid|pay|spending|spent|spend|subscribed|bought)\\b|(^|[.!?;,]\\s*)(already |still |currently |was |been |am )?(paying|paid|spending|spent)\\b|\\b(costs?|costing|charged|charges|charging) (me|us)\\b|\\b(my|our) [^.?!]{0,30}\\b(subscription|bill|cost|plan)\\b|${I} (have|got) (a|the) [^.?!]{0,30}\\b(subscription|plan)\\b`, "i");
+const REFUSES = /\b(never|not|no|won['’]?t|wouldn['’]?t|don['’]?t|can['’]?t|cannot|haven['’]?t|hasn['’]?t|rather not|without|refuse to|stopped|too (expensive|much))\b/i;
+/** "Don't want to pay $150" is a refusal, even though it names a price. */
+const WONT = /\b(never|not|won['’]?t|wouldn['’]?t|don['’]?t|can['’]?t|cannot|refuse to|rather not|no way)\b[^.?!,;]{0,24}\b(pay|spend|buy|subscribe|afford)\b/i;
+const DOUBLE_NO = /\b(wouldn|don)['’]?t mind\b/i;
+const FREE = /\b(free|open[- ]source|foss|self[- ]host(ed)?|spreadsheet|excel|google sheets?|by hand|manually|script|diy|built[- ]in|no cost)\b/i;
+const MONEY_WORDS = /\b(pay|paying|paid|afford|spend on|price|pricing|subscription|budget|per month|a month|\/mo|per user|per seat)\b/i;
+
+export const amounts = (s: string) => (s.match(AMOUNT) ?? []).map((a) => a.replace(/\s/g, "").replace(/[.,]+$/, "").toLowerCase());
+
+export type MoneyKind = "budget" | "spend" | "free";
+/** Hours spent on a problem are a real cost, but not money. */
+const TIME = new RegExp(`${I}[^.?!]{0,40}\\b(spend|spending|spent|waste|wasting|wasted)\\b[^.?!]{0,30}\\b(hours?|minutes|mins|days?|weeks?|time|evenings?|weekends?)\\b|\\b(takes?|took|costs?) (me|us)\\b[^.?!]{0,24}\\b(hours?|minutes|days?|weeks?|time)\\b`, "i");
+
+/** What one sentence says about its writer's money. Questions and refusals say nothing in favour. */
+function stance(t: string): "budget" | "spend" | "time" | "refuses" | "asks" | null {
+  if (/\?\s*["'’”)]*…?$/.test(t)) return MONEY_WORDS.test(t) || amounts(t).length ? "asks" : null;
+  if (TIME.test(t) && !amounts(t).length) return "time";
+  const plainly = t.replace(DOUBLE_NO, "");
+  if (WONT.test(plainly)) return "refuses";
+  const no = REFUSES.test(plainly);
+  if (WILLING.test(t) && CONDITIONAL.test(t)) return no ? "refuses" : "budget";
+  // "My plan" alone can be about a diary, so paying needs a price or a word for paying.
+  if (PAYING.test(t)) return no && !amounts(t).length ? "refuses" : amounts(t).length || /\b(pay|paid|paying|spen[dt]|subscri|bought|charg)/i.test(t) ? "spend" : null;
+  return no && MONEY_WORDS.test(t) ? "refuses" : null;
+}
+
+/**
+ * Evidence about money, filed by what the whole sentence says rather than where the model put it.
+ * A budget counts only from the person who has the problem. Paying for something today is `spend`,
+ * never a promise to buy the founder's idea. Null when the words don't support any of these.
+ */
+export function moneyProof(post: Post, quote: string | undefined, claimed: MoneyKind): (Found & { kind: MoneyKind }) | null {
+  const found = locate(post, quote);
+  if (!found) return null;
+  const said = stance(found.text);
+  if (said === "budget") return found.where === "reply" || SELLS.test(post.text) || PROMO.test(post.title) ? null : { ...found, kind: "budget" };
+  if (said === "spend") return { ...found, kind: "spend" };
+  return claimed === "free" && said !== "asks" && FREE.test(found.text) ? { ...found, kind: "free" } : null;
+}
+
+/** Why words that look like money evidence don't count. Undefined when they aren't about money, or do count. */
+export function moneyMiss(post: Post, quote: string | undefined, claimed: MoneyKind): (Found & { why: string }) | undefined {
+  const found = locate(post, quote);
+  if (!found || moneyProof(post, quote, claimed)) return undefined;
+  const said = stance(found.text);
+  const why =
+    said === "budget"
+      ? found.where === "reply" ? "Said by someone else in the thread, not the person with the problem." : "They are selling or showing their own product."
+      : said === "asks" ? "A question about paying. Nobody here answers it with money."
+      : said === "time" ? "Time, not money. Worth asking what those hours cost."
+      : said === "refuses" ? "They say they can't or won't pay."
+      : amounts(found.text).length ? "Names a price, but not that they pay it."
+      : undefined;
+  return why ? { ...found, why } : undefined;
+}
+
+/** What one person has said about their own money, read from their post and their replies only. */
+export function moneyOf(post: Post): { kind: "budget" | "spend" | "time"; text: string } | null {
+  if (SELLS.test(post.text) || PROMO.test(post.title)) return null;
+  const all = ownWords(post).flatMap(sentences).filter((s) => s.length < 400);
+  for (const kind of ["budget", "spend", "time"] as const) {
+    const text = all.find((s) => stance(s) === kind);
+    if (text) return { kind, text };
+  }
+  return null;
+}
+
+/** The model's own sentence, dropped when it names an amount the source does not. */
+export const safeNote = (note: string | undefined, source: string): string => {
+  const known = new Set(amounts(source));
+  return note && amounts(note).every((a) => known.has(a)) ? note : "";
+};
+
+const HYPOTHETICAL = /\b(would|could|will) (you|it|that|they|a|an|the|this)\b|\bif (a|an|the|there was a) (tool|app|product|service|reminder|answer|sdk)\b|\bwould\b[^.?!]*\bpay\b/i;
+
+/** Keeps the part of a question about what happened, and drops "would you use…", which only collects politeness. */
+export function pastQuestion(q: string | undefined): string {
+  const parts = sentences((q ?? "").trim());
+  const kept = parts.filter((s) => !HYPOTHETICAL.test(s));
+  return kept.some((s) => s.includes("?")) ? kept.join(" ") : kept.length ? `${kept.join(" ")} What happened the last time?` : parts.length ? "What happened the last time, and what did you do about it?" : "";
+}
+
+/** The money question must ask what the problem cost, not what they would pay. */
+export const costQuestion = (q: string | undefined): string =>
+  q && q.includes("?") && !HYPOTHETICAL.test(q) && !/\b(pay|r\d+|h\d+)\b/i.test(q) ? q : "Roughly how many hours, or how much money, did this cost you last month?";
+
+const IRREGULAR: Record<string, string> = { is: "are", was: "were", has: "have", does: "do", goes: "go", "isn't": "aren't", "wasn't": "weren't", "hasn't": "haven't", "doesn't": "don't" };
+const plain = (verb: string) => IRREGULAR[verb] ?? (/(ss|us|is)$/.test(verb) ? verb : /[^aeiou]ies$/.test(verb) ? verb.slice(0, -3) + "y" : /(sh|ch|x|ss|zz)es$/.test(verb) ? verb.slice(0, -2) : /s$/.test(verb) ? verb.slice(0, -1) : verb);
+
+/** Puts "they" where the model guessed he or she. For the model's own sentences only, never for a quote. */
+export function neutral(s: string | undefined): string {
+  const cased = (from: string, to: string) => (/^[A-Z]/.test(from) ? to[0].toUpperCase() + to.slice(1) : to);
+  return (s ?? "")
+    .replace(/\b(s?he)['’](s|d|ll)\b/gi, (_, who: string, end: string) => cased(who, end === "s" ? "they're" : `they'${end}`))
+    .replace(/\b(s?he)((?: (?:already|still|also|just|now|never|always|often|really|only|then))*) ([a-z]+(?:n['’]t)?)\b/gi, (_, who: string, adverbs: string, verb: string) => `${cased(who, "they")}${adverbs} ${plain(verb.replace("’", "'"))}`)
+    // "They were late and doesn't know": only helper verbs, since "and emails" may be a noun.
+    .replace(/\b(they [^.;!?]*? (?:and|but) )(is|was|has|does|isn't|wasn't|hasn't|doesn't)\b/gi, (_, head: string, verb: string) => head + plain(verb))
+    .replace(/\bs?he\b/gi, (w) => cased(w, "they"))
+    .replace(/\b(himself|herself)\b/gi, (w) => cased(w, "themselves"))
+    .replace(/\bhim\b/gi, (w) => cased(w, "them"))
+    .replace(/\bhis\b/gi, (w) => cased(w, "their"))
+    .replace(/\bher\b(?= [a-z])/gi, (w) => cased(w, "their"))
+    .replace(/\bher\b/gi, (w) => cased(w, "them"));
+}
+
+/** The part of a post worth showing when there is no usable quote. */
+export function excerpt(post: Post, n = 220): string {
+  const s = post.text && post.text !== post.title ? post.text : "";
+  return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s;
+}
+
+/** Stable name for a thread across hunts. Short ids like r1 are reused, so nothing is stored under them. */
+export function threadKey(post: Pick<Post, "url" | "source">): string {
+  const id = post.source === "hn" ? post.url.match(/[?&]id=(\d+)/)?.[1] : post.url.match(/\/comments\/([a-z0-9]+)/i)?.[1];
+  return id ? `${post.source}:${id.toLowerCase()}` : post.url.replace(/\/$/, "").toLowerCase();
+}

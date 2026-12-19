@@ -1,77 +1,218 @@
-import { generateSystemPrompt } from "@openuidev/lang-core";
-import { mkdir, writeFile } from "node:fs/promises";
+import { createParser, generateSystemPrompt, mergeStatements } from "@openuidev/lang-core";
 import demo from "../fixtures/demo.json" with { type: "json" };
 import spec from "../src/openui/spec.json" with { type: "json" };
-import { EXAMPLES, INSTRUCTIONS } from "../src/openui/prompt.js";
+import { EDIT_EXAMPLES, EDIT_INSTRUCTIONS, EXAMPLES, INSTRUCTIONS, MONEY_EXAMPLES, MONEY_INSTRUCTIONS } from "../src/openui/prompt.js";
 import type { HuntEvent, HuntRequest, Post, ReceiptLine } from "../src/openui/types.js";
-import { ask, firstObject, modelReady, withModel } from "./models.js";
-import { HN, REDDIT, findTools, monidReady, search, type Tool } from "./monid.js";
+import { ask, firstObject, modelReady, note, quick, withModel } from "./models.js";
+import { threadKey } from "../src/evidence.js";
+import { graft, statementsOf, withoutExtraViews } from "./graft.js";
+import { HN, REDDIT, REPLIES, findTools, monidReady, readThread, search, type SearchResult, type Source, type Span } from "./monid.js";
 import { forPrompt, interleave, number, reachable } from "./posts.js";
 
 /** Marks a line of the stream as an event instead of program text. */
 export const EVENT = "\u001e";
 
-export const NEW_POSTS_TOOL = {
-  name: "new_posts",
-  description: "Newest Reddit posts for a few search words, fetched live through Monid. Returns {rows: Post[]} where each row has title, url, community, date.",
+export const LATEST_POSTS_TOOL = {
+  name: "latest_posts",
+  description: "This week's Reddit posts for a few search words, fetched live through Monid when the screen opens. Returns {rows: Post[]}.",
   inputSchema: { type: "object", properties: { topic: { type: "string" } }, required: ["topic"] },
   outputSchema: { type: "object", properties: { rows: { type: "array", items: { type: "object" } } } },
 };
 
-export const systemPrompt = () =>
-  generateSystemPrompt({
-    library: spec as never,
-    promptOptions: { examples: EXAMPLES, tools: [NEW_POSTS_TOOL], toolCalls: true, bindings: true, editMode: true },
-    instructions: INSTRUCTIONS,
+/** What is being asked for. Each kind has its own root and knows only the components it may use. */
+export type Mode = "first" | "money" | "edit";
+const only = (root: string, keep: (name: string) => boolean) => ({ ...spec, root, components: Object.fromEntries(Object.entries(spec.components).filter(([name]) => keep(name))) });
+const SETUP = {
+  // Without this, the first answer draws a money view from posts that were never searched for prices.
+  first: { library: only("Hunt", (n) => n !== "Money" && n !== "Proof"), examples: EXAMPLES, instructions: INSTRUCTIONS },
+  money: { library: only("Money", (n) => n === "Money" || n === "Proof"), examples: MONEY_EXAMPLES, instructions: MONEY_INSTRUCTIONS },
+  edit: { library: only("View", (n) => ["View", "Decision", "Recency", "Inbox", "Thread"].includes(n)), examples: EDIT_EXAMPLES, instructions: EDIT_INSTRUCTIONS },
+};
+
+export const systemPrompt = (mode: Mode = "first") => {
+  const { library, examples, instructions } = SETUP[mode];
+  return generateSystemPrompt({
+    library: library as never,
+    promptOptions: { examples, tools: mode === "first" ? [LATEST_POSTS_TOOL] : [], toolCalls: mode === "first", bindings: mode !== "money" },
+    instructions,
   } as never);
+};
+
+const parser = createParser((spec as unknown as { schema: never }).schema);
+type Block = { typeName?: string; props?: Record<string, unknown> };
+const blocks = (v: unknown) => (Array.isArray(v) ? v : []) as Block[];
+
+/** The threads a screen lists, in a fixed order, for telling whether a change did anything. */
+const cited = (program: string) => [...new Set([...program.matchAll(/Thread\("([rh]\d+)"/g)].map((m) => m[1]))].sort().join();
+
+/** True when the finished screen can do its job: one inbox, and a money view if that was the question. A model sometimes stops early, answers with a fragment, or redraws the wrong thing. */
+export function complete(program: string, mode: Mode = "first"): boolean {
+  const views = blocks(parser.parse(program).root?.props.blocks).filter((b) => b?.typeName === "View");
+  const holding = (type: string) => views.filter((v) => blocks(v.props?.blocks).some((b) => b?.typeName === type));
+  const inbox = holding("Inbox");
+  if (inbox.length !== 1 || inbox[0].props?.id !== "talk") return false;
+  return mode !== "money" || holding("Money").some((v) => v.props?.id === "money");
+}
+
+const text = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+
+/** Posts come back from the browser with a follow-up, so each field is checked and trimmed again. */
+function readPost(v: unknown): Post | null {
+  const p = (v ?? {}) as Partial<Post>;
+  if (typeof p.id !== "string" || !/^[rh]\d{1,3}$/.test(p.id) || typeof p.url !== "string") return null;
+  if (!/^https:\/\/(www\.reddit\.com|news\.ycombinator\.com)\//.test(p.url)) return null;
+  return {
+    id: p.id,
+    source: p.source === "hn" ? "hn" : "reddit",
+    title: text(p.title, 300),
+    text: text(p.text, 1600),
+    url: p.url.slice(0, 300),
+    community: text(p.community, 60),
+    date: typeof p.date === "string" ? p.date.slice(0, 30) : undefined,
+    score: typeof p.score === "number" ? p.score : undefined,
+    comments: typeof p.comments === "number" ? p.comments : undefined,
+    closed: p.closed === true ? true : undefined,
+    replies: Array.isArray(p.replies) ? p.replies.slice(0, 12).map((r) => ({ by: r?.by === "author" ? "author" as const : "other" as const, text: text(r?.text, 700), date: typeof r?.date === "string" ? r.date.slice(0, 30) : undefined })) : undefined,
+  };
+}
 
 export function parseRequest(body: unknown): HuntRequest {
   const b = (body ?? {}) as Partial<HuntRequest>;
-  if (typeof b.hunch !== "string" || !b.hunch.trim()) throw new Error("Type a hunch first.");
-  const posts = Array.isArray(b.posts) ? (b.posts as Post[]).filter((p) => p && typeof p.id === "string" && typeof p.url === "string").slice(0, 40) : undefined;
+  if (typeof b.hunch !== "string" || !b.hunch.trim()) throw new Error("Type an idea first.");
   return {
     hunch: b.hunch.trim().slice(0, 300),
-    program: typeof b.program === "string" ? b.program.slice(0, 16000) : undefined,
+    program: typeof b.program === "string" ? b.program.slice(0, 24_000) : undefined,
     followup: typeof b.followup === "string" ? b.followup.trim().slice(0, 300) : undefined,
-    posts,
+    posts: Array.isArray(b.posts) ? b.posts.slice(0, 70).map(readPost).filter((p): p is Post => !!p) : undefined,
+    money: Array.isArray(b.money) ? b.money.map((q) => text(q, 100)).filter(Boolean).slice(0, 2) : undefined,
     sample: b.sample === true,
   };
 }
 
-const PLAN = `You turn a startup hunch into searches that find real people who have the problem today. Reply with one JSON object and nothing else:
-{"reddit": ["<3 searches>"], "hn": "<1 search>", "topic": "<2 to 5 words for watching new posts>"}
-Write searches the way a person with the problem would write a post title: the pain or the question ("how do you chase late invoices", "invoice reminder app"), not the product idea. Each 2 to 6 words. Make the three Reddit searches different angles: the pain, the request for a tool, and the current workaround.`;
+const PLAN = `You plan searches that find people who have the problem behind a startup idea, right now. Reply with one JSON object and nothing else:
+{"who": "<who hits this problem, and doing what>", "stuck": "<the moment it hurts, as they would say it out loud>", "reddit": ["<5 searches>"], "hn": "<1 search>", "money": ["<2 searches>"]}
+Reddit search only matches words, so each search is 2 to 5 plain words that would appear together in a post by that person. Think about who they are first: a tool for developers is needed by developers, so use the words they type, including the names of things they work with.
+- reddit, in this order: the pain in their words; asking how to do it; the workaround they use now; a complaint about a tool that exists, by name; the plain name of the category.
+- hn: the same problem in 2 or 3 plain words, no "Ask HN" or "Show HN".
+- money: what these people already pay for or call too expensive, each with a word like pricing, expensive, cost or subscription and the name of a real product or category.`;
 
-interface Plan { reddit: string[]; hn: string; topic: string }
+export interface Plan { reddit: string[]; hn: string; money: string[] }
+
+const words = (v: unknown, n: number) => (Array.isArray(v) ? v : []).map((x) => String(x).trim().slice(0, 100)).filter(Boolean).slice(0, n);
 
 export async function plan(hunch: string, signal?: AbortSignal): Promise<Plan> {
   const raw = firstObject(await ask(PLAN, hunch, signal));
-  const reddit = (Array.isArray(raw?.reddit) ? raw.reddit : []).map(String).filter(Boolean).slice(0, 3);
+  const reddit = words(raw?.reddit, 5);
   return {
     reddit: reddit.length ? reddit : [hunch.slice(0, 60)],
-    hn: typeof raw?.hn === "string" && raw.hn ? raw.hn : hunch.slice(0, 60),
-    topic: typeof raw?.topic === "string" && raw.topic ? raw.topic : hunch.slice(0, 40),
+    hn: typeof raw?.hn === "string" && raw.hn ? raw.hn.slice(0, 100) : hunch.slice(0, 60),
+    money: words(raw?.money, 2),
   };
 }
 
-/** Searches Reddit (three angles) and Hacker News through Monid, in parallel. */
-export async function gather(p: Plan, emit: (e: HuntEvent) => void, signal?: AbortSignal): Promise<Post[]> {
+type Emit = (e: HuntEvent) => void;
+interface Find { src: Source; query: string; span: Span }
+
+/** Runs searches side by side. Throws only when none of them could run, so an empty result always means "searched, found nothing". */
+async function searchAll(finds: Find[], emit: Emit, authors: Map<string, string>, signal?: AbortSignal): Promise<Omit<Post, "id">[][]> {
   const line = (l: ReceiptLine) => emit({ t: "receipt", line: l });
-  const [reddit, hn] = await Promise.all([findTools(REDDIT, line, signal).catch(() => []), findTools(HN, line, signal).catch(() => [])]);
-  const found = await Promise.all([
-    ...p.reddit.map((q) => search(REDDIT, reddit, q, "relevance", line, signal).catch(() => [])),
-    search(HN, hn, p.hn, "relevance", line, signal).catch(() => []),
-  ]);
-  return number(interleave(found.map((l) => l.filter((x) => reachable(x)))), 36);
+  const sources = [...new Set(finds.map((f) => f.src))];
+  const tools = new Map(await Promise.all(sources.map(async (s) => [s, await findTools(s, line, signal)] as const)));
+  const results: SearchResult[] = await Promise.all(finds.map((f) => search(f.src, tools.get(f.src) ?? [], f.query, f.span, line, authors, signal)));
+  if (!results.some((r) => r.answered)) throw new Error("Monid couldn't run any of the searches just now. Your idea wasn't judged. Try again in a minute.");
+  return results.map((r) => r.posts);
 }
 
-export function userMessage(req: HuntRequest, posts: Post[]): string {
-  const lines = [`Hunch: ${req.hunch}`, `Today: ${new Date().toISOString().slice(0, 10)}`, "", `Posts (${posts.length}):`, forPrompt(posts)];
-  if (req.program && req.followup) lines.push("", "Current screen:", req.program.trim(), "", `Founder: ${req.followup}`);
+const recent = (lists: Omit<Post, "id">[][]) => interleave(lists.map((l) => l.filter((x) => reachable(x))));
+
+/** Searches Reddit from five angles, twice for the two sharpest so this week isn't buried by the month, and Hacker News once. */
+export async function gather(p: Plan, emit: Emit, authors: Map<string, string>, signal?: AbortSignal): Promise<Post[]> {
+  const month = p.reddit.map((query): Find => ({ src: REDDIT, query, span: "month" }));
+  const week = p.reddit.slice(0, 2).map((query): Find => ({ src: REDDIT, query, span: "week" }));
+  const found = await searchAll([...week, ...month, { src: HN, query: p.hn, span: "year" }], emit, authors, signal);
+  // Hacker News search has no date filter, so its old stories would crowd out people who can still answer.
+  return number([...recent(found.slice(0, -1)), ...found[found.length - 1].filter((x) => reachable(x, Date.now(), 90)).slice(0, 8)], 70);
+}
+
+const SHORTLIST = `A founder wants to know who to talk to about an idea. You get posts from a first round of searches.
+1. Choose the threads worth opening to read the replies, best first, at most 8. Best is a post from the last 14 days where the author describes their own unresolved problem that this idea would address. Include one that shares the idea's words but may be a different problem. Skip people showing their own product.
+2. Count how many of them are strong: recent, first person, unresolved, and really this problem.
+3. If fewer than 3 are strong, write 2 new searches of 2 to 4 words, using the words these posters really use for the problem, not the words already tried.
+Reply with one JSON object and nothing else: {"read": ["<ids>"], "strong": <number>, "again": ["<searches, or empty>"]}`;
+
+const READ = Number(process.env.HUNCH_READ ?? 8);
+
+async function shortlist(hunch: string, posts: Post[], signal?: AbortSignal) {
+  const raw = firstObject(await ask(SHORTLIST, `Idea: ${hunch}\n\nPosts:\n${forPrompt(posts, Date.now(), 240)}`, signal));
+  return { read: [...new Set(words(raw?.read, READ))], strong: Number(raw?.strong) || 0, again: words(raw?.again, 2) };
+}
+
+/**
+ * Picks the promising threads and reads their replies, because a post alone can't show whether the problem is still open.
+ * When the first round is thin, searches once more in the posters' own words.
+ */
+export async function investigate(hunch: string, first: Post[], emit: Emit, authors: Map<string, string>, signal?: AbortSignal): Promise<Post[]> {
+  let posts = first;
+  let pick = await shortlist(hunch, posts, signal);
+  if (pick.strong < 3 && pick.again.length) {
+    emit({ t: "status", text: `Not enough yet. Searching again for ${pick.again.map((q) => `"${q}"`).join(" and ")}` });
+    const more = await searchAll(pick.again.map((query): Find => ({ src: REDDIT, query, span: "month" })), emit, authors, signal).catch(() => []);
+    const extra = number(recent(more), 30, posts);
+    if (extra.length) {
+      posts = [...posts, ...extra];
+      const second = await shortlist(hunch, [...posts.filter((p) => pick.read.includes(p.id)), ...extra], signal);
+      pick = { ...second, read: [...new Set([...second.read, ...pick.read])].slice(0, READ) };
+    }
+  }
+  const byId = new Map(posts.map((p) => [p.id, p]));
+  const picked = pick.read.flatMap((id) => byId.get(id) ?? []);
+  const open = picked.filter((p) => p.source === "reddit" && p.comments !== 0);
+  const replies = new Map<string, Post["replies"]>();
+  if (open.length) {
+    emit({ t: "status", text: `Reading the replies in ${open.length} thread${open.length === 1 ? "" : "s"}` });
+    const line = (l: ReceiptLine) => emit({ t: "receipt", line: l });
+    const tools = await findTools(REPLIES, line, signal);
+    await Promise.all(open.map(async (p) => replies.set(p.id, await readThread(tools, p, authors.get(threadKey(p)) ?? "", line, signal))));
+  }
+  const read = (p: Post): Post => (p.comments === 0 ? { ...p, replies: [] } : replies.get(p.id) ? { ...p, replies: replies.get(p.id) } : p);
+  // Threads that were read go first, so the answer is built on them. The rest is capped to keep the prompt small.
+  const chosen = new Set(picked.map((p) => p.id));
+  return [...picked, ...posts.filter((p) => !chosen.has(p.id)).slice(0, 34)].map(read);
+}
+
+/** A question about money gets its own searches, since people rarely mention price in the post that describes the pain. */
+export const aboutMoney = (s: string) =>
+  /\b(charge|charging) (for|money)\b|\b(would|will|who|anyone|people|they|already) (actually |really )?pays?\b|\bpay(ing)? for\b|\b(price|prices|priced|pricing|budget|revenue|monetis\w*|monetiz\w*|subscription)\b|\bsell (this|it)\b|\bmake money\b/i.test(s);
+
+async function gatherMoney(req: HuntRequest, emit: Emit, signal?: AbortSignal): Promise<Post[]> {
+  const had = req.posts ?? [];
+  const queries = req.money?.length ? req.money : [`${req.hunch.slice(0, 50)} pricing`];
+  emit({ t: "status", text: "Searching for what people already pay" });
+  const found = await searchAll(queries.map((query) => ({ src: REDDIT, query, span: "year" as const })), emit, new Map(), signal).catch(() => []);
+  return [...had, ...number(recent(found), 16, had)];
+}
+
+/** Posts a change may draw on: the ones on screen and those whose replies were read, then the next most relevant. Given all of them, a model lists all of them. */
+export function forChange(program: string, posts: Post[], max = 14): Post[] {
+  const onScreen = new Set([...program.matchAll(/Thread\("([rh]\d+)"/g)].map((m) => m[1]));
+  const first = posts.filter((p) => onScreen.has(p.id));
+  const rest = posts.filter((p) => !onScreen.has(p.id) && !p.sameAs);
+  return [...first, ...rest.filter((p) => p.replies?.length), ...rest.filter((p) => !p.replies?.length)].slice(0, Math.max(max, first.length));
+}
+
+export function userMessage(req: HuntRequest, all: Post[]): string {
+  const posts = req.program && req.followup && !aboutMoney(req.followup) ? forChange(req.program, all) : all;
+  const lines = [`Idea: ${req.hunch}`, `Today: ${new Date().toISOString().slice(0, 10)}`, "", `Posts (${posts.length}):`, forPrompt(posts)];
+  if (req.program && req.followup) {
+    // A view of conversations can reuse the threads on screen. The money panel needs only the posts.
+    const threads = aboutMoney(req.followup) ? [] : statementsOf(req.program).filter((s) => s.value.startsWith("Thread("));
+    if (threads.length) lines.push("", "Threads on screen now:", ...threads.map((s) => `${s.name} = ${s.value}`));
+    lines.push("", `Founder: ${req.followup}`);
+  }
   return lines.join("\n");
 }
 
-interface Sample { hunch: string; note: string; events: HuntEvent[]; program: string; fresh: Post[]; followups: { ask: string; patch: string }[] }
+interface Sample { hunch: string; note: string; at: string; events: HuntEvent[]; program: string; fresh: Post[]; followups: { ask: string; events: HuntEvent[]; patch: string }[] }
 const SAMPLE = demo as unknown as Sample;
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -79,93 +220,142 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Streams the saved sample the way a live answer arrives. The page labels it as a sample. */
 async function playSample(req: HuntRequest, write: (s: string) => void, signal?: AbortSignal) {
   const event = (e: HuntEvent) => write(`${EVENT}${JSON.stringify(e)}\n`);
-  event({ t: "sample", note: SAMPLE.note });
+  event({ t: "sample", idea: SAMPLE.hunch, note: SAMPLE.note, at: SAMPLE.at, asks: SAMPLE.followups.map((f) => f.ask) });
   let text = SAMPLE.program;
   if (req.followup) {
     const f = SAMPLE.followups.find((x) => x.ask.toLowerCase() === req.followup?.toLowerCase());
-    if (!f) return event({ t: "fail", text: "This is a saved sample, so only its suggested changes work. Run your own hunch to change the screen freely." });
-    event({ t: "build" });
+    if (!f) return event({ t: "fail", text: "This is a recorded hunt, so only its suggested changes work. Run your own idea to change the screen freely." });
+    for (const e of f.events) {
+      event(e);
+      await pause(e.t === "receipt" ? 160 : 60);
+    }
     text = f.patch;
   } else {
     for (const e of SAMPLE.events) {
       if (signal?.aborted) return;
       event(e);
-      await pause(e.t === "receipt" ? 220 : 80);
+      await pause(e.t === "receipt" ? 160 : 60);
     }
   }
   for (let i = 0; i < text.length; i += 24) {
     if (signal?.aborted) return;
     write(text.slice(i, i + 24));
-    await pause(14);
+    await pause(8);
   }
+}
+
+/** What went wrong, in words the founder can act on. A search that broke must never read as "nobody needs this". */
+export function explain(e: unknown): string {
+  const text = e instanceof Error ? e.message : "";
+  const code = (e as { status?: number } | null)?.status;
+  if (/free-model requests/.test(text)) return "The free model quota is used up for today. It resets at 00:00 UTC.";
+  if (code === 401 || code === 403) return "The model provider rejected the API key. Check it in .env.";
+  if (code === 402 || code === 429) return "The model provider is out of credit or over its limit. Try again later.";
+  if (/fetch failed|connection error|timed? ?out|ECONN|ENOTFOUND|aborted/i.test(text)) return "Couldn't reach the search or model service. Check your connection and try again. Your idea wasn't judged.";
+  return text.slice(0, 240) || "Something went wrong. Try again.";
 }
 
 /** Streams one answer as text: EVENT lines for status, receipt and posts, then OpenUI Lang. */
 export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let wrote = false;
-  const recorded: HuntEvent[] = [];
-  let program = "";
   return new ReadableStream({
     async start(controller) {
       const write = (s: string) => controller.enqueue(encoder.encode(s));
-      const emit = (e: HuntEvent) => {
-        recorded.push(e);
-        write(`${EVENT}${JSON.stringify(e)}\n`);
-      };
+      const emit = (e: HuntEvent) => write(`${EVENT}${JSON.stringify(e)}\n`);
       try {
         if (req.sample) {
           await playSample(req, write, signal);
           return controller.close();
         }
         let posts = req.posts ?? [];
-        if (!req.program || !posts.length) {
-          emit({ t: "status", text: "Planning searches" });
+        if (!req.program || !req.followup) {
+          emit({ t: "status", text: "Working out what people with this problem would write" });
           const p = await plan(req.hunch, signal);
+          emit({ t: "plan", money: p.money });
           emit({ t: "status", text: "Searching Reddit and Hacker News through Monid" });
-          posts = await gather(p, emit, signal);
-          if (!posts.length) throw new Error("Monid found no posts for that hunch. Try describing the problem in plainer words.");
+          const authors = new Map<string, string>();
+          posts = await gather(p, emit, authors, signal);
+          if (!posts.length) throw new Error("The searches ran, but no recent posts matched. That isn't proof nobody has the problem. Describe it the way someone stuck with it would.");
+          emit({ t: "status", text: `Found ${posts.length} posts. Choosing which threads to read` });
+          posts = await investigate(req.hunch, posts, emit, authors, signal);
+          emit({ t: "posts", posts });
+        } else if (aboutMoney(req.followup)) {
+          posts = await gatherMoney(req, emit, signal);
           emit({ t: "posts", posts });
         }
         emit({ t: "build" });
+        const mode: Mode = !req.program || !req.followup ? "first" : aboutMoney(req.followup) ? "money" : "edit";
         const messages = [
-          { role: "system" as const, content: systemPrompt() },
+          { role: "system" as const, content: systemPrompt(mode) },
           { role: "user" as const, content: userMessage(req, posts) },
         ];
-        const completion = await withModel((client, model) => client.chat.completions.create({ model, messages, stream: true }, { signal }));
-        for await (const chunk of completion) {
-          const text = chunk.choices[0]?.delta?.content;
-          if (!text) continue;
-          wrote = true;
-          program += text;
-          write(text);
+        // A first answer streams to the page as it is written. A change is checked and grafted whole, then sent.
+        const draw = async (backup: boolean) => {
+          let program = "";
+          const completion = await withModel((client, model) => client.chat.completions.create({ model, messages, stream: true, stream_options: { include_usage: true }, temperature: 0.2, ...quick(model) }, { signal }), backup);
+          for await (const chunk of completion) {
+            if (chunk.usage) note(chunk.model, chunk.usage);
+            const text = chunk.choices[0]?.delta?.content;
+            if (!text) continue;
+            program += text;
+            if (mode !== "first") continue;
+            wrote = true;
+            write(text);
+          }
+          if (mode === "first") {
+            const root = withoutExtraViews(program);
+            if (root) {
+              program = mergeStatements(program, root);
+              write("\n");
+              emit({ t: "restart" });
+              write(program);
+            }
+            return complete(program) ? program : null;
+          }
+          const patch = graft(req.program!, program, mode === "money" ? "money" : "talk");
+          if (!patch) return null;
+          const merged = mergeStatements(req.program!, patch);
+          // "Show only…" that shows the same people is a question ignored.
+          if (mode === "edit" && cited(merged) === cited(req.program!)) return null;
+          return complete(merged, mode) ? patch : null;
+        };
+        const restart = () => {
+          if (wrote) write("\n");
+          emit({ t: "restart" });
+        };
+        let done = await draw(false);
+        if (!done) {
+          restart();
+          done = await draw(true);
         }
-        if (process.env.HUNCH_RECORD === "1" && !req.program) {
-          await mkdir(new URL("../fixtures/", import.meta.url), { recursive: true });
-          await writeFile(new URL(`../fixtures/recorded-${Date.now()}.json`, import.meta.url), JSON.stringify({ hunch: req.hunch, events: recorded, program }, null, 2));
+        if (!done) {
+          restart();
+          throw new Error(mode === "first" ? "The model didn't finish the screen. The posts were found, so try again." : "These posts don't split that way, so your screen is as it was. Try another question, or a new search.");
         }
+        if (mode !== "first") write(done);
         controller.close();
       } catch (e) {
-        if (wrote || signal?.aborted) return controller.error(e);
-        const text = e instanceof Error ? e.message : "Something went wrong";
-        emit({ t: "fail", text: /free-model requests/.test(text) ? "The demo has used today's free model quota. It resets at 00:00 UTC." : text.slice(0, 240) });
+        if (signal?.aborted) return controller.error(e);
+        if (wrote) write("\n");
+        emit({ t: "fail", text: explain(e) });
         controller.close();
       }
     },
   });
 }
 
-let redditTools: Tool[] = [];
-
-/** The new_posts tool behind Query("new_posts"): newest Reddit posts, no model call. */
-export async function fresh(topic: string, signal?: AbortSignal): Promise<{ rows: Post[] }> {
-  if (!redditTools.length) redditTools = await findTools(REDDIT, () => {}, signal);
-  const posts = await search(REDDIT, redditTools, topic.slice(0, 80), "new", () => {}, signal);
-  return { rows: number(posts, 8).map((p) => ({ ...p, id: `f${p.id.slice(1)}` })) };
+/** The latest_posts tool behind Query("latest_posts"): this week's Reddit posts, no model call. Its runs go on the receipt too. */
+export async function fresh(topic: string, signal?: AbortSignal): Promise<{ rows: Post[]; receipt: ReceiptLine[] }> {
+  const receipt: ReceiptLine[] = [];
+  const line = (l: ReceiptLine) => void (l.step === "run" && receipt.push(l));
+  const tools = await findTools(REDDIT, line, signal);
+  const { posts } = await search(REDDIT, tools, topic.slice(0, 80), "week", line, new Map(), signal);
+  return { rows: number(posts, 12).filter((p) => !p.sameAs), receipt };
 }
 
 const hits = new Map<string, number[]>();
-const RATE = Number(process.env.RATE_LIMIT ?? 6);
+const RATE = Number(process.env.RATE_LIMIT ?? 12);
 
 /** A few hunts per caller per minute; each one spends Monid credit. */
 export function allow(ip: string, now = Date.now()): boolean {
@@ -204,8 +394,8 @@ export async function handle(request: Request, route: "hunt" | "fresh"): Promise
   } catch (e) {
     return new Response(e instanceof Error ? e.message : "Bad request", { status: 400 });
   }
-  if (!req.sample && (!modelReady() || !monidReady())) return new Response("Live hunts are off on this server: it has no model or Monid key yet. The sample hunt still works.", { status: 503 });
-  if (!req.sample && !allow(ip)) return new Response("Too many hunts. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
+  if (!req.sample && (!modelReady() || !monidReady())) return new Response("Live hunts are off on this server: it has no model or Monid key yet. The recorded hunt still works.", { status: 503 });
+  if (!req.sample && !allow(ip)) return new Response("That's a lot of hunts. Try again in a minute.", { status: 429, headers: { "Retry-After": "60" } });
   return new Response(hunt(req, request.signal), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
   });

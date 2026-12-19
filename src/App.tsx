@@ -1,214 +1,366 @@
 import { mergeStatements, Renderer } from "@openuidev/react-lang";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { newPosts, streamHunt } from "./api";
-import { HuntCtx } from "./openui/context";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { latestPosts, streamHunt } from "./api";
+import { threadKey } from "./evidence";
+import { HuntCtx, type HuntContext, type Selection, type ThreadState } from "./openui/context";
 import { library } from "./openui/library";
 import type { HuntEvent, Post, ReceiptLine } from "./openui/types";
+import { loadHunts, loadThreads, saveHunt, saveThreads, seenBefore } from "./store";
 
-const SAMPLE_HUNCH = "An SDK that lets AI apps answer with real UI instead of walls of text";
-const EXAMPLES = [
-  "Invoice reminders for freelancers",
-  "A tool that turns meeting notes into Jira tickets",
-];
+const EXAMPLES = ["An SDK that lets AI apps answer with real UI instead of text", "A tool that turns meeting notes into Jira tickets"];
+/** Short ids of the views a program defines. */
+const viewsIn = (program: string) => new Set([...program.matchAll(/=\s*View\("([\w-]+)"/g)].map((m) => m[1]));
+/** Literal $variables a patch sets, such as $view = "money". */
+const variablesIn = (patch: string) =>
+  Object.fromEntries([...patch.matchAll(/^\s*(\$\w+)\s*=\s*("[^"\n]*"|-?\d+(?:\.\d+)?)\s*$/gm)].map((m) => [m[1], JSON.parse(m[2])]));
+const dollars = (n: number) => (n === 0 ? "$0" : `$${n.toFixed(4)}`);
 
-/** Rough token count: about four characters per token. Shown as an estimate. */
-const tokens = (s: string) => Math.round(s.length / 4);
-const statements = (s: string) => s.split("\n").filter((l) => /^\s*\$?[A-Za-z_][\w]*\s*=/.test(l)).length;
-
-const DONE_KEY = "hunch.done";
-const loadDone = () => {
-  try {
-    return new Set<string>(JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]"));
-  } catch {
-    return new Set<string>();
-  }
-};
-
-interface Edit { statements: number; patchTokens: number; fullTokens: number }
+interface Replay { note: string; at: string; asks: string[] }
 
 export function App() {
-  const [hunch, setHunch] = useState("");
-  const [asked, setAsked] = useState("");
+  const [input, setInput] = useState("");
+  const [idea, setIdea] = useState("");
   const [program, setProgram] = useState("");
   const [shown, setShown] = useState("");
-  const [streaming, setStreaming] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [announce, setAnnounce] = useState("");
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<ReceiptLine[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [sample, setSample] = useState<string | null>(null);
-  const [edit, setEdit] = useState<Edit | null>(null);
+  const [money, setMoney] = useState<string[]>([]);
+  const [replay, setReplay] = useState<Replay | null>(null);
+  const [startedAt, setStartedAt] = useState(0);
+  const [seen, setSeen] = useState<string[] | null>(null);
+  const [threads, setThreads] = useState<Record<string, ThreadState>>({});
+  const [selection, setSelection] = useState<Selection | null>(null);
   const [followup, setFollowup] = useState("");
-  /** Bumped when a patch re-declares a $variable, so the renderer starts from the new defaults. */
+  const [initial, setInitial] = useState<Record<string, unknown>>({});
+  /** Bumped when a patch sets a $variable, so the renderer starts from it. Drafts live outside the renderer and survive. */
   const [generation, setGeneration] = useState(0);
-  const [done, setDone] = useState(loadDone);
+  const [hunts, setHunts] = useState(loadHunts);
   const abort = useRef<AbortController | null>(null);
-
-  const byId = useMemo(() => Object.fromEntries(posts.map((p) => [p.id, p])), [posts]);
-  const markDone = useCallback((id: string) => {
-    setDone((prev) => {
-      const next = new Set(prev).add(id);
-      localStorage.setItem(DONE_KEY, JSON.stringify([...next]));
-      return next;
-    });
-  }, []);
-  const ctx = useMemo(() => ({ posts: byId, done, markDone }), [byId, done, markDone]);
+  const box = useRef<HTMLInputElement>(null);
+  const vars = useRef<Record<string, unknown>>({});
+  const latest = useRef(new Map<string, Promise<{ rows: Post[] }>>());
+  const isSample = replay !== null;
 
   const onEvent = (e: HuntEvent) => {
     if (e.t === "status") setStatus(e.text);
-    else if (e.t === "sample") setSample(e.note);
-    else if (e.t === "receipt") setReceipt((r) => [...r, e.line]);
+    else if (e.t === "sample") {
+      setReplay({ note: e.note, at: e.at, asks: e.asks });
+      setIdea(e.idea);
+      setInput(e.idea);
+    } else if (e.t === "receipt") setReceipt((r) => [...r, e.line]);
     else if (e.t === "posts") setPosts(e.posts);
-    else if (e.t === "build") setStatus("Building your screen");
+    else if (e.t === "plan") setMoney(e.money);
+    else if (e.t === "build") setStatus("Building the screen");
     else if (e.t === "fail") setError(e.text);
   };
 
+  const update = useCallback((key: string, change: ThreadState) => {
+    setThreads((prev) => {
+      const next = { ...prev, [key]: { ...prev[key], ...change } };
+      saveThreads(isSample, next);
+      return next;
+    });
+  }, [isSample]);
+
   async function start(text: string, asSample = false) {
     const h = text.trim();
-    if (!h || streaming) return;
+    if (!h && !asSample) return;
     abort.current?.abort();
-    abort.current = new AbortController();
-    setAsked(h);
+    const run = new AbortController();
+    abort.current = run;
+    const at = Date.now();
+    const before = asSample ? null : seenBefore(h);
+    setIdea(h);
     setProgram("");
     setShown("");
     setReceipt([]);
     setPosts([]);
+    setMoney([]);
     setError("");
-    setEdit(null);
-    setSample(null);
-    setStreaming(true);
+    setReplay(null);
+    setSelection(null);
+    setFollowup("");
+    setInitial({});
+    vars.current = {};
+    latest.current.clear();
+    setThreads(loadThreads(asSample));
+    setSeen(before);
+    setStartedAt(at);
+    setStatus("Starting");
+    setAnnounce("Searching");
+    setBusy(true);
+    setGeneration((g) => g + 1);
+    // Kept outside React state so the finished hunt is saved exactly as it arrived.
+    const got = { posts: [] as Post[], receipt: [] as ReceiptLine[], money: [] as string[] };
     try {
-      const final = await streamHunt({ hunch: h, sample: asSample }, { onEvent, onProgram: setShown }, abort.current.signal);
+      const final = await streamHunt({ hunch: h || "sample", sample: asSample }, {
+        onEvent: (e) => {
+          if (run.signal.aborted) return;
+          if (e.t === "posts") got.posts = e.posts;
+          if (e.t === "receipt") got.receipt.push(e.line);
+          if (e.t === "plan") got.money = e.money;
+          onEvent(e);
+        },
+        onProgram: (p) => !run.signal.aborted && setShown(p),
+      }, run.signal);
+      if (run.signal.aborted) return;
       setProgram(final);
       setShown(final);
+      if (final.trim()) {
+        setAnnounce("The screen is ready");
+        if (asSample) history.replaceState(null, "", "#sample");
+        else {
+          const id = String(at);
+          saveHunt({ id, idea: h, program: final, ...got, state: {}, seen: before });
+          setHunts(loadHunts());
+          history.replaceState(null, "", `#${id}`);
+        }
+      }
     } catch (e) {
-      if (!abort.current.signal.aborted) setError(e instanceof Error ? e.message : "Something went wrong");
+      if (!run.signal.aborted) setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
-      setStreaming(false);
-      setStatus("");
+      if (abort.current === run) {
+        setBusy(false);
+        setStatus("");
+      }
     }
   }
+
+  const persist = (p: string, ps: Post[], rs: ReceiptLine[]) => {
+    if (isSample || !startedAt) return;
+    saveHunt({ id: String(startedAt), idea, program: p, posts: ps, receipt: rs, money, state: vars.current, seen });
+  };
 
   async function change(text: string) {
     const f = text.trim();
-    if (!f || streaming || !program) return;
-    abort.current = new AbortController();
-    setStreaming(true);
+    if (!f || busy || !program) return;
+    const run = new AbortController();
+    abort.current = run;
+    setBusy(true);
     setError("");
-    setStatus("Editing the screen");
-    const before = program;
+    setStatus("Rearranging the evidence");
+    setAnnounce("Working on your question");
+    let nextPosts = posts;
+    const nextReceipt = [...receipt];
+    let failed = false;
     try {
-      // While the patch streams the old screen stays; the patch is merged once it is complete.
-      const patch = await streamHunt({ hunch: asked, program: before, followup: f, posts, sample: sample !== null }, { onEvent, onProgram: () => {} }, abort.current.signal);
-      const merged = mergeStatements(before, patch);
-      setEdit({ statements: statements(patch), patchTokens: tokens(patch), fullTokens: tokens(merged) });
-      if (patch.trim()) {
-        if (/^\s*\$\w+\s*=/m.test(patch)) setGeneration((g) => g + 1);
-        setProgram(merged);
-        setShown(merged);
-        setFollowup("");
-      }
+      // The old screen stays usable while the patch streams. It is merged once complete.
+      const patch = await streamHunt({ hunch: idea || "sample", program, followup: f, posts, money, sample: isSample }, {
+        onEvent: (e) => {
+          if (e.t === "posts") nextPosts = e.posts;
+          if (e.t === "receipt") nextReceipt.push(e.line);
+          if (e.t === "fail") failed = true;
+          onEvent(e);
+        },
+        onProgram: () => {},
+      }, run.signal);
+      if (failed || run.signal.aborted) return;
+      const merged = mergeStatements(program, patch);
+      if (!patch.trim() || merged.trim() === program.trim()) return setError("That didn't change anything. Try asking it another way.");
+      const set = variablesIn(patch);
+      vars.current = { ...vars.current, ...set };
+      setInitial(vars.current);
+      setProgram(merged);
+      setShown(merged);
+      setGeneration((g) => g + 1);
+      setFollowup("");
+      persist(merged, nextPosts, nextReceipt);
+      const view = String(set.$view ?? vars.current.$view ?? "talk");
+      // Bring the changed part into view, wherever the question was asked from.
+      setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(`[data-view="${CSS.escape(view)}"]`);
+        document.querySelector(".lenses")?.scrollIntoView({ block: "start" });
+        el?.focus({ preventScroll: true });
+        setAnnounce(`The screen changed. ${el?.querySelector("h2")?.textContent ?? ""}`);
+      }, 80);
     } catch (e) {
-      if (!abort.current.signal.aborted) setError(e instanceof Error ? e.message : "Something went wrong");
+      if (!run.signal.aborted) setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
-      setStreaming(false);
-      setStatus("");
+      if (abort.current === run) {
+        setBusy(false);
+        setStatus("");
+      }
     }
   }
 
-  const isSample = sample !== null;
-  // A new provider object makes the Renderer fetch its queries again, so it only changes with the mode.
-  const tools = useMemo(() => ({ new_posts: (args: Record<string, unknown>) => newPosts(args, isSample) }), [isSample]);
+  /** Opens a hunt saved in this browser. No search, no cost. */
+  function reopen(id: string): boolean {
+    const h = loadHunts().find((x) => x.id === id);
+    if (!h) return false;
+    abort.current?.abort();
+    setBusy(false);
+    setError("");
+    setReplay(null);
+    setIdea(h.idea);
+    setInput(h.idea);
+    setPosts(h.posts);
+    setReceipt(h.receipt);
+    setMoney(h.money ?? []);
+    setSeen(h.seen);
+    setThreads(loadThreads(false));
+    setSelection(null);
+    setStartedAt(Number(h.id));
+    vars.current = h.state ?? {};
+    setInitial(vars.current);
+    setProgram(h.program);
+    setShown(h.program);
+    setGeneration((g) => g + 1);
+    history.replaceState(null, "", `#${h.id}`);
+    return true;
+  }
 
-  const spent = receipt.reduce((s, l) => s + (l.cost ?? 0), 0);
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (id === "sample") void start("", true);
+    else if (id) reopen(id);
+    return () => abort.current?.abort();
+    // Runs once, on load.
+  }, []);
+
+  const tools = useMemo(() => ({
+    latest_posts: (args: Record<string, unknown>) => {
+      const topic = String(args.topic ?? "");
+      // The renderer asks again after each change. One answer per hunt is enough.
+      const known = latest.current.get(topic);
+      if (known) return known;
+      const p = latestPosts(topic, isSample).then((r) => {
+        if (r.receipt?.length) setReceipt((had) => [...had, ...r.receipt!]);
+        return r;
+      });
+      latest.current.set(topic, p);
+      return p;
+    },
+  }), [isSample]);
+
+  const ctx: HuntContext = useMemo(() => ({
+    posts: Object.fromEntries(posts.map((p) => [p.id, p])),
+    asOf: replay ? Date.parse(replay.at) : Date.now(),
+    asks: replay?.asks ?? null,
+    seen: seen && new Set(seen),
+    threads,
+    update,
+    selection,
+    select: setSelection,
+    views: viewsIn(program),
+    busy,
+    search: (text: string) => { setInput(text); window.scrollTo({ top: 0 }); void start(text); },
+    editSearch: () => { box.current?.focus(); box.current?.select(); },
+  }), [posts, replay, seen, threads, update, selection, program, busy]);
+
   const runs = receipt.filter((l) => l.step === "run");
-  const started = asked !== "";
+  // A run that failed and was answered by another tool is a switch, not a gap in the evidence.
+  const job = (l: ReceiptLine) => l.detail.slice(0, l.detail.lastIndexOf(":"));
+  const answered = new Set(runs.filter((l) => l.ok).map(job));
+  const switched = runs.filter((l) => !l.ok && answered.has(job(l))).length;
+  const failed = new Set(runs.filter((l) => !l.ok && !answered.has(job(l))).map(job)).size;
+  const unpriced = runs.filter((l) => l.ok && l.cost === undefined).length;
+  const spent = runs.reduce((s, l) => s + (l.cost ?? 0), 0);
+  const readCount = posts.filter((p) => p.replies?.length).length;
+  const started = idea !== "" || isSample || busy;
+  const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <HuntCtx.Provider value={ctx}>
       <div className={`app${started ? " started" : ""}`}>
         <header className="top">
-          <a className="brand" href="/" onClick={(e) => { e.preventDefault(); location.reload(); }}>hunch</a>
-          <span className="tag">Find the people who need your idea today</span>
+          <a className="brand" href="./" onClick={(e) => { e.preventDefault(); history.replaceState(null, "", location.pathname); location.reload(); }}>hunch</a>
+          {!started && <span className="tagline">Who to ask before you build it</span>}
         </header>
 
-        <form className="ask" onSubmit={(e) => { e.preventDefault(); void start(hunch); }}>
-          <label htmlFor="hunch">{started ? "Your hunch" : "What are you thinking of building?"}</label>
+        <form className="ask" onSubmit={(e) => { e.preventDefault(); void start(input); }}>
+          <label htmlFor="idea">{started ? "Your idea" : "What are you thinking of building?"}</label>
+          {!started && <p className="lede">Hunch finds the conversations worth joining, the ones that challenge your idea, and what to ask next.</p>}
           <div className="ask-row">
-            <input id="hunch" value={hunch} onChange={(e) => setHunch(e.target.value)} placeholder="Describe it in a sentence" autoComplete="off" />
-            <button className="primary" disabled={streaming || !hunch.trim()}>{streaming && !program ? "Searching…" : "Find people"}</button>
+            <input ref={box} id="idea" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Describe it in a sentence" autoComplete="off" maxLength={300} />
+            <button className="primary" disabled={busy || !input.trim()}>{busy && !program ? "Searching…" : started && input.trim() === idea ? "Search again" : "Find who to ask"}</button>
           </div>
           {!started && (
-            <div className="examples">
-              {EXAMPLES.map((x) => (
-                <button type="button" key={x} onClick={() => { setHunch(x); void start(x); }}>{x}</button>
-              ))}
-              <button type="button" className="sample" onClick={() => { setHunch(SAMPLE_HUNCH); void start(SAMPLE_HUNCH, true); }}>See a sample hunt, no key needed</button>
-            </div>
+            <>
+              <div className="examples">
+                {EXAMPLES.map((x) => (
+                  <button type="button" key={x} onClick={() => { setInput(x); void start(x); }}>{x}</button>
+                ))}
+                <button type="button" className="sample" onClick={() => void start("", true)}>Replay a recorded hunt, no keys needed</button>
+              </div>
+              {hunts.length > 0 && (
+                <div className="saved">
+                  <h2>Your hunts</h2>
+                  <ul>{hunts.map((h) => <li key={h.id}><button type="button" onClick={() => reopen(h.id)}><b>{h.idea}</b> <span>{day(Number(h.id))}</span></button></li>)}</ul>
+                </div>
+              )}
+            </>
           )}
         </form>
 
-        {started && (
-          <main className="layout">
-            <section className="screen" aria-live="polite">
-              {error && (
-                <p className="error">
-                  {error}
-                  {!sample && /sample/i.test(error) && <button className="link" onClick={() => { setHunch(SAMPLE_HUNCH); void start(SAMPLE_HUNCH, true); }}>Open the sample</button>}
-                </p>
-              )}
-              {!shown && !error && <div className="waiting"><span className="pulse" /> {status || "Starting"}</div>}
-              {shown && (
-                <Renderer
-                  key={generation}
-                  library={library}
-                  response={shown}
-                  isStreaming={streaming && !program}
-                  toolProvider={tools}
-                  onAction={(event) => {
-                    if (event.type === "continue_conversation") void change(event.humanFriendlyMessage);
-                    if (event.type === "open_url") window.open(String((event.params as { url?: string }).url), "_blank", "noopener");
-                  }}
-                />
-              )}
-              {program && (
-                <form className="change" onSubmit={(e) => { e.preventDefault(); void change(followup); }}>
-                  <input value={followup} onChange={(e) => setFollowup(e.target.value)} placeholder="Change this screen: “only people who would pay”" disabled={streaming} />
-                  <button disabled={streaming || !followup.trim()}>{streaming ? "Editing…" : "Change"}</button>
-                </form>
-              )}
-              {edit && (
-                <p className="edit-note">
-                  Edited {edit.statements} statement{edit.statements === 1 ? "" : "s"} in place: about {edit.patchTokens} tokens instead of about {edit.fullTokens} to redraw the screen.
-                </p>
-              )}
-            </section>
+        <p className="sr-only" role="status">{announce}</p>
 
-            <aside className="receipt">
-              <h2>Monid receipt {sample !== null && <span className="badge">Sample</span>}</h2>
-              <p className="receipt-sub">{sample ?? "Every tool the agent found and ran. Costs come from Monid's billing record, not the model."}</p>
-              <ol>
-                {receipt.map((l, i) => (
-                  <li key={i} className={`r-${l.step}${l.ok ? "" : " r-fail"}`}>
-                    <span className="r-step">{l.step}</span>
-                    <span className="r-what">{l.provider ? `${l.provider} ${l.endpoint}` : l.endpoint}</span>
-                    <span className="r-detail">{l.detail}</span>
-                    <span className="r-cost">{l.cost != null ? `$${l.cost.toFixed(4)}` : l.step === "run" ? "" : "free"}</span>
-                  </li>
-                ))}
+        {started && (
+          <main>
+            {replay && <p className="replay"><b>Recorded {day(Date.parse(replay.at))}.</b> {replay.note} Ages are counted from that day.</p>}
+            {error && (
+              <p className="error" role="alert">
+                {error}
+                {!isSample && !program && <button className="link" onClick={() => void start("", true)}>Replay the recorded hunt</button>}
+              </p>
+            )}
+            {busy && <p className="working"><span className="pulse" /> {status || "Working"}</p>}
+            {!shown && busy && (
+              <ol className="progress" aria-hidden>
+                {receipt.slice(-7).map((l, i) => <li key={receipt.length - i} className={l.ok ? "" : "bad"}>{l.detail}</li>)}
               </ol>
-              {runs.length > 0 && (
-                <p className="r-total">
-                  {runs.length} runs · {posts.length} posts · <b>${spent.toFixed(4)}</b>
-                </p>
-              )}
-              {status && streaming && <p className="r-status">{status}</p>}
-            </aside>
+            )}
+            {shown && (
+              <Renderer
+                key={generation}
+                library={library}
+                response={shown}
+                isStreaming={busy && !program}
+                initialState={initial}
+                onStateUpdate={(s) => {
+                  const mine = Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith("$")));
+                  vars.current = { ...vars.current, ...mine };
+                  if (program) persist(program, posts, receipt);
+                }}
+                toolProvider={tools}
+                onAction={(event) => {
+                  if (event.type === "continue_conversation") void change(event.humanFriendlyMessage);
+                }}
+              />
+            )}
+            {program && !isSample && (
+              <form className="change" onSubmit={(e) => { e.preventDefault(); void change(followup); }}>
+                <label htmlFor="change" className="sr-only">Ask this evidence something else</label>
+                <input id="change" value={followup} onChange={(e) => setFollowup(e.target.value)} placeholder="Ask this evidence something else: “only people on a team”" disabled={busy} maxLength={300} />
+                <button disabled={busy || !followup.trim()}>{busy ? "Working…" : "Change the screen"}</button>
+              </form>
+            )}
+            {receipt.length > 0 && program && (
+              <details className="receipt">
+                <summary>
+                  Where this came from: {posts.length} posts, {readCount} thread{readCount === 1 ? "" : "s"} read, {dollars(spent)} through Monid{unpriced ? ` (${unpriced} with no cost reported)` : ""}{switched ? `. ${switched} call${switched === 1 ? "" : "s"} moved to another tool after a limit or error` : ""}{failed ? `. ${failed} search${failed === 1 ? "" : "es"} couldn't run` : ""}
+                </summary>
+                <p>Each tool was found in Monid's catalog at run time. Costs are Monid's own record of each run. Free tools show $0.</p>
+                <ol>
+                  {receipt.map((l, i) => (
+                    <li key={i} className={l.ok ? "" : "bad"}>
+                      <span>{l.step}</span>
+                      <code>{l.provider ? `${l.provider} ${l.endpoint}` : l.endpoint}</code>
+                      <span>{l.detail}</span>
+                      <span>{l.step !== "run" ? "" : l.cost === undefined ? (l.ok ? "not reported" : "") : dollars(l.cost)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
           </main>
         )}
 
         <footer className="foot">
-          Built with <a href="https://www.openui.com" target="_blank" rel="noreferrer">OpenUI</a> and <a href="https://monid.ai" target="_blank" rel="noreferrer">Monid</a>. Hunch never posts for you: you edit each reply and post it yourself.
+          Built with <a href="https://www.openui.com" target="_blank" rel="noreferrer">OpenUI</a> and <a href="https://monid.ai" target="_blank" rel="noreferrer">Monid</a>. Hunch never posts for you, and a post is not permission to pitch.
         </footer>
       </div>
     </HuntCtx.Provider>

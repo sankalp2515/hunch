@@ -1,4 +1,5 @@
-import type { Post } from "../src/openui/types.js";
+import type { Post, Reply } from "../src/openui/types.js";
+import { threadKey } from "../src/evidence.js";
 
 type Json = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
@@ -6,13 +7,16 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : t
 
 /** Seconds, milliseconds or an ISO string, as an ISO date. */
 export function toIso(v: unknown): string | undefined {
-  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return new Date(v).toISOString();
-  const n = num(v);
+  const n = typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? Date.parse(v) : num(v);
   if (n === undefined) return undefined;
-  return new Date(n < 1e12 ? n * 1000 : n).toISOString();
+  const d = new Date(typeof v !== "string" || /^\d+(\.\d+)?$/.test(v) ? (n < 1e12 ? n * 1000 : n) : n);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
-const clean = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/\s+/g, " ").trim();
+const clean = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/\*\*|__|\\(?=[_*#>-])/g, "").replace(/[^\S\n]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+
+/** Cuts at a word, because a model quoting "before payin" will finish the word and then the quote isn't in the post. */
+export const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + "…" : s);
 
 /** Every array of objects in a provider payload, largest first. Providers wrap their rows differently. */
 export function rowsOf(output: unknown): Json[] {
@@ -30,44 +34,60 @@ export function rowsOf(output: unknown): Json[] {
   return found.sort((a, b) => b.length - a.length)[0] ?? [];
 }
 
-/** A Reddit post from the ScrapeCreators search payload, or null if it lacks what a card needs. */
+const DEAD = /^\[?(deleted|removed)( by .*)?\]?$/i;
+
+/** A Reddit post from any of Monid's Reddit search tools, or null if it lacks what a card needs. */
 export function redditPost(r: Json): Omit<Post, "id"> | null {
-  const id = str(r.id).replace(/^t3_/, "");
   const title = clean(str(r.title));
-  if (!title) return null;
-  const permalink = str(r.permalink);
-  const url = permalink ? `https://www.reddit.com${permalink.startsWith("/") ? "" : "/"}${permalink}` : id ? `https://www.reddit.com/comments/${id}/` : str(r.url).replace(/^https:\/\/(old|new|m)\./, "https://www.");
-  if (!/^https:\/\/(www\.)?reddit\.com\//.test(url)) return null;
-  const sub = (str(r.subreddit) || str(r.subreddit_name_prefixed)).replace(/^r\//, "");
+  if (!title || DEAD.test(title)) return null;
+  const link = [r.permalink, r.url, r.link].map(str).find((u) => /\/comments\/[a-z0-9]+/i.test(u)) ?? "";
+  const id = str(r.id).replace(/^t3_/, "") || (link.match(/\/comments\/([a-z0-9]+)/i)?.[1] ?? "");
+  const sub = (str(r.subreddit) || str(r.subreddit_name_prefixed)).replace(/^\/?r\//, "");
+  if (!/^[a-z0-9]+$/i.test(id)) return null;
+  const text = clean(str(r.selftext) || str(r.text) || str(r.body) || str(r.content_html));
   return {
     source: "reddit",
     title,
-    text: clean(str(r.selftext) || str(r.body)).slice(0, 1200),
-    url,
+    text: DEAD.test(text) ? "" : cut(text, 1600),
+    url: `https://www.reddit.com${/^[\w-]+$/.test(sub) ? `/r/${sub}` : ""}/comments/${id}/`,
     community: sub ? `r/${sub}` : "Reddit",
-    author: str(r.author) || undefined,
-    date: toIso(r.created_utc ?? r.created ?? r.created_at),
-    score: num(r.score ?? r.ups),
-    comments: num(r.num_comments ?? r.comments),
+    date: toIso(r.created_utc ?? r.createdUtc ?? r.postedAt ?? r.published_at ?? r.created_at ?? r.created),
+    score: num(r.score ?? r.ups ?? r.likes),
+    comments: num(r.num_comments ?? r.numComments ?? r.comments),
+    ...(r.isLocked === true || r.isArchived === true || r.locked === true || r.archived === true ? { closed: true } : {}),
   };
 }
 
-/** A Hacker News story or comment from an Algolia-shaped payload. */
+/** A Hacker News story, from Algolia-shaped or Monid's own rows. */
 export function hnPost(r: Json): Omit<Post, "id"> | null {
   const objectID = str(r.objectID ?? r.id ?? r.story_id);
   const title = clean(str(r.title ?? r.story_title));
-  if (!title || !objectID) return null;
+  if (!title || !/^\d+$/.test(objectID)) return null;
   return {
     source: "hn",
     title,
-    text: clean(str(r.story_text ?? r.comment_text ?? r.text)).slice(0, 1200),
+    text: cut(clean(str(r.story_text ?? r.comment_text ?? r.text)), 1600),
     url: `https://news.ycombinator.com/item?id=${objectID}`,
     community: "Hacker News",
-    author: str(r.author ?? r.by) || undefined,
-    date: toIso(r.created_at ?? r.created_at_i ?? r.time),
+    date: toIso(r.created_at ?? r.createdUtc ?? r.created_at_i ?? r.time),
     score: num(r.points ?? r.score),
-    comments: num(r.num_comments ?? r.descendants),
+    comments: num(r.num_comments ?? r.comments ?? r.descendants),
   };
+}
+
+const handle = (v: unknown) => str(typeof v === "object" && v ? (v as Json).handle ?? (v as Json).name : v).replace(/^\/?u\//, "").toLowerCase();
+
+/** Who wrote a raw post. Used to spot the author among the replies, then dropped: handles never reach the page or the model. */
+export const authorOf = (r: Json) => handle(r.author);
+
+/** The replies worth reading: all of the author's first, then the most liked of the rest. */
+export function repliesOf(output: unknown, author: string): Reply[] {
+  const rows = rowsOf(output)
+    .map((r) => ({ who: handle(r.author), text: clean(str(r.text) || str(r.body)), date: toIso(r.postedAt ?? r.createdUtc ?? r.created_utc), score: num(r.likes ?? r.score) ?? 0 }))
+    .filter((r) => r.text.length > 12 && !DEAD.test(r.text) && r.who !== "automoderator");
+  const mine = rows.filter((r) => author && r.who === author).slice(0, 5);
+  const rest = rows.filter((r) => !author || r.who !== author).sort((a, b) => b.score - a.score).slice(0, 6);
+  return [...mine.map((r): Reply => ({ by: "author", text: cut(r.text, 700), date: r.date })), ...rest.map((r): Reply => ({ by: "other", text: cut(r.text, 600), date: r.date }))];
 }
 
 /** Takes turns between searches, so every angle is represented and each keeps its relevance order. */
@@ -80,30 +100,45 @@ export function interleave<T>(lists: T[][]): T[] {
 /** True for posts recent enough that a reply still makes sense. Undated posts are kept. */
 export const reachable = (p: { date?: string }, now = Date.now(), days = 365) => !p.date || now - new Date(p.date).getTime() < days * 86_400_000;
 
-/** Drops repeats, by link and by cross-posted title, and gives each post a short id the model cites: r1, r2… for Reddit, h1, h2… for HN. */
-export function number(items: Omit<Post, "id">[], max = 30): Post[] {
-  const seen = new Set<string>();
-  const counts = { reddit: 0, hn: 0 };
+/** Same words under another title is one announcement. Short posts are compared with their title, since "Any ideas?" proves nothing. */
+const fingerprint = (p: { title: string; text: string }) => {
+  const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const body = flat(p.text);
+  return body.length >= 120 ? body.slice(0, 240) : flat(p.title).length >= 20 ? flat(p.title) + body : "";
+};
+
+/** Drops repeated threads, marks the same text posted twice, and gives each post a short id the model cites: r1, r2… for Reddit, h1, h2… for HN. Posts in `had` keep their ids. */
+export function number(items: Omit<Post, "id">[], max = 30, had: Post[] = []): Post[] {
+  const seen = new Set(had.map(threadKey));
+  const texts = new Map<string, string>();
+  for (const p of had) if (!p.sameAs && fingerprint(p)) texts.set(fingerprint(p), p.id);
+  const last = (s: Post["source"]) => Math.max(0, ...had.filter((p) => p.source === s).map((p) => Number(p.id.slice(1)) || 0));
+  const counts = { reddit: last("reddit"), hn: last("hn") };
   const out: Post[] = [];
   for (const p of items) {
-    const key = p.url.replace(/\/$/, "").toLowerCase();
-    const title = `${p.author ?? ""}|${p.title.toLowerCase()}`;
-    if (seen.has(key) || seen.has(title)) continue;
-    seen.add(key).add(title);
-    counts[p.source]++;
-    out.push({ ...p, id: `${p.source === "hn" ? "h" : "r"}${counts[p.source]}` });
     if (out.length >= max) break;
+    if (seen.has(threadKey(p))) continue;
+    seen.add(threadKey(p));
+    counts[p.source]++;
+    const id = `${p.source === "hn" ? "h" : "r"}${counts[p.source]}`;
+    const print = fingerprint(p);
+    const sameAs = print ? texts.get(print) : undefined;
+    if (print && !sameAs) texts.set(print, id);
+    out.push({ ...p, id, ...(sameAs ? { sameAs } : {}) });
   }
   return out;
 }
 
-/** The posts as the model sees them: id, place, age, engagement, title and an excerpt. */
-export function forPrompt(posts: Post[], now = Date.now()): string {
+/** The posts as the model sees them: id, place, age, engagement, title, text, and the replies when the thread was read. */
+export function forPrompt(posts: Post[], now = Date.now(), chars = 700): string {
   return posts
     .map((p) => {
+      if (p.sameAs) return `${p.id} [${p.community}] the same text as ${p.sameAs}, posted again`;
       const days = p.date ? Math.max(0, Math.round((now - new Date(p.date).getTime()) / 86_400_000)) : undefined;
-      const meta = [p.community, days !== undefined ? `${days}d ago` : "", p.score != null ? `${p.score} pts` : "", p.comments != null ? `${p.comments} comments` : ""].filter(Boolean).join(", ");
-      return `${p.id} [${meta}] ${p.title.slice(0, 200)}${p.text ? `\n   ${p.text.slice(0, 500)}` : ""}`;
+      const meta = [p.community, days !== undefined ? `${days}d ago` : "no date", p.comments != null ? `${p.comments} comments` : "", p.replies ? "thread read" : ""].filter(Boolean).join(", ");
+      const long = p.replies ? chars * 2 : chars;
+      const replies = (p.replies ?? []).map((r) => `\n   ${r.by === "author" ? "AUTHOR REPLIED" : "someone else"}: ${r.text}`).join("");
+      return `${p.id} [${meta}] ${p.title.slice(0, 200)}${p.text ? `\n   ${cut(p.text, long)}` : "\n   (title only)"}${replies}`;
     })
     .join("\n");
 }

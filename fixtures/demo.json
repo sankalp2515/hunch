@@ -1,200 +1,884 @@
 {
- "hunch": "An SDK that lets AI apps answer with real UI instead of walls of text",
- "note": "Saved sample. The posts are real Reddit and Hacker News posts fetched on 18 Dec 2026 (through Firecrawl's Reddit and HN providers, not Monid, so there is no receipt), with usernames removed. The screen and both follow-ups were written by Claude Sonnet using Hunch's own prompt. Run your own hunch for a live search through Monid.",
+ "hunch": "Invoice reminders for freelancers",
+ "at": "2026-12-19T07:53:20.761Z",
+ "note": "Real posts, searches and costs from one live Monid run, saved so you can try Hunch without keys.",
  "events": [
   {
    "t": "status",
-   "text": "Sample hunt"
+   "text": "Working out what people with this problem would write"
+  },
+  {
+   "t": "plan",
+   "money": [
+    "FreshBooks pricing expensive",
+    "QuickBooks subscription cost freelancer"
+   ]
+  },
+  {
+   "t": "status",
+   "text": "Searching Reddit and Hacker News through Monid"
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "discover",
+    "endpoint": "\"search Reddit posts by keyword\"",
+    "detail": "3 tools fit",
+    "cost": 0,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "discover",
+    "endpoint": "\"search Hacker News stories by keyword\"",
+    "detail": "1 tool fit",
+    "cost": 0,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "inspect",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "free tool",
+    "cost": 0,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "inspect",
+    "provider": "anyapi",
+    "endpoint": "/hackernews.search",
+    "detail": "$0.0015 a call",
+    "cost": 0,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "\"client hasn't paid invoice\": 25 posts",
+    "cost": 0,
+    "ms": 2483,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "\"how to remind client payment\": 24 posts",
+    "cost": 0,
+    "ms": 2539,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "\"chasing late payments freelance\": 24 posts",
+    "cost": 0,
+    "ms": 2756,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "anyapi",
+    "endpoint": "/hackernews.search",
+    "detail": "\"chasing unpaid invoices\": 13 posts",
+    "cost": 0.0015,
+    "ms": 2866,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "\"FreshBooks late payment reminder\": 25 posts",
+    "cost": 0,
+    "ms": 2916,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "\"client hasn't paid invoice\": 25 posts",
+    "cost": 0,
+    "ms": 2924,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "\"how to remind client payment\": 24 posts",
+    "cost": 0,
+    "ms": 2979,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/search",
+    "detail": "\"freelance invoicing software\": 24 posts",
+    "cost": 0,
+    "ms": 3415,
+    "ok": true
+   }
+  },
+  {
+   "t": "status",
+   "text": "Found 70 posts. Choosing which threads to read"
+  },
+  {
+   "t": "status",
+   "text": "Reading the replies in 8 threads"
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "discover",
+    "endpoint": "\"get the comments on a Reddit post\"",
+    "detail": "3 tools fit",
+    "cost": 0,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "inspect",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "free tool",
+    "cost": 0,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r5: 0 replies",
+    "cost": 0,
+    "ms": 3723,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r64: 0 replies",
+    "cost": 0,
+    "ms": 3818,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r20: 2 replies",
+    "cost": 0,
+    "ms": 3878,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r45: 5 replies",
+    "cost": 0,
+    "ms": 4470,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r52: 1 reply",
+    "cost": 0,
+    "ms": 4559,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r4: 6 replies",
+    "cost": 0,
+    "ms": 4812,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r43: 25 replies",
+    "cost": 0,
+    "ms": 5066,
+    "ok": true
+   }
+  },
+  {
+   "t": "receipt",
+   "line": {
+    "step": "run",
+    "provider": "sft",
+    "endpoint": "/free/reddit/comments",
+    "detail": "read r26: 10 replies",
+    "cost": 0,
+    "ms": 5600,
+    "ok": true
+   }
   },
   {
    "t": "posts",
    "posts": [
     {
      "source": "reddit",
-     "title": "AI users tired of verbose chatbot responses",
-     "text": "",
-     "url": "https://www.reddit.com/comments/1wzdpth/",
-     "community": "r/Artificials",
-     "date": "2026-10-06T20:42:47.000Z",
-     "score": 130,
-     "comments": 46,
+     "title": "A client's invoice is past due and they keep asking for next steps like nothing is wrong. How do I bring it up without sounding like I'm holding the work hostage?",
+     "text": "I do consulting work here in Ontario, small projects, mostly people I get along with. Right now I have a client I genuinely like, the work is going fine, but my invoice is past due and they havent mentioned it once. Meanwhile the messages keep coming asking whats next and when we can get on a call.\nI dont want to be the guy who goes quiet or starts sounding like a collections call, the relationship matters to me and I want more work with them. But carrying on like its fine is starting to eat at me, and I know if I let it slide once it becomes the pattern.\nI want to be direct without making it feel like the work stops until they pay, even though honestly that is kind of where my head is at. How do you actually bring up a late payment with a client you want to keep?",
+     "url": "https://www.reddit.com/r/smallbusiness/comments/1yn5khg/",
+     "community": "r/smallbusiness",
+     "date": "2026-12-17T15:37:07.000Z",
+     "score": 10,
+     "comments": 73,
+     "id": "r5",
+     "replies": []
+    },
+    {
+     "source": "reddit",
+     "title": "how do you deal with a good customer who always pays late?",
+     "text": "they're friendly, they keep coming back, and they do pay eventually. which is why it's so awkward to push.\nbut chasing the same invoice again and again gets tiring, and the bills on your side don't wait.\nhave you found a way to fix this without losing them? deposits, late fees, just having a straight conversation? curious what actually worked.",
+     "url": "https://www.reddit.com/r/smallbusinessowner/comments/1yjvbjr/",
+     "community": "r/smallbusinessowner",
+     "date": "2026-12-13T13:46:49.000Z",
+     "score": 25,
+     "comments": 45,
+     "id": "r43",
+     "replies": [
+      {
+       "by": "other",
+       "text": "Seems like you need to redefine 'good' customer",
+       "date": "2026-12-13T16:12:25.000Z"
+      },
+      {
+       "by": "other",
+       "text": "from my contract:\n\"Late Fees and Net terms: Payment terms are Net-30, however alternate payment terms are offered under revised pricing structure. This must be communicated to us prior to signing of this Letter of Agreement and invoicing. Late fees scale with payment terms at 10%, 20%, and 30%.\"\nThat means that if they are a big company that demands net 90, the initial pricing is higher per item AND if they are late on their 90 payment terms it is ALSOE a 30% late fee. A lot of big companies try to push around small companies, and a lot of small companies allow it.",
+       "date": "2026-12-13T13:50:57.000Z"
+      },
+      {
+       "by": "other",
+       "text": "The chasing feels awkward because it's personal, you're the one doing it every time. So take yourself out of it. Put automatic reminders on every invoice: a friendly one a few days before it's due, one on the due date, and one a week after. Same schedule for every customer, so it's never \"you singled me out,\" it's just how invoices work here.\nFor this customer I'd have one short, friendly conversation: \"You're one of our favorite customers, and to keep things simple on our end we're moving regulars to card on file, charged when the job's done.\" A lot of good customers who pay late aren't…",
+       "date": "2026-12-13T14:38:36.000Z"
+      },
+      {
+       "by": "other",
+       "text": "100% up front payment after the first issue. I have quite a few of those good customers.\nI'm not a bank.",
+       "date": "2026-12-13T13:56:55.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Offer a 2% discount for paying within 10 days.",
+       "date": "2026-12-13T14:22:54.000Z"
+      },
+      {
+       "by": "other",
+       "text": "90 dagen is niet toegestaan. Niets besproken is 30 dagen, maximaal toegestaan 60 dagen.\nVerder zou ik zelf gewoon 7 dagen hanteren en vooruitbetaling eisen als het stelselmatig te laat wordt betaald.",
+       "date": "2026-12-13T16:16:51.000Z"
+      }
+     ]
+    },
+    {
+     "source": "reddit",
+     "title": "What's your unpaid invoice strategy when polite reminders stop working?",
+     "text": "I wish chasing payments didn't take up so much of my working week. Between checking bank transactions, sending follow-up emails and calling customers who promised to pay last Friday, it's getting exhausting.\nWhat I'd really like is something that sends a friendly reminder when payment is due, follows up a few days later and gradually becomes firmer the longer the invoice remains outstanding.\nHaving to decide what to say each time is the part I hate most, especially with regular customers I'd rather not fall out with.\nDoes anyone have a system that handles this automatically? I'd also be interested to know how frequently you send reminders before picking up the phone.\nThere must be a better way to get paid without constantly feeling like a debt collector.",
+     "url": "https://www.reddit.com/r/Invoice/comments/1ygpwjq/",
+     "community": "r/Invoice",
+     "date": "2026-12-09T13:21:34.000Z",
+     "score": 1,
+     "comments": 13,
+     "id": "r45",
+     "replies": [
+      {
+       "by": "other",
+       "text": "Once a polite reminder has been ignored, stop writing firmer reminders and start naming dates. A fixed order, not a mood:\nThree days past due: same email thread, three lines. Project, invoice number, the date it went out, the amount, and one sentence naming what happens next and when. No apology, no \"just checking in\", no question mark.\nSeven days: send it to whoever processes the invoice, not only the person who hired you, still in the same thread so the history stays in one place.\nFourteen days: a phone call, then one email that records it. What was agreed, and the date they agreed to. The…",
+       "date": "2026-12-09T20:08:53.000Z"
+      },
+      {
+       "by": "other",
+       "text": "I'd set up a reminder schedule with clear stages instead of deciding what to write every time. For example, send a short reminder on the due date, follow up 3–5 days later, send a firmer notice after 7–10 days, and then move to a personal email or phone call if there's still no response.\nOne thing that really helps is separating late payments into different situations. A client who simply forgot needs a friendly nudge, someone waiting for internal approval may need you to contact their accounts department, and someone disputing an invoice needs the issue resolved before another payment…",
+       "date": "2026-12-09T20:17:24.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Automated reminders are fine for the first couple, but I'd stop letting them do the firm part. Once it's past due, a short call does more than three firmer emails. I just ask if there's a holdup on their end or if it got stuck somewhere, that usually gets me a real date instead of silence.\nFor regulars I try to call before it gets awkward, not after. Like hey, this one's a week over, can you tell me when it'll land? Then I write that date down and follow up on that date, not a week later.\nAnd one thing I learned the hard way, don't start the next job for someone who hasn't paid the last one.…",
+       "date": "2026-12-09T22:14:49.000Z"
+      },
+      {
+       "by": "other",
+       "text": "If you already use accounting software, I'd check its built-in reminders before paying for another tool.\nQuickBooks Online: Settings > Account and settings > Sales > Reminders. You can schedule up to three reminders before or after the due date and customize each message.\nFreshBooks also supports three reminders with separate messages. Xero has scheduled invoice reminders you can switch off for particular customers or invoices.\nI'd start with a friendly reminder on the due date, a more direct one at +7 days, then a firmer one at +14 before calling.\nOne thing to watch: date-based reminders may…",
+       "date": "2026-12-10T12:42:40.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Is your business dealing with digital assets? Our solution would lock files or URLs until payment is complete",
+       "date": "2026-12-10T13:53:26.000Z"
+      }
+     ]
+    },
+    {
+     "source": "reddit",
+     "title": "Client late paying invoices",
+     "text": "I have a client who is already showing that they view the payment terms in the contract to be merely suggestions.\nThe only invoice they paid on time was my first biweekly invoice.\nThey are late on my second invoice, and as of Tuesday will be late on the third invoice. Meaning, two out of three invoices will be late paid unless by a miracle they pay both of them by Tuesday.\nI bill them biweekly with a 30 day payment term per our contract. I am a minimally part-time adjunct to their internal legal department, i.e. a CW.\nAt what point would you simply start turning down new work, or otherwise minimizing your exposure.\nThe unfortunate thing is that the person who hired me into this consultant role is someone I worked for 10 years ago.\nIf I were a betting person, she is embarrassed, but she probably also wants to avoid confrontation.\nThank you.",
+     "url": "https://www.reddit.com/r/Lawyertalk/comments/1yj2p8o/",
+     "community": "r/Lawyertalk",
+     "date": "2026-12-12T12:23:28.000Z",
+     "score": 2,
+     "comments": 6,
+     "id": "r4",
+     "replies": [
+      {
+       "by": "author",
+       "text": "It isn't actually about cash flow. It's about respect.\nI'm not even billing that much. It's just supremely irritating that something I did two months ago was still outstanding.\nAnyway, we did talk and she has been trying to get AP to step up so hopefully by tomorrow or Wednesday we will have both invoices paid",
+       "date": "2026-12-14T17:33:37.000Z"
+      },
+      {
+       "by": "other",
+       "text": "The longer it goes on, the worse it will get. You have a hard choice to make, one I had to make many times while I was in practice.",
+       "date": "2026-12-12T12:42:22.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Issues like this don’t get better on their own. There is something underlying this behavior: cash flow problems, respect problems, intracompany political problems, and who knows what else.\nThose are not OP’s problem. You have one problem only, and that is getting yourself paid.\nTime to get real and get clear with the client. Otherwise this pattern will recur, you will get mad, but the bill won’t get paid.\nDon’t be embarrassed to advocate — and to act for yourself. Your only connection to this work is their promise to pay you. The discussion will likely be unpleasant, the outcome may not be…",
+       "date": "2026-12-12T12:44:40.000Z"
+      },
+      {
+       "by": "other",
+       "text": "I would set an internal limit. For example 2 invoices being unpaid, or 30 days after the original due date, and once they cross that. Have the conversation.\nUnless you have cash flow problems yourself I would give the cushion if they are consistently late, but paying.",
+       "date": "2026-12-14T17:17:29.000Z"
+      }
+     ]
+    },
+    {
+     "source": "reddit",
+     "title": "How do you chase late invoices without making things awkward?",
+     "text": "Curious how other UK freelancers handle this. When a client goes past the due date, do you:\nsend reminders manually?\nuse your accounting software's reminders?\never add late payment interest? (UK law lets you charge business clients 8% plus the Bank of England base rate, plus a fixed fee, but I rarely hear of anyone actually doing it)\nWhat's worked, and what's made it worse?",
+     "url": "https://www.reddit.com/r/smallbusinessuk/comments/1yf43vr/",
+     "community": "r/smallbusinessuk",
+     "date": "2026-12-07T14:10:02.000Z",
+     "score": 0,
+     "comments": 1,
+     "id": "r52",
+     "replies": [
+      {
+       "by": "other",
+       "text": "Mod hat on.\nWe've had a bunch of threads on this lately. Anyone would think it's the current flavour of the month for SaaS.\nPlease refer to the earlier threads for answers. There's a Search bar at the top of the screen.",
+       "date": "2026-12-07T14:16:03.000Z"
+      }
+     ]
+    },
+    {
+     "source": "reddit",
+     "title": "Agency owners, how do you keep track of recurring client invoices?",
+     "text": "Running a small marketing agency and one thing that gets surprisingly messy is recurring invoices. Some clients pay on time some need two reminder and a few somehow forget every single month. We currently maintain a separate sheet for pending payments, but updating it regularly is becoming another task on its own. I have been looking at ways to manage invoicing and payment tracking together came across giddh accounting software recently which seems to have recurring invoices and due date tracking. For those running agencies or service businesses do you use accounting software for this or still manage everything through spreadsheets? Would love to know what actually works",
+     "url": "https://www.reddit.com/r/IndiaBusiness/comments/1ym3ha2/",
+     "community": "r/IndiaBusiness",
+     "date": "2026-12-16T07:11:11.000Z",
+     "score": 1,
+     "comments": 4,
+     "id": "r20",
+     "replies": [
+      {
+       "by": "other",
+       "text": "A sheet works fine if the tool or the habit does the updating for you. A few things that cut the chasing:\nInvoice on a fixed date with the retainer, and make payment a link in the invoice itself.\nSet reminders to go out automatically: a few days before due, on the due date, then a short firm one a week later.\nPut payment terms in the contract (late fee or pausing work after a set number of days), so the reminder isn't a personal favour.\nCheck one ageing view every week, not daily: under 30, 30 to 60, over 60 days. Most accounting tools handle 1, 2 and 4. The contract part matters more than…",
+       "date": "2026-12-16T08:31:37.000Z"
+      },
+      {
+       "by": "other",
+       "text": "What's worked for agencies I've seen:\nOne sheet as the master list: client, amount, billing date, due date, status (sent / paid / overdue). Even if your invoicing tool has this, one simple view you check every Monday helps.\nRecurring invoices in your billing tool (Zoho Books, QuickBooks and most others support this), so they go out automatically on the same date each month.\nReminders on the due date, then day 3 and day 7, with the invoice attached. Email + WhatsApp gets much faster replies than email alone for Indian clients.\nMark paid the same day the money comes in, so nobody gets a…",
+       "date": "2026-12-18T13:42:37.000Z"
+      }
+     ]
+    },
+    {
+     "source": "reddit",
+     "title": "Client says the invoice has been paid. Is it rude to ask for proof?",
+     "text": "A regular customer told me they settled an outstanding invoice about two weeks ago. I've gone through my bank transactions twice, including deposits that might have been combined with other payments, and nothing matches.\nI'm open to the possibility that I've missed something, but there's only so much time I can spend digging through bank statements.\nWould it be reasonable to ask them to forward their payment confirmation or transaction reference so I can trace it?\nI don't want the email to sound like I'm questioning their honesty, especially since we've had a good working relationship.\nHow would you word the request? Something casual enough that it doesn't create unnecessary tension but clear enough that they understand I need more than verbal confirmation.",
+     "url": "https://www.reddit.com/r/Invoice/comments/1yj3xuo/",
+     "community": "r/Invoice",
+     "date": "2026-12-12T13:32:53.000Z",
+     "score": 3,
+     "comments": 16,
+     "id": "r26",
+     "replies": [
+      {
+       "by": "other",
+       "text": "I don't think it's rude at all, especially if you keep the wording friendly. I'd first ask them to confirm the payment date, amount and account name it was sent from. Sometimes payments arrive under a different business or personal name, which makes them harder to match. You could say you're just trying to reconcile your records and ask for a remittance advice or payment confirmation if they have one. That way it feels like a normal accounting check rather than questioning their honesty.",
+       "date": "2026-12-12T16:05:09.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Beste,\nUw betaling is zoekgeraak in onze systemen, kunt u ons het transactienummer toesturen zodat wij dit kunnen herstellen.\nMet vriendelijke groet,",
+       "date": "2026-12-12T14:23:49.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Not rude at all. Asking for a payment reference is completely normal, and good clients send it without a second thought. The trick is to make it about matching your records, not about doubting them, and to send your statement alongside so it's a two-way check.\nSomething like:\n\"Hi [name], thanks for letting me know it's been paid. I'm doing my reconciliation and can't find it on my side yet, which usually means it came through under a different name or reference. Could you send me the payment date, amount and reference (a screenshot of the confirmation is perfect)? I've attached your statement…",
+       "date": "2026-12-12T16:15:15.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Not rude at all, payment missing all the time. I will keep it light:\nHey, thanks! I can't spot it on my end yet, probably missing it. Could you forward the confirmation or transaction reference so I can match it up?",
+       "date": "2026-12-12T21:29:43.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Not rude. Two weeks is long enough that \"trust me\" isn't something you can reconcile against.\nI'd keep it boring and specific: \"Hey, I checked again and I still can't match it to a deposit. Can you send the confirmation, or just the date, amount and how it was sent? If it went out under a different name that would explain it.\"\nThat gives them an easy out if it was bundled or sent from another account. If they can't produce any of that, I wouldn't close the invoice. I'd just say it's staying open on your end until the money shows up.",
+       "date": "2026-12-12T22:07:50.000Z"
+      },
+      {
+       "by": "other",
+       "text": "Not rude at all. It's normal to ask when and how a client paid. You could write: \"Thanks for letting me know. It hasn't reached my account yet, so could you send me the date you paid, the amount, the bank account you paid into and the reference number your bank shows for the payment? Then I can ask my bank to look for it.\" While you wait, check the bank details on that invoice are for the account you've been checking, and look for an amount a little lower than the invoice total, because banks sometimes take a fee out of a transfer. The payment may also show under the client's company name…",
+       "date": "2026-12-14T08:04:49.000Z"
+      }
+     ]
+    },
+    {
+     "source": "reddit",
+     "title": "Did the work and not paid for it",
+     "text": "Does anyones business ever do work for someone and they just dont pay? Or they pay extremely extremely late?",
+     "url": "https://www.reddit.com/r/smallbusiness/comments/1ykzrhx/",
+     "community": "r/smallbusiness",
+     "date": "2026-12-14T22:14:47.000Z",
+     "score": 1,
+     "comments": 20,
+     "id": "r64",
+     "replies": []
+    },
+    {
+     "source": "reddit",
+     "title": "How do you chase late invoice payments without damaging the client relationship?",
+     "text": "Hi everyone — I work in trade operations, so contracts and invoices are part of my daily work. I'm comparing notes on where the payment process usually breaks down.\nIn my world, the recurring problems are: contract terms and the invoice not matching, payment due dates falling on holidays nobody noticed, and having to chase clients for payment without sounding like you're accusing them of something.\nWhat's the one contract or payment problem that keeps happening in your work? I'd love a specific example if you have one: what went wrong, how was it caught (or not caught), and how did you handle chasing the payment?\nCurious whether it's the same in other industries, or completely different. Thanks!",
+     "url": "https://www.reddit.com/r/Invoice/comments/1ym2ual/",
+     "community": "r/Invoice",
+     "date": "2026-12-16T06:32:06.000Z",
+     "score": 3,
+     "comments": 27,
      "id": "r1"
     },
     {
      "source": "reddit",
-     "title": "How do you actually eliminate AI-generated UI slop when building a generative UI engine?",
-     "text": "Hey everyone, I'm currently building a side project called Becomes, an experimental generative website that transforms itself in real time based on what each visitor wants it to become. For example, if someone wants a CRM, the website transforms into a CRM. If someone wants a SaaS platform, an e-commerce store, or a portfolio, it adapts accordingly. Unlike traditional AI website builders, everything happens directly on the live website without a separate preview sandbox. Each visitor gets their own independent experience and can modify individual components, layouts, animations, and functionality using natural language. However, I'm struggling with the quality of the generated UI. Despite implementing: 100+ structural layout prompts Multiple UI libraries and component registries Frontend and UI/UX design skills Anti-slop instructions Custom design systems and themes Structured JSON generation Dynamic component rendering The output still looks like typical AI-generated slop rather than a professionally designed SaaS product. My current stack is Next.js, React, Tailwind CSS, and NVIDIA NIM (Nemotron for UI generation and FLUX for images). I'm trying to achieve the quality of professi",
-     "url": "https://www.reddit.com/comments/1ye2mg7/",
-     "community": "r/reactjs",
-     "date": "2026-12-06T05:55:36.000Z",
-     "score": 0,
-     "comments": 20,
+     "title": "24 hours with out a clear status update for a business critical tool is unacceptable.",
+     "text": "Is their data loss?\nWere you hacked?\nIs our data safe?\nIf its not a hack, why isn't there a fail over scenario?\nI left quickbooks because i needed something simple - but that doesn't mean fragile.\nI'm literally signing contracts before the end of the year, and I can't send the invoices - I'm staring at a $50k project that I can get paid on now, IF I COULD SEND AN INVOICE.\nI'm screaming in to the darkness - I know - but what's the alternative here?\nWhat are people using ? Are there any valid self hosted tools?\n-- update --\nThey posted an update : https://status.freshbooks.com/incidents/dt5v35rvyq3f\nThis reads to me that they're compromised at a very high level, and at the least - they have to verify nothing across all of their systems are compromised, or at worst - theres a ransom attack happening, and our data is being held hostage. or just even worse, things have been blown up, and we all lost a lot of data.\nI'm absolutely speculating - cause they're not actually tell…",
+     "url": "https://www.reddit.com/r/freshbooks/comments/1ynxlcl/",
+     "community": "r/freshbooks",
+     "date": "2026-12-18T15:02:26.000Z",
+     "score": 9,
+     "comments": 18,
      "id": "r2"
     },
     {
      "source": "reddit",
-     "title": "Walls of AI text.",
-     "text": "I don't have a problem with people using AI to clarify their thoughts and explain something. But why does it have to turn into a never ending scroll of text? The shit keep going. AI can condense those thoughts, it can make something clearer without a wall of boring, pretentious text. Get to the fkin point. Edit - Typo.",
-     "url": "https://www.reddit.com/comments/1yl9b5m/",
-     "community": "r/PetPeeves",
-     "date": "2026-12-15T06:12:21.000Z",
-     "score": 0,
-     "comments": 17,
-     "id": "r4"
+     "title": "I’m done with manual invoicing. What's the best invoice software for small business?",
+     "text": "I'm about five months into running a mobile car detailing business and have been making invoices using a Word template. It was fine when I only had a handful of customers, but editing the same document over and over is getting tedious.\nI'd like something I can use from my phone to create invoices, save customer details and see who's paid without digging through old emails.\nFree would be lovely, but I wouldn't mind paying a small monthly fee for something reliable.\nWhat are you using these days? Anything you'd recommend to someone who doesn't need a full accounting package?",
+     "url": "https://www.reddit.com/r/Invoice/comments/1yl6qar/",
+     "community": "r/Invoice",
+     "date": "2026-12-15T03:47:44.000Z",
+     "score": 11,
+     "comments": 65,
+     "id": "r3"
     },
     {
      "source": "reddit",
-     "title": "How do you get AI to generate UI that actually feels designed?",
-     "text": "I’m building a dashboard-style app (React + Tailwind), mostly focused on content consumption, and I’ve been trying to use AI to generate the UI directly in code. The issue is… everything looks “fine”, but nothing feels designed. It’s always clean spacing decent components modern-ish look …but: no strong hierarchy no real visual meaning no sense of product thinking behind it It feels like a okayish design, not like something a real designer crafted. I’ve tried: giving it references (Linear, Airbnb, etc.) prompting with design systems / structure asking for UX reasoning, not just visuals generating directly in React + Tailwind trying different models Maybe I’m using AI wrong. Feels like I’m missing a key mental model / workflow here, not just a better prompt How do you do your designs?",
-     "url": "https://www.reddit.com/comments/1swf8hx/",
-     "community": "r/ClaudeAI",
-     "date": "2026-04-26T18:21:33.000Z",
-     "score": 26,
-     "comments": 32,
-     "id": "r5"
+     "title": "What to do when your client still doesn’t pay your invoice?",
+     "text": "Hi! What can I do kung ayaw pa rin magbayad ng client ko? It’s been over a month and still the same reply “can you send your invoice again?” Then after ko isend mawawala na naman.. it’s getting frustrating na lalo na December and they owe me around 3k usd na",
+     "url": "https://www.reddit.com/r/Overemployed_PH/comments/1ygczr0/",
+     "community": "r/Overemployed_PH",
+     "date": "2026-12-09T00:37:21.000Z",
+     "score": 4,
+     "comments": 14,
+     "id": "r6"
     },
     {
      "source": "reddit",
-     "title": "I got tired of AI-generated UI that all looks the same, so I hand-built a React component library",
-     "text": "Hey r/reactjs, Over the last months I noticed that most new UIs (including a lot of mine) started to look the same: same gradients, same cards, same generated feel. So I started building components by hand again, with more care for the small things: spacing, motion, empty states, dark mode. That turned into affectUI: 54 components, blocks, illustrations and motion effects for React. A few things I cared about: One file per component. Each piece is a single .tsx file with its styles inside. It only imports from react: no Tailwind requirement, no wrapper library, no runtime. Install with the shadcn CLI (npx shadcn@latest add https://www.affectui.com/r/ .json) or just copy the file. Light and dark built in, and motion respects prefers-reduced-motion. Live previews for everything, so you can click through each piece before copying it. 27 of the 54 items are free to copy and keep, no account needed. There's also a paid tier for the rest. I'd really appreciate honest feedback: Which components feel useful, and which feel like noise? Is the \"one file, no dependencies\" approach something you'd actually want, or do you prefer Tailwind-based ones? What's missing that you keep rebuilding in e",
-     "url": "https://www.reddit.com/comments/1wyhmn8/",
-     "community": "r/reactjs",
-     "date": "2026-10-05T19:21:30.000Z",
-     "score": 0,
-     "comments": 19,
+     "title": "How do you handle invoicing and chasing late payments? Anyone paying for automation?",
+     "text": "Chasing unpaid invoices is my biggest bug bear. I hate sending the chasers, and it costs me a LOT of time\nCurious what everyone else does:\nWhat do you use to create and send invoices? (Word/Google Docs, an accounting tool, something else?)\nHow do you chase late payers? Manual emails, built-in reminders, or just wait it out?\nIs anyone actually paying for a tool that chases automatically? Was it worth it?\nI'm thinking of trying something that sutomates it, but I'm not sure whether automated chasing would annoy clients or actually get me paid faster.\nWould love to hear what's worked (or backfired) for you.",
+     "url": "https://www.reddit.com/r/smallbusiness/comments/1ycuu1y/",
+     "community": "r/smallbusiness",
+     "date": "2026-12-04T18:00:44.000Z",
+     "score": 3,
+     "comments": 92,
+     "id": "r7"
+    },
+    {
+     "source": "reddit",
+     "title": "It’s been 12 hours",
+     "text": "Without an explanation of what the problem is that they identify. It’s unprofessional for a company to not keep its customers informed of this major downtime. Has their security been breached? Should I worry about my information? Clients contacts, banking info? Let alone this couldn’t happen at the worst time. Are my books going to disappear and won’t be recovered? I guess it’s a great time to switch to a new accounting software for the new year.",
+     "url": "https://www.reddit.com/r/freshbooks/comments/1ynv0kw/",
+     "community": "r/freshbooks",
+     "date": "2026-12-18T13:03:36.000Z",
+     "score": 17,
+     "comments": 27,
      "id": "r8"
     },
     {
-     "source": "hn",
-     "title": "OpenUI: Open Standard for Generative UI",
-     "text": "",
-     "url": "https://news.ycombinator.com/item?id=48770133",
-     "community": "Hacker News",
-     "date": "2026-07-03T02:48:58.000Z",
-     "score": 34,
-     "comments": 13,
-     "id": "h3"
+     "source": "reddit",
+     "title": "Are there any small business invoice programs that just do invoicing?",
+     "text": "Every time I search for invoicing software, I end up looking at some enormous business management platform with features we'll never touch.\nWe're moving away from an older desktop billing program that has served us well for years. All we need is somewhere to store customer details, create invoices, edit them when necessary and pull up previous billing records.\nOur accountant handles the financial side separately, so there's no need for book keeping, bank connections, inventory management or payroll.\nThe only improvement we'd like over our old software is the ability to access and update invoices from different computers in the office.\nSurely there are still programs built specifically for this? Paid software is fine, provided we're not paying for a dozen things we don't need.\nRecommendations would be much appreciated, especially lesser-known programs that tend to get overlooked.",
+     "url": "https://www.reddit.com/r/Invoice/comments/1yjvtei/",
+     "community": "r/Invoice",
+     "date": "2026-12-13T14:10:43.000Z",
+     "score": 10,
+     "comments": 49,
+     "id": "r9"
     },
     {
      "source": "reddit",
-     "title": "Designing generative UI that compose themselves",
-     "text": "I've been working on a side project exploring Generative UI, and wanted to share what I've built so far. 👀 (free open source) https://github.com/yair-foundation/gen-ui-by-g1-labs The idea is simple: instead of responding with a wall of text, AI agents can generate actual interactive UI directly in the chat. Think scrollable product cards, airplane seat maps, boarding passes, charts, sprint boards, and more. What I've built: A library of 120+ UI components, each with its own schema and guidelines for when (and when not) to use it. The ability to generate entirely new interfaces on the fly, based on context, even when no existing component fits. How it works: Jev figures out the user's intent and which UI components make sense for the request. The LLM then composes the interface in real time, as the conversation unfolds. It's agent-agnostic, so it's not tied to any specific model or agent. I've attached a video showing it in action. Would love to hear what you think, especially where you see this being useful (or where it might fall apart). If anyone wants to play around with the Playground: https://gen-ui-kit.vercel.app/playground",
-     "url": "https://www.reddit.com/comments/1xbzzk8/",
-     "community": "r/uidesign",
-     "date": "2026-10-21T21:27:08.000Z",
-     "score": 6,
-     "comments": 3,
+     "title": "How to get payments from clients?",
+     "text": "For those who are working with international clients how do you receive your payments? I can't make wise account😔",
+     "url": "https://www.reddit.com/r/developersPak/comments/1yg7av8/",
+     "community": "r/developersPak",
+     "date": "2026-12-08T20:21:31.000Z",
+     "score": 3,
+     "comments": 15,
+     "id": "r10"
+    },
+    {
+     "source": "reddit",
+     "title": "Would you pay $29 month for a tool that automatically chases your overdue invoices? (beta, honest opinions wanted)",
+     "text": "I'm building Recover (https://www.recoverunpaid.com). You drop in an invoice CSV, it shows how much money is stuck in overdue invoices and unanswered quotes, and the paid version sends follow-ups on day 3, 7, 14 and 30. It stops the moment the client pays.\nIt's in beta and payments aren't live yet, so I'm not selling anything. I want to know if the idea makes sense.\nDo you think small service businesses (contractors, agencies, consultants, freelancers) would actually want this?\nIs $29/month too high, too low, or about right?\nWould you rather have the audit only, or automatic follow-ups too?\nWhat would stop you from using it?",
+     "url": "https://www.reddit.com/r/SideProject/comments/1yobclk/",
+     "community": "r/SideProject",
+     "date": "2026-12-19T01:07:21.000Z",
+     "score": 0,
+     "comments": 8,
      "id": "r11"
     },
     {
      "source": "reddit",
-     "title": "What is the best way to render math heavy markdown files generated by LLM?",
-     "text": "Saving an answer from ChatGPT (say) using the save button and copying into a text document results in a markdown file which uses some LaTeX syntax but some other stuff that interferes with the LaTeX. What is the best way to read this file? Things I've tried: Latex -- The other stuff interferes with the compiling Obsidian -- Suggested by Google but didn't work Manually search and replace the other stuff. Very time consuming.",
-     "url": "https://www.reddit.com/comments/1tt5r7r/",
-     "community": "r/math",
-     "date": "2026-05-31T20:01:00.000Z",
-     "score": 0,
-     "comments": 7,
+     "title": "The latest status update from FreshBooks is saying they're hoping to get the platform up over the weekend??",
+     "text": "How does a company that people rely on to run their own businesses not have redundancy and the ability to build from scratch if necessary at short notice in 2026?\nUpdate - We’ve identified the cause of today’s disruption, and our team continues to work to restore service as quickly and safely as possible. Service will not be available on December 18, 2026. We’re working around the clock to bring it back online over the weekend and will share a more specific timeline here as soon as we can.\nWe know how much you rely on FreshBooks to run your business and we appreciate your patience as we take the time needed to do this thoroughly.\nDec 17, 2026 - 18:12 EST",
+     "url": "https://www.reddit.com/r/freshbooks/comments/1yngtnb/",
+     "community": "r/freshbooks",
+     "date": "2026-12-17T23:29:48.000Z",
+     "score": 14,
+     "comments": 33,
      "id": "r12"
     },
     {
      "source": "reddit",
-     "title": "Your local model can now render interactive charts, clickable diagrams, and forms that talk back to the AI — no cloud required",
-     "text": "Anthropic recently shipped interactive artifacts in Claude — charts, diagrams, visualizations rendered right in the chat. Cool feature, locked to one provider. (source) I wanted the same thing for whatever model I'm running. So I built it. It's called Inline Visualizer, it's BSD-3 licensed, and it works with any model that supports tool calling — Qwen, Mistral, Gemma, DeepSeek, Gemini, Claude, GPT, doesn't matter. What it actually does: It gives your model a design system and a rendering tool. The model writes HTML/SVG fragments, the tool wraps them in a themed shell with dark mode support, and they render inline in chat. No iframes-within-iframes mess, no external services, no API keys. The interesting part is the JS bridge it injects: elements inside the visualization can send messages back to the chat. Click a node in an architecture diagram and your model gets asked about that component. Fill out a quiz and the model grades your answers. Pick preferences in a form and the model gives you a tailored recommendation. It turns diagrams into conversation interfaces. Some things it can render: Architecture diagrams where clicking a node asks the AI about it Chart.js dashboards with p",
-     "url": "https://www.reddit.com/comments/1ryz423/",
-     "community": "r/LocalLLaMA",
-     "date": "2026-03-20T15:19:38.000Z",
-     "score": 87,
-     "comments": 25,
-     "id": "r15"
-    },
-    {
-     "source": "hn",
-     "title": "Show HN: OpenUI – A code-like rendering spec for Generative UI",
-     "text": "",
-     "url": "https://news.ycombinator.com/item?id=47336804",
-     "community": "Hacker News",
-     "date": "2026-03-11T15:22:03.000Z",
-     "score": 8,
-     "comments": 0,
-     "id": "h5"
+     "title": "What free invoice software is good enough to use long-term?",
+     "text": "I'd rather not add another monthly subscription to my expenses unless there's a good reason to.\nI'm based in New Zealand and need a simple invoicing tool that can automatically remind customers when payments are overdue. Being able to include a payment link would be great too, since the easier it is for customers to pay, the better.\nI'm open to paying eventually, but it would be nice to start with something free that doesn't hide every useful feature behind an upgrade.\nWhat are people using these days? If you started with a free invoicing app and eventually moved to a paid plan, what made the upgrade worthwhile?",
+     "url": "https://www.reddit.com/r/Invoice/comments/1y5qw8i/",
+     "community": "r/Invoice",
+     "date": "2026-11-26T03:34:29.000Z",
+     "score": 9,
+     "comments": 47,
+     "id": "r13"
     },
     {
      "source": "reddit",
-     "title": "Do you let your agent generate UI from scratch, or give it a component library?",
-     "text": "I'm curious how people here handle UI with Codex. Generating from scratch is fast, but the results drift toward the same layout: centered hero, gradient, three icon cards. Starting from existing components looks more designed, but the agent has to find and adapt them, and that's another step that can go wrong. I'm biased, since I build a component library (VantaUI) with an MCP server so agents can search it and install components directly. In my use, starting from real components wins for anything a user sees, and generating wins for internal tools where nobody cares how it looks. Where do you land? And if you give your agent references, what form works best: screenshots, a component library, or a written style guide?",
-     "url": "https://www.reddit.com/comments/1ykp5rb/",
-     "community": "r/ChatGPTCoding",
-     "date": "2026-12-14T15:06:19.000Z",
-     "score": 1,
-     "comments": 6,
+     "title": "Experience with clients not paying invoices",
+     "text": "I was wondering if any consultants here have experience with clients paying their invoices extremely late (not sure at what point I have to assume they won’t pay at all). I’m just looking to compare experience - at what point did alarm bells go off? At what point did you engage a lawyer? Thanks so much!",
+     "url": "https://www.reddit.com/r/foodscience/comments/1yneks8/",
+     "community": "r/foodscience",
+     "date": "2026-12-17T21:46:52.000Z",
+     "score": 4,
+     "comments": 5,
+     "id": "r14"
+    },
+    {
+     "source": "reddit",
+     "title": "How do you protect yourself from not getting paid by clients? Or in case they don't pay what do you do?",
+     "text": "Basically what the title says. I had one situation and now dealing with another. The first I took the client to small claims and won the case but good luck collecting. The second they are being difficult and hopefully they pay. So what do you guys do to protect yourself in case a customer decides not to pay? I'm taking about jobs in the $1k-$2k range. The issue is it costs time and money to sue someone and even if you win it's not easy to get the money.\nEdit: I'm a plumber\nEdit: I am licensed\nEdit: location San Diego California",
+     "url": "https://www.reddit.com/r/Contractor/comments/1yobqcd/",
+     "community": "r/Contractor",
+     "date": "2026-12-19T01:27:38.000Z",
+     "score": 8,
+     "comments": 39,
+     "id": "r15"
+    },
+    {
+     "source": "reddit",
+     "title": "What's helped you get customers to pay their invoices faster?",
+     "text": "You deliver the order on time, send the invoice, and somehow still end up chasing payment 60 days later.\nWhat's interesting is how often late payments come down to something relatively simple. A missing PO number, an invoice sent to the wrong person, or a customer who only processes payments on certain days.\nFor smaller manufacturers, I imagine this gets particularly frustrating when suppliers still expect to be paid on time.\nFor those who've managed to reduce late payments, what made the biggest difference?\nStricter payment terms, deposits, automated reminders, or simply getting better at following up?\nI'm curious about what actually works without damaging customer relationships.",
+     "url": "https://www.reddit.com/r/smallbusiness/comments/1y96p2m/",
+     "community": "r/smallbusiness",
+     "date": "2026-11-30T12:15:43.000Z",
+     "score": 7,
+     "comments": 71,
+     "id": "r16"
+    },
+    {
+     "source": "reddit",
+     "title": "Overdue payments and no reaction",
+     "text": "So, I have two clients here in Belgium, in the Flemish region, who haven’t paid their latest invoices. I’ve tried contacting them, but they don’t answer my calls or WhatsApp messages. I’ve also tried calling them through WhatsApp and their regular mobile numbers, but still no response.\nI honestly don’t know what the problem might be. What would your approach be in this situation? Considering that I’ve tried calling and messaging them several times without getting any response, what would you suggest I do next?\nOne of these clients is already two months overdue with their invoices.",
+     "url": "https://www.reddit.com/r/BEFreelance/comments/1y7u53k/",
+     "community": "r/BEFreelance",
+     "date": "2026-11-28T19:21:04.000Z",
+     "score": 9,
+     "comments": 13,
      "id": "r17"
     },
     {
      "source": "reddit",
-     "title": "I got tired of AI walls of text, so I built a chatbot that texts like a friend",
-     "text": "Every time I ask ChatGPT something simple I get five paragraphs, bullet points and a summary of the summary. So I built Vetrino: an AI that replies in short bubbles, like a friend on WhatsApp would. What it does: short answers, split into bubbles, no essays remembers what matters about you (and you can see/delete every memory in the sidebar) voice notes both ways, photos, PDFs searches the web when it actually needs to, and sends real links add it to your Home Screen and it works like an app He’s also a little 3D glass character who reacts to the chat. It’s a free beta, no signup: 10 messages a day per person while I keep costs at zero. 👉 https://chat.vetrino.chat I’d love brutal feedback: where does it feel dumb, where does it feel like a friend, what would make you come back tomorrow?",
-     "url": "https://www.reddit.com/comments/1xn6nn4/",
-     "community": "r/SideProject",
-     "date": "2026-11-03T22:03:53.000Z",
-     "score": 0,
-     "comments": 6,
+     "title": "Freshbooks has been offline for nearly 24 hours. Then I got this...",
+     "text": "\"Across businesses and platforms of all kinds, cyber issues have risen sharply this holiday season. We simply want to let you know what happened recently at FreshBooks and how we responded. First and most importantly: no action is needed on your part at this time.\nWhat happened?\nOn December 17, 2026, we identified a security threat attempting to target our system. We took action to isolate the systems as a precaution and our team is working around the clock to restore service. We are also completing a full review of what happened.\nWe recognize that you rely on FreshBooks to run your business, and the inconvenience this disruption may have caused.\nWhat we know so far\nThe security of your data is our top priority. When we identify a potential threat, we act quickly, including taking FreshBooks offline to secure our systems. Based on what we’ve confirmed to date, we have no indication that information on your account was impacted.\nWhat are we doing?\nWe continue to monitor our syst…",
+     "url": "https://www.reddit.com/r/cybersecurity/comments/1yo240m/",
+     "community": "r/cybersecurity",
+     "date": "2026-12-18T18:06:08.000Z",
+     "score": 52,
+     "comments": 19,
+     "id": "r18"
+    },
+    {
+     "source": "reddit",
+     "title": "What tools do freelancers and small businesses use to create invoices and quotations?",
+     "text": "I've noticed that many freelancers and small businesses don't need a complete accounting or ERP system. Sometimes they just need a quick way to create a professional invoice, quotation, payment receipt or purchase order.\nAs a developer from India, I started building a free browser-based tool to solve this problem.\nSome things I focused on:\nCreate GST invoices and quotations.\nGenerate payment and receipt vouchers.\nCreate proforma invoices and purchase orders.\nDownload professional-looking documents as PDFs.\nNo registration or login required.\nI'm trying to keep it simple for people who don't need complicated accounting software just to prepare a business document.\nI'd love to hear from freelancers, small business owners and accountants:\nWhich business documents do you create most frequently?\nWhat frustrates you about existing invoice generators?\nWhat features would make a free document generator genuinely useful?\nDisclosure: I'm the developer building this tool. Happy to sh…",
+     "url": "https://www.reddit.com/r/IndiaBusiness/comments/1xz7xay/",
+     "community": "r/IndiaBusiness",
+     "date": "2026-11-18T06:13:06.000Z",
+     "score": 1,
+     "comments": 4,
      "id": "r19"
     },
     {
      "source": "reddit",
-     "title": "With Generative UI, the sky is the limit.",
-     "text": "Lately, I have been experimenting with Generative UI for grammar lessons in my Flutter Finnish 🇫🇮 language learning app, and the UX impact is huge! The Goal: Explain complex Finnish grammar in a way that feels visual, interactive, and easily digestible on mobile. ❌ BEFORE: I generated grammar content using Gemini as Markdown and rendered it via a Markdown widget in Flutter. It got the job done, but it still felt like reading a textbook—just headings, long paragraphs, and basic tables. ✅ AFTER: I built a catalog of high-quality, custom grammar UI components. Now, instead of returning text, Gemini composes real UI. If I input a topic like “Finnish vowel harmony,” GenUI returns structured A2UI output via stream chunks. Flutter reads this and renders a visually engaging, perfectly formatted lesson real-time. If you are worried about LLM latency or token usage, here is the workaround: As the admin, I generate the lesson once, cache the model’s A2UI output in Firebase Firestore, and reuse it. The next time a user opens the lesson, the app reads the cached UI from Firestore and renders it instantly. Here is the Demo!",
-     "url": "https://www.reddit.com/comments/1u8br3m/",
-     "community": "r/FlutterDev",
-     "date": "2026-06-17T14:28:05.000Z",
+     "title": "How long do your invoices actually sit unpaid, and what finally gets them paid?",
+     "text": "For owners here: how long do invoices really sit past their terms, and when one goes stale, what is the thing that actually gets it paid: the reminder, the phone call, late fees, something else?",
+     "url": "https://www.reddit.com/r/smallbusiness/comments/1yhyual/",
+     "community": "r/smallbusiness",
+     "date": "2026-12-11T01:09:41.000Z",
+     "score": 0,
+     "comments": 41,
+     "id": "r21"
+    },
+    {
+     "source": "reddit",
+     "title": "Small business owners in India, how do you manage pending customer payments?",
+     "text": "I'm a software developer exploring a potential solution for small businesses.\nI'm curious about how you currently manage outstanding payments, monthly fees, invoice reminders and customer follow-ups.\nDo you use Excel, WhatsApp, accounting software or something else? Is manually following up with customers a significant problem for your business?\nI'm not selling anything right now. Just trying to understand whether this is a problem worth solving.",
+     "url": "https://www.reddit.com/r/IndiaBusiness/comments/1y7f8t5/",
+     "community": "r/IndiaBusiness",
+     "date": "2026-11-28T06:31:37.000Z",
+     "score": 3,
+     "comments": 12,
+     "id": "r22"
+    },
+    {
+     "source": "reddit",
+     "title": "I spent 11 years chasing late payments. Now I'm building a tool to deal with them.",
+     "text": "I worked in accounts receivable and collections for 11+ years. Every company handled late payments the same way: spreadsheets, copy pasted emails, and reminders that got forgotten when the month got busy.\nI'm building ClearLedger, a SaaS product for late payments. It's early and still in progress, so I won't pretend it's finished.\nSite: https://clearledgernow.in/\nTwo questions for the founders here:\nWhat would make you trust a tool to handle your customers who pay late?\nIs it clear from the site who this is for?",
+     "url": "https://www.reddit.com/r/saasbuild/comments/1yieutx/",
+     "community": "r/saasbuild",
+     "date": "2026-12-11T15:54:25.000Z",
      "score": 0,
      "comments": 3,
      "id": "r23"
     },
     {
      "source": "reddit",
-     "title": "My tool renders LLM output contain code as markdown which increase risk of XSS. How do I secure the app?",
-     "text": "I am building a site in Next.js with BYOK feature. The users can connect to their LLM provider directly. I don't store their API keys at all, the keys are stored locally in localstorage. I don't want to be responsible to their API keys. I have a ChatBox component and I want it to render LLM coding response using markdown. How do I best protect myself from XSS attacks? I was thinking using react-markdown to sanitize the returned response by refusing to treat text as html. Then I can use react-syntax-highlighter to display the output. Would this be enough? Should I scrape the idea of formatting LLM response as markdown all together?",
-     "url": "https://www.reddit.com/comments/1t3v2xs/",
-     "community": "r/webdev",
-     "date": "2026-05-04T21:18:33.000Z",
-     "score": 0,
-     "comments": 6,
+     "title": "FreshBooks down?",
+     "text": "Just me? Can’t login.",
+     "url": "https://www.reddit.com/r/freshbooks/comments/1yn55fe/",
+     "community": "r/freshbooks",
+     "date": "2026-12-17T15:19:24.000Z",
+     "score": 8,
+     "comments": 20,
      "id": "r24"
     },
     {
      "source": "reddit",
-     "title": "Designing generative UI that composes itself (Open Source)",
-     "text": "I've been working on a side project exploring Generative UI, and wanted to share what I've built so far. 👀 (free open source) https://github.com/yair-foundation/gen-ui-by-g1-labs The idea is simple: instead of responding with a wall of text, AI agents can generate actual interactive UI directly in the chat. Think scrollable product cards, airplane seat maps, boarding passes, charts, sprint boards, and more. What I've built: A library of 120+ UI components, each with its own schema and guidelines for when (and when not) to use it. The ability to generate entirely new interfaces on the fly, based on context, even when no existing component fits. How it works: Jev figures out the user's intent and which UI components make sense for the request. The LLM then composes the interface in real time, as the conversation unfolds. It's agent-agnostic, so it's not tied to any specific model or agent. I've attached a video showing it in action. Would love to hear what you think, especially where you see this being useful (or where it might fall apart). If anyone wants to play around with the Playground: https://gen-ui-kit.vercel.app/playground",
-     "url": "https://www.reddit.com/comments/1xbzq3q/",
-     "community": "r/UX_Design",
-     "date": "2026-10-21T21:16:42.000Z",
-     "score": 7,
-     "comments": 0,
+     "title": "Would you pay for a simple invoicing tool for small businesses? Looking for honest feedback before we build",
+     "text": "Hey everyone,\nMy friend and I are university students planning our first startup, and we want to validate the idea before building anything.\nThe idea: a simple subscription website that helps small businesses and freelancers:\n- Create professional invoices in seconds\n- Send automatic reminders to clients who pay late\n- See who's paid and who hasn't at a glance\nThe goal is something much simpler than full accounting software like QuickBooks or Xero, just for invoicing and getting paid.\nWe'd love your honest thoughts:\nWould you (or businesses you know) actually use this?\nWhat would make it worth paying for monthly?\nWhat would make you NOT use it?\nAny tools we should know about that already do this well?\nWe're not selling anything yet, there's no link. Just trying to learn. Roasts welcome!",
+     "url": "https://www.reddit.com/r/SideProject/comments/1y5svyk/",
+     "community": "r/SideProject",
+     "date": "2026-11-26T05:22:12.000Z",
+     "score": 0,
+     "comments": 21,
+     "id": "r25"
+    },
+    {
+     "source": "reddit",
+     "title": "My client isn't paying me money and comes up with new excuses everyday",
+     "text": "I delivered my client project he was looking for but now he comes up with new excuses everytime since 2 weeks+ like i am out of town , i am busy due to lot of customer or this or that.\ni ask him to just pay then he gave me a bug (with no proof) i couldn't reproduce and now just dont care replying.\nI hate Indian clients man. What can I do tho to get my money now he seems to care least. I setup everything as he asked and all business he asked for. Also do note he is repetitive client did pay me for small low ticket tasks previously on time only on large task he is playing these games.",
+     "url": "https://www.reddit.com/r/TwentiesIndia/comments/1ybr3cn/",
+     "community": "r/TwentiesIndia",
+     "date": "2026-12-03T10:47:53.000Z",
+     "score": 2,
+     "comments": 10,
+     "id": "r27"
+    },
+    {
+     "source": "reddit",
+     "title": "How do you get clients to pay before everyone disappears for holidays?",
+     "text": "Every December the same story repeats itself. Work gets done, invoices sent out and the client goes quiet until \"after New Year\". Meanwhile, our own bills don't take a holiday!\nSo I'm curious what actually works for you?\nDo you send invoices earlier in December?\nOffer a small discount for paying early? or add a late payment fee?\nAsk for deposits upfront for December works?\nOr like me, just accept the January a month when money comes in?\nWould love to hear the good practices specially from services businesses",
+     "url": "https://www.reddit.com/r/smallbusiness/comments/1ychmbs/",
+     "community": "r/smallbusiness",
+     "date": "2026-12-04T06:55:49.000Z",
+     "score": 10,
+     "comments": 79,
      "id": "r28"
     },
     {
      "source": "reddit",
-     "title": "Do you know of any terminal for Windows that renders Markdown from LLMs?",
-     "text": "I would like to find a terminal capable of rendering Markdown, so that I can view text from an LLM or agent with proper formatting rather than seeing the raw syntax, which makes it harder to read sometimes.",
-     "url": "https://www.reddit.com/comments/1y7iodf/",
-     "community": "r/LocalLLM",
-     "date": "2026-11-28T10:07:13.000Z",
-     "score": 0,
-     "comments": 8,
+     "title": "When does chasing unpaid invoices cross the line into small claims territory?",
+     "text": "Running a small service business and had a client go silent on a $2,400 invoice. We've sent three follow-ups over six weeks, been polite, tried calling. No response. At what point do other business owners here escalate? Does filing small claims make sense before you've hit a certain threshold? And is there a step between sending reminders and filing a claim that actually works?",
+     "url": "https://www.reddit.com/r/Ask_SmallBiz/comments/1yauw0d/",
+     "community": "r/Ask_SmallBiz",
+     "date": "2026-12-02T10:07:44.000Z",
+     "score": 1,
+     "comments": 5,
      "id": "r29"
     },
     {
      "source": "reddit",
-     "title": "Locally running OSS Generative UI framework",
-     "text": "I'm building an OSS Generative UI framework called OpenUI that lets AI Agents respond with charts and form based on context instead of text. Demo shown is Qwen3.5 35b A3b running on my mac. Laptop choked due to recording lol. Check it out here https://github.com/thesysdev/openui/",
-     "url": "https://www.reddit.com/comments/1rr90e0/",
-     "community": "r/LocalLLM",
-     "date": "2026-03-11T22:40:58.000Z",
-     "score": 5,
-     "comments": 7,
+     "title": "So what's everybody moving to after this is all sorted out?",
+     "text": "I've done trials of pretty much all of the cloud ones and Freshbooks (until a couple of days ago) sucked the least.\nXero, Wave, QBO...Anything better?",
+     "url": "https://www.reddit.com/r/freshbooks/comments/1yo41cv/",
+     "community": "r/freshbooks",
+     "date": "2026-12-18T19:26:50.000Z",
+     "score": 3,
+     "comments": 19,
+     "id": "r30"
+    },
+    {
+     "source": "reddit",
+     "title": "Invoicing Software for Film Freelancers",
+     "text": "Hey folks. Curious what you’re all using for your invoicing and expense tracking needs, and if you’re happy with it?\nI’ve been using Wave for a few years and generally happy with it but the price is going up again next year ($249 USD/year) so I’m keeping my eyes peeled for reliable alternatives. Main features I’m interested in are automated follow up emails for late payments and receipt scanning/sorting of daily expenses.\nThanks!",
+     "url": "https://www.reddit.com/r/LocationSound/comments/1ynxqwp/",
+     "community": "r/LocationSound",
+     "date": "2026-12-18T15:08:37.000Z",
+     "score": 3,
+     "comments": 29,
      "id": "r31"
+    },
+    {
+     "source": "reddit",
+     "title": "Unresponsive buyer with unpaid invoice",
+     "text": "Location: Ontario, Canada\nIn April 2025 I entered into a lease-to-own agreement with a buyer for two brand-new, custom-built portable washroom trailers. He paid a $20,000 deposit into my bank account as the initial security/contract deposit.\nWe met in person and I handed him a set of keys so he could pick up the trailers and begin the six-month lease-to-own term under the agreement. The trailers were parked in Windsor at the time; he picked them up and relocated them to Kingston.\nThe agreement states that this is a final sale on a lease-to-own basis. Once the agreement is signed and delivery is made, the equipment is not subject to return, refund, or cancellation. The buyer is required to inspect the equipment upon delivery and has five business days to report any defects. Failure to notify the seller within that period constitutes acceptance of the equipment in its current condition.\nAbout a week after pickup, the buyer contacted me claiming the equipment was broken and asked why I h…",
+     "url": "https://www.reddit.com/r/legaladvicecanada/comments/1yocpqh/",
+     "community": "r/legaladvicecanada",
+     "date": "2026-12-19T02:19:57.000Z",
+     "score": 5,
+     "comments": 8,
+     "id": "r32"
+    },
+    {
+     "source": "reddit",
+     "title": "How would I,16 year old,receive payment from clients without involving my parents?",
+     "text": "I'm a 16 year old guy and I wanna make some easy money on the side.\nAlthough I am interested in getting a job,I've had no luck finding one in my area that would be willing to hire me.\nI'm fairly decent at traditional art, okayish at digital and I suck at animation (for now) ,so I think profiting of that would be a good idea.\nI have the necessary tools,as well as skills,but I am lacking a way to get paid by potential clients.\nMy parents are good people,they just borrow some money from me at times,and I wanted some money that wouldn't risk getting borrowed and allowed me to spend it as I wish\nAre there any apps that would allow me to receive money without involving my parents?",
+     "url": "https://www.reddit.com/r/teenagers4real/comments/1ynbhv9/",
+     "community": "r/teenagers4real",
+     "date": "2026-12-17T19:36:13.000Z",
+     "score": 3,
+     "comments": 11,
+     "id": "r33"
+    },
+    {
+     "source": "reddit",
+     "title": "UK client has gone silent and won't pay an overdue invoice. What would you do next?",
+     "text": "I run a small marketing consultancy in the UK (limited company) and have been on a monthly retainer with a financial services firm for most of this year. Email campaigns, templates, strategy work, lead generation.\nSince early November the client has gone quiet. The CEO, who has always been my main contact, stopped replying to my WhatsApps, even though I can see he's active elsewhere. I did no work for them in November because nothing was coming back from his side.\nThe October invoice was emailed on 30 October to their admin contact with the CEO in CC. I chased it at the end of November and heard nothing. On 1 December I emailed them both, asking directly whether they want to pause or end the retainer and asking for the invoice to be paid. No reply.\nNobody else at the company is engaging either. They hired an operations manager in October who was meant to handle marketing with me, but we were never introduced. There's also a new COO who I emailed about the situation and he’s also ignor…",
+     "url": "https://www.reddit.com/r/smallbusinessuk/comments/1ycnlz9/",
+     "community": "r/smallbusinessuk",
+     "date": "2026-12-04T13:02:59.000Z",
+     "score": 41,
+     "comments": 74,
+     "id": "r34"
+    },
+    {
+     "source": "reddit",
+     "title": "Has anyone automated the process of chasing unpaid invoices?",
+     "text": "Checking which clients have paid and following up with those who haven't feels like something that should be automated by now.\nI'm thinking about setting up a workflow where Claude checks incoming payments against outstanding invoices and drafts follow-up emails when a payment is overdue.\nI'd use Meow MCP for the banking side so Claude can access transaction data and check which payments have come in.\nHas anyone built something similar?\nDo you let the reminders go out automatically or still review them before sending?",
+     "url": "https://www.reddit.com/r/AiAutomations/comments/1yb4rnq/",
+     "community": "r/AiAutomations",
+     "date": "2026-12-02T17:28:08.000Z",
+     "score": 2,
+     "comments": 12,
+     "id": "r35"
+    },
+    {
+     "source": "reddit",
+     "title": "New fear for those us with the Late Payment glitch",
+     "text": "I have the glitch where I’m being told that my Sep, Oct, and Nov payments were late. I didn’t make an August payment because Mohela said my payment that month was $0 as they were recalculating my payment amount. On FSA it says August was a missed payment (not strictly true) and Sep, Oct and Nov were late…..but what if for some reason FSA thought my Sep payment was a late Aug payment? And my Oct payment a late Sep payment?? Etc. Could this be the source of the problem? Do other people in this situation have a month with a missed payment immediately prior?\nI stayed on the phone line for two hours to speak to a Mohela advanced agent, and he told me that my account is in good standing and he checked the national database and said all my payments were reported.",
+     "url": "https://www.reddit.com/r/PSLF/comments/1yksv9c/",
+     "community": "r/PSLF",
+     "date": "2026-12-14T17:33:47.000Z",
+     "score": 11,
+     "comments": 22,
+     "id": "r36"
+    },
+    {
+     "source": "reddit",
+     "title": "Built an invoicing tool for freelancers — looking for feedback from the community",
+     "text": "Hey everyone,\nI’ve been working on WalletPay, an invoicing and payment management platform designed for freelancers, independent contractors, and service professionals.\nThe idea came from wanting to make the invoicing process simpler without adding another monthly software subscription.\nWith WalletPay, you can:\nCreate and send invoices\nManage clients\nTrack invoice statuses and payments\nReceive payments online\nKeep up with your revenue\nWe’re currently in beta, and I’m looking to get feedback from people who regularly invoice clients.\nI’d especially love to hear what features you find most useful, what’s missing from existing invoicing platforms, and what would make you switch to something new.\nIf anyone is interested in trying it out, here’s the website:\nhttps://walletpayapp.com\nAppreciate any honest feedback!",
+     "url": "https://www.reddit.com/r/Invoice/comments/1y9f68r/",
+     "community": "r/Invoice",
+     "date": "2026-11-30T18:08:23.000Z",
+     "score": 1,
+     "comments": 7,
+     "id": "r37"
+    },
+    {
+     "source": "reddit",
+     "title": "Contractor paid in full but won't send the invoice, what to do?",
+     "text": "A contractor has recently carried out works on my garden (tiling). The works were completed on 27 November, and I have paid the full amount by bank transfer. He has stated on several occasions since that he would send me an invoice, but I haven't received it.\nThe quotation, which was sent to me via WhatsApp, states that I would receive a \"full invoice on completion with 10 years guarantee on all our works\". However he has just sent me a voice message stating that there was no VAT charged on my job. Like what the f*?\nI just want it closed out properly. Thanks",
+     "url": "https://www.reddit.com/r/AskIreland/comments/1ylbyc9/",
+     "community": "r/AskIreland",
+     "date": "2026-12-15T09:06:14.000Z",
+     "score": 19,
+     "comments": 61,
+     "id": "r38"
     }
    ]
   },
@@ -202,39 +886,966 @@
    "t": "build"
   }
  ],
- "program": "root = Hunt(\"An SDK that lets AI apps answer with real UI instead of walls of text\", [verdict, tabs, queue, fresh, next])\n$show = \"all\"\nverdict = Verdict(\"dig\", \"Real pain, but crowded and no one says they'd pay\", \"People do hate walls of AI text, and builders keep making generative UI. Most of it is free open source, and no post mentions paying.\", [s1, s2, s3])\ns1 = Signal(\"tired of walls of AI text\", [\"r1\", \"r4\", \"r19\"])\ns2 = Signal(\"builders already shipping free generative UI\", [\"r11\", \"r15\", \"r28\", \"r31\", \"h3\"])\ns3 = Signal(\"struggling to make generated UI look designed\", [\"r2\", \"r5\", \"r17\"])\ntabs = Tabs($show)\nqueue = Queue(\"People to help\", [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10], $show)\np1 = Person(\"r2\", \"asking-for-tool\", \"Wants to stop generated UI from looking like slop\", \"Don't let the model write markup. Give it a fixed set of components with schemas and design tokens built in, so it only picks and fills them. Validate the output against the schema and reject anything off-library.\")\np2 = Person(\"r5\", \"asking-for-tool\", \"Generated dashboards look fine but not designed\", \"Constrain it to a small set of opinionated components that already have hierarchy built in, and let the model only choose and fill them. Free-form generation drifts to generic. Reuse one strong product's spacing and type tokens for the designed feel.\")\np3 = Person(\"r17\", \"asking-for-tool\", \"Unsure whether agents should generate UI or use a component library\", \"A library wins when the agent can only compose from it, because layout drift disappears. Keep the set small, add a short usage note to each component, and have the agent pick components before writing any code.\")\np4 = Person(\"r24\", \"asking-for-tool\", \"Needs to render LLM markdown without XSS risk\", \"Render markdown to text nodes, never raw HTML. react-markdown does this by default, so don't enable raw HTML plugins. Block javascript: links, add a Content Security Policy, and show code blocks as plain text.\")\np5 = Person(\"r12\", \"asking-for-tool\", \"Needs LLM markdown with heavy math to read properly\", \"Use a viewer with KaTeX or MathJax support. Ask the model to write math only inside $...$ and $$...$$ delimiters, and strip stray formatting characters before rendering so they don't break the LaTeX.\")\np6 = Person(\"r29\", \"asking-for-tool\", \"Wants a Windows terminal that renders markdown from LLMs\", \"Windows Terminal won't render markdown on its own. Pipe the output through a renderer like glow, which shows headings, lists and code formatted in the terminal.\")\np7 = Person(\"r19\", \"has-workaround\", \"Built a chatbot that replies in short bubbles\", \"Short bubbles fix length. The next problem is answers that need a table or choices. Keep plain text for chat and use a structured card for comparisons, so it doesn't slide back into walls of text.\")\np8 = Person(\"r23\", \"has-workaround\", \"Moved grammar lessons from markdown to generative UI\", \"Keep the component set small per lesson type and have the model fill structured fields. Validate against a schema, and fall back to plain markdown when a generation fails so the lesson always renders.\")\np9 = Person(\"r1\", \"venting\", \"Tired of verbose chatbot answers\", \"Put it in your custom instructions: answer first in two sentences, no recap, expand only when asked. Most chatbots follow that better from settings than from each prompt.\")\np10 = Person(\"r4\", \"venting\", \"Annoyed by never-ending AI text\", \"For your own AI use, set a hard limit like 'answer in under 100 words, no recap'. Hard length limits work better than asking it to be concise.\")\nfresh = Fresh(newPosts.rows)\nnewPosts = Query(\"new_posts\", {topic: \"generative UI AI chat answers\"}, {rows: []})\nnext = NextSteps([n1, n2, n3])\nn1 = Next(\"Only people asking for a tool\", \"Show only the people asking for a tool\")\nn2 = Next(\"Judge it as a paid product\", \"Judge the hunch as a paid product rather than free open source\")\nn3 = Next(\"Narrow to design quality\", \"Narrow the hunch to making generated UI look designed\")\n",
+ "program": "root = Hunt(\"Invoice reminders for freelancers\", [lenses, talk, fresh, next])\n$view = \"talk\"\n$days = 14\nlenses = Lenses($view, [l1, l2])\nl1 = Lens(\"talk\", \"Who should I talk to?\", \"\")\nl2 = Lens(\"money\", \"Could I charge for this?\", \"Could I charge for this?\")\ntalk = View(\"talk\", $view, [decision, recency, inbox])\ndecision = Decision(\"r5\", \"Ask the consultant whose liked client keeps asking what's next\", \"He already sends invoices on time, so the problem is raising payment without losing the relationship.\", \"Whether he would let a tool send the first reminder for him.\")\nrecency = Recency($days)\ninbox = Inbox([t1, t2, t3, t4, t5, t6], $days)\nt1 = Thread(\"r5\", \"ask\", \"Ontario consultant with a liked client past due\", \"He wants to raise a late invoice without sounding like collections.\", \"I want to be direct without making it feel like the work stops until they pay\", \"\", \"open\", \"You said you don't want to sound like a collections call. Would a reminder that goes out the same way for every client make it easier to raise?\")\nt2 = Thread(\"r43\", \"ask\", \"Owner with a good customer who always pays late\", \"Chasing the same invoice repeatedly is tiring and they want a fix that keeps the customer.\", \"The chasing feels awkward because it's personal, you're the one doing it every time. So take yourself out of it.\", \"I already tried deposits and late fees in the contract\", \"open\", \"You said automatic reminders take you out of it. What stopped you from setting them up for this customer?\")\nt3 = Thread(\"r45\", \"ask\", \"Freelancer exhausted by chasing polite reminders\", \"They want reminders that get firmer on a schedule instead of deciding what to say each time.\", \"What I'd really like is something that sends a friendly reminder when payment is due, follows up a few days later and gradually becomes firmer\", \"I already tried the built-in reminders in QuickBooks\", \"open\", \"You said deciding what to say each time is the part you hate. Would a fixed schedule of messages remove that decision?\")\nt4 = Thread(\"r4\", \"challenge\", \"Contract lawyer whose client treats terms as suggestions\", \"The client pays eventually, so reminders alone may not change the pattern.\", \"It isn't actually about cash flow. It's about respect.\", \"\", \"unclear\", \"\")\nt5 = Thread(\"r26\", \"challenge\", \"Owner told an invoice was paid but no money arrived\", \"A reminder cannot fix a payment that never reached the account.\", \"I've gone through my bank transactions twice, including deposits that might have been combined with other payments, and nothing matches\", \"\", \"open\", \"\")\nt6 = Thread(\"r11\", \"research\", \"Founder testing a $29 invoice chasing tool\", \"A competitor to study, not someone with the problem.\", \"You drop in an invoice CSV, it shows how much money is stuck in overdue invoices and unanswered quotes\", \"\", \"unclear\", \"\")\nfresh = Fresh(latest.rows)\nlatest = Query(\"latest_posts\", {topic: \"late invoice client\"}, {rows: []})\nnext = NextSteps([n1, n2])\nn1 = Next(\"Only people who already send reminders\", \"Show only people who already send reminders and still chase late payers\", \"change\")\nn2 = Next(\"Hunt: proof a client really paid\", \"A tool that matches client payments to invoices when the money never arrives\", \"search\")",
  "fresh": [
   {
    "source": "reddit",
-   "title": "71 word reply took 14%",
-   "text": "",
-   "url": "https://www.reddit.com/comments/1ymsdj3/",
-   "community": "r/ChatGPT",
-   "date": "2026-12-17T03:11:14.000Z",
-   "score": 22,
-   "comments": 18,
-   "id": "f16"
+   "title": "How do you chase late invoice payments without damaging the client relationship?",
+   "text": "Hi everyone — I work in trade operations, so contracts and invoices are part of my daily work. I'm comparing notes on where the payment process usually breaks down.\nIn my world, the recurring problems are: contract terms and the invoice not matching, payment due dates falling on holidays nobody noticed, and having to chase clients for payment without sounding like you're accusing them of something.\nWhat's the one contract or payment problem that keeps happening in your work? I'd love a specific example if you have one: what went wrong, how was it caught (or not caught), and how did you handle chasing the payment?\nCurious whether it's the same in other industries, or completely different. Thanks!",
+   "url": "https://www.reddit.com/r/Invoice/comments/1ym2ual/",
+   "community": "r/Invoice",
+   "date": "2026-12-16T06:32:06.000Z",
+   "score": 3,
+   "comments": 27,
+   "id": "r1"
   },
   {
    "source": "reddit",
-   "title": "An 80-year-old's plain-English guide to getting honest answers from AI (and stopping it from guessing)",
-   "text": "",
-   "url": "https://www.reddit.com/comments/1yg87ev/",
-   "community": "r/GPT",
-   "date": "2026-12-08T21:01:13.000Z",
-   "score": 20,
+   "title": "A client's invoice is past due and they keep asking for next steps like nothing is wrong. How do I bring it up without sounding like I'm holding the work hostage?",
+   "text": "I do consulting work here in Ontario, small projects, mostly people I get along with. Right now I have a client I genuinely like, the work is going fine, but my invoice is past due and they havent mentioned it once. Meanwhile the messages keep coming asking whats next and when we can get on a call.\nI dont want to be the guy who goes quiet or starts sounding like a collections call, the relationship matters to me and I want more work with them. But carrying on like its fine is starting to eat at me, and I know if I let it slide once it becomes the pattern.\nI want to be direct without making it feel like the work stops until they pay, even though honestly that is kind of where my head is at. How do you actually bring up a late payment with a client you want to keep?",
+   "url": "https://www.reddit.com/r/smallbusiness/comments/1yn5khg/",
+   "community": "r/smallbusiness",
+   "date": "2026-12-17T15:37:07.000Z",
+   "score": 10,
+   "comments": 73,
+   "id": "r2"
+  },
+  {
+   "source": "reddit",
+   "title": "Client late paying invoices",
+   "text": "I have a client who is already showing that they view the payment terms in the contract to be merely suggestions.\nThe only invoice they paid on time was my first biweekly invoice.\nThey are late on my second invoice, and as of Tuesday will be late on the third invoice. Meaning, two out of three invoices will be late paid unless by a miracle they pay both of them by Tuesday.\nI bill them biweekly with a 30 day payment term per our contract. I am a minimally part-time adjunct to their internal legal department, i.e. a CW.\nAt what point would you simply start turning down new work, or otherwise minimizing your exposure.\nThe unfortunate thing is that the person who hired me into this consultant role is someone I worked for 10 years ago.\nIf I were a betting person, she is embarrassed, but she probably also wants to avoid confrontation.\nThank you.",
+   "url": "https://www.reddit.com/r/Lawyertalk/comments/1yj2p8o/",
+   "community": "r/Lawyertalk",
+   "date": "2026-12-12T12:23:28.000Z",
+   "score": 2,
+   "comments": 6,
+   "id": "r3"
+  },
+  {
+   "source": "reddit",
+   "title": "Would you pay $29 month for a tool that automatically chases your overdue invoices? (beta, honest opinions wanted)",
+   "text": "I'm building Recover (https://www.recoverunpaid.com). You drop in an invoice CSV, it shows how much money is stuck in overdue invoices and unanswered quotes, and the paid version sends follow-ups on day 3, 7, 14 and 30. It stops the moment the client pays.\nIt's in beta and payments aren't live yet, so I'm not selling anything. I want to know if the idea makes sense.\nDo you think small service businesses (contractors, agencies, consultants, freelancers) would actually want this?\nIs $29/month too high, too low, or about right?\nWould you rather have the audit only, or automatic follow-ups too?\nWhat would stop you from using it?",
+   "url": "https://www.reddit.com/r/SideProject/comments/1yobclk/",
+   "community": "r/SideProject",
+   "date": "2026-12-19T01:07:21.000Z",
+   "score": 0,
+   "comments": 8,
+   "id": "r4"
+  },
+  {
+   "source": "reddit",
+   "title": "Extra work late invoices, and an ACH only supplier are squeezing the same job",
+   "text": "I run a small commercial cleaning crew and a client asks for an extra floor scrub before an event, the crew fits it in and then accounting holds the whole invoice because the extra work wasn’t on the original quote. NOW the work is done but the regular payment is stuck over one line item. Mw, the supplier wants ACH before they’ll ship the pads and cleaning supplies for next week’s jobs. There’s room on the business card but the supplier doesn’t take cards and paying from checking would leave things tighter than usual going into payroll.\nFor people who’ve dealt with both, WHAT HELPED? how do I get to the end of this ?.",
+   "url": "https://www.reddit.com/r/smallbusinessesowners/comments/1ylvvmf/",
+   "community": "r/smallbusinessesowners",
+   "date": "2026-12-16T00:26:41.000Z",
+   "score": 19,
+   "comments": 20,
+   "id": "r5"
+  },
+  {
+   "source": "reddit",
+   "title": "how do you deal with a good customer who always pays late?",
+   "text": "they're friendly, they keep coming back, and they do pay eventually. which is why it's so awkward to push.\nbut chasing the same invoice again and again gets tiring, and the bills on your side don't wait.\nhave you found a way to fix this without losing them? deposits, late fees, just having a straight conversation? curious what actually worked.",
+   "url": "https://www.reddit.com/r/smallbusinessowner/comments/1yjvbjr/",
+   "community": "r/smallbusinessowner",
+   "date": "2026-12-13T13:46:49.000Z",
+   "score": 25,
+   "comments": 45,
+   "id": "r6"
+  },
+  {
+   "source": "reddit",
+   "title": "Client says the invoice has been paid. Is it rude to ask for proof?",
+   "text": "A regular customer told me they settled an outstanding invoice about two weeks ago. I've gone through my bank transactions twice, including deposits that might have been combined with other payments, and nothing matches.\nI'm open to the possibility that I've missed something, but there's only so much time I can spend digging through bank statements.\nWould it be reasonable to ask them to forward their payment confirmation or transaction reference so I can trace it?\nI don't want the email to sound like I'm questioning their honesty, especially since we've had a good working relationship.\nHow would you word the request? Something casual enough that it doesn't create unnecessary tension but clear enough that they understand I need more than verbal confirmation.",
+   "url": "https://www.reddit.com/r/Invoice/comments/1yj3xuo/",
+   "community": "r/Invoice",
+   "date": "2026-12-12T13:32:53.000Z",
+   "score": 3,
    "comments": 16,
-   "id": "f22"
+   "id": "r7"
+  },
+  {
+   "source": "reddit",
+   "title": "Agency owners, how do you keep track of recurring client invoices?",
+   "text": "Running a small marketing agency and one thing that gets surprisingly messy is recurring invoices. Some clients pay on time some need two reminder and a few somehow forget every single month. We currently maintain a separate sheet for pending payments, but updating it regularly is becoming another task on its own. I have been looking at ways to manage invoicing and payment tracking together came across giddh accounting software recently which seems to have recurring invoices and due date tracking. For those running agencies or service businesses do you use accounting software for this or still manage everything through spreadsheets? Would love to know what actually works",
+   "url": "https://www.reddit.com/r/IndiaBusiness/comments/1ym3ha2/",
+   "community": "r/IndiaBusiness",
+   "date": "2026-12-16T07:11:11.000Z",
+   "score": 1,
+   "comments": 4,
+   "id": "r8"
+  },
+  {
+   "source": "reddit",
+   "title": "At what point do you pause work for a client who always pays late?",
+   "text": "Not talking about someone who just disappears — more the client who's good to work with, always pays eventually, but \"net 30\" somehow turns into 45-60 days every single time.\nI keep going back and forth on it. Adding a late fee feels like it would just create friction, and they might not pay that either. Pausing work until the last invoice clears seems cleaner, but it also feels like a big step if the relationship is otherwise fine.\nFor those of you who've dealt with this, where did you draw the line? Did a deposit or shorter terms on the next job fix it, or did you end up having to get stricter than you wanted to?",
+   "url": "https://www.reddit.com/r/smallbusiness/comments/1yohzdr/",
+   "community": "r/smallbusiness",
+   "date": "2026-12-19T07:24:12.000Z",
+   "score": 1,
+   "comments": 5,
+   "id": "r9"
+  },
+  {
+   "source": "reddit",
+   "title": "How long do you leave an Invoice overdue before sending it to collections?",
+   "text": "The company I work for is strangely reluctant to get tough with customers who don't pay.\nWe're a commercial pest control business, and our office manager still uses desktop accounting software to prepare invoices, which are then printed and posted to customers. Nobody in management seems interested in changing that arrangement.\nMeanwhile, several accounts have been outstanding for eight months or longer. Customers keep promising to pay, and we keep giving them more time. There's a late payment clause on our invoices, but it's rarely enforced.\nI've suggested keeping a separate spreadsheet that tracks outstanding balances, due dates and previous correspondence. My proposed approach is to send a friendly reminder 15 days after the due date, a firmer notice at 45 days and a final demand at 75 days. If there's still no payment after another two weeks, we'd consider referring the account to a collection agency.\nManagement seems open to the idea, but their biggest concern is customers cl…",
+   "url": "https://www.reddit.com/r/Invoice/comments/1ykmta2/",
+   "community": "r/Invoice",
+   "date": "2026-12-14T13:22:35.000Z",
+   "score": 1,
+   "comments": 11,
+   "id": "r10"
+  },
+  {
+   "source": "reddit",
+   "title": "Experience with clients not paying invoices",
+   "text": "I was wondering if any consultants here have experience with clients paying their invoices extremely late (not sure at what point I have to assume they won’t pay at all). I’m just looking to compare experience - at what point did alarm bells go off? At what point did you engage a lawyer? Thanks so much!",
+   "url": "https://www.reddit.com/r/foodscience/comments/1yneks8/",
+   "community": "r/foodscience",
+   "date": "2026-12-17T21:46:52.000Z",
+   "score": 4,
+   "comments": 5,
+   "id": "r11"
+  },
+  {
+   "source": "reddit",
+   "title": "Are there any small business invoice programs that just do invoicing?",
+   "text": "Every time I search for invoicing software, I end up looking at some enormous business management platform with features we'll never touch.\nWe're moving away from an older desktop billing program that has served us well for years. All we need is somewhere to store customer details, create invoices, edit them when necessary and pull up previous billing records.\nOur accountant handles the financial side separately, so there's no need for book keeping, bank connections, inventory management or payroll.\nThe only improvement we'd like over our old software is the ability to access and update invoices from different computers in the office.\nSurely there are still programs built specifically for this? Paid software is fine, provided we're not paying for a dozen things we don't need.\nRecommendations would be much appreciated, especially lesser-known programs that tend to get overlooked.",
+   "url": "https://www.reddit.com/r/Invoice/comments/1yjvtei/",
+   "community": "r/Invoice",
+   "date": "2026-12-13T14:10:43.000Z",
+   "score": 10,
+   "comments": 49,
+   "id": "r12"
   }
  ],
  "followups": [
   {
-   "ask": "Show only the people asking for a tool",
-   "patch": "root = Hunt(\"An SDK that lets AI apps answer with real UI instead of walls of text\", [verdict, tabs, queue, fresh, next])\n$show = \"asking-for-tool\"\nverdict = Verdict(\"dig\", \"Real pain, but crowded and no one says they'd pay\", \"People do hate walls of AI text, and builders keep making generative UI. Most of it is free open source, and no post mentions paying.\", [s1, s2, s3])\ns1 = Signal(\"tired of walls of AI text\", [\"r1\", \"r4\", \"r19\"])\ns2 = Signal(\"builders already shipping free generative UI\", [\"r11\", \"r15\", \"r28\", \"r31\", \"h3\"])\ns3 = Signal(\"struggling to make generated UI look designed\", [\"r2\", \"r5\", \"r17\"])\ntabs = Tabs($show)\nqueue = Queue(\"People to help\", [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10], $show)\nfresh = Fresh(newPosts.rows)\nnewPosts = Query(\"new_posts\", {topic: \"generative UI AI chat answers\"}, {rows: []})\nnext = NextSteps([n1, n2, n3])\n"
-  },
-  {
-   "ask": "Judge the hunch as a paid product rather than free open source",
-   "patch": "root = Hunt(\"An SDK that lets AI apps answer with real UI instead of walls of text\", [verdict, tabs, queue, fresh, next])\nverdict = Verdict(\"pass\", \"As a paid SDK: free rivals, no one says they'd pay\", \"People dislike walls of text, but the builders in these posts ship generative UI as free open source, and nobody says they'd pay for an SDK.\", [s1, s2, s3])\ns1 = Signal(\"free open-source rivals already ship this\", [\"r11\", \"r15\", \"r28\", \"r31\", \"h3\", \"h5\"])\ns2 = Signal(\"the pain is real but unpaid\", [\"r1\", \"r4\", \"r19\"])\ns3 = Signal(\"only paid angle seen: component libraries sold to builders\", [\"r8\", \"r17\"])\nn2 = Next(\"Look for a paid niche\", \"Find a narrow niche where people would pay, like design quality or a hosted service\")\n"
+   "ask": "Could I charge for this?",
+   "events": [
+    {
+     "t": "status",
+     "text": "Searching for what people already pay"
+    },
+    {
+     "t": "receipt",
+     "line": {
+      "step": "discover",
+      "provider": "sft",
+      "endpoint": "/free/reddit/search",
+      "detail": "already found a few minutes ago",
+      "cost": 0,
+      "ok": true
+     }
+    },
+    {
+     "t": "receipt",
+     "line": {
+      "step": "run",
+      "provider": "sft",
+      "endpoint": "/free/reddit/search",
+      "detail": "\"QuickBooks subscription cost freelancer\": 25 posts",
+      "cost": 0,
+      "ms": 2590,
+      "ok": true
+     }
+    },
+    {
+     "t": "receipt",
+     "line": {
+      "step": "run",
+      "provider": "sft",
+      "endpoint": "/free/reddit/search",
+      "detail": "\"FreshBooks pricing expensive\": 22 posts",
+      "cost": 0,
+      "ms": 5248,
+      "ok": true
+     }
+    },
+    {
+     "t": "posts",
+     "posts": [
+      {
+       "id": "r5",
+       "source": "reddit",
+       "title": "A client's invoice is past due and they keep asking for next steps like nothing is wrong. How do I bring it up without sounding like I'm holding the work hostage?",
+       "text": "I do consulting work here in Ontario, small projects, mostly people I get along with. Right now I have a client I genuinely like, the work is going fine, but my invoice is past due and they havent mentioned it once. Meanwhile the messages keep coming asking whats next and when we can get on a call.\nI dont want to be the guy who goes quiet or starts sounding like a collections call, the relationship matters to me and I want more work with them. But carrying on like its fine is starting to eat at me, and I know if I let it slide once it becomes the pattern.\nI want to be direct without making it feel like the work stops until they pay, even though honestly that is kind of where my head is at. How do you actually bring up a late payment with a client you want to keep?",
+       "url": "https://www.reddit.com/r/smallbusiness/comments/1yn5khg/",
+       "community": "r/smallbusiness",
+       "date": "2026-12-17T15:37:07.000Z",
+       "score": 10,
+       "comments": 73,
+       "replies": []
+      },
+      {
+       "id": "r43",
+       "source": "reddit",
+       "title": "how do you deal with a good customer who always pays late?",
+       "text": "they're friendly, they keep coming back, and they do pay eventually. which is why it's so awkward to push.\nbut chasing the same invoice again and again gets tiring, and the bills on your side don't wait.\nhave you found a way to fix this without losing them? deposits, late fees, just having a straight conversation? curious what actually worked.",
+       "url": "https://www.reddit.com/r/smallbusinessowner/comments/1yjvbjr/",
+       "community": "r/smallbusinessowner",
+       "date": "2026-12-13T13:46:49.000Z",
+       "score": 25,
+       "comments": 45,
+       "replies": [
+        {
+         "by": "other",
+         "text": "Seems like you need to redefine 'good' customer",
+         "date": "2026-12-13T16:12:25.000Z"
+        },
+        {
+         "by": "other",
+         "text": "from my contract:\n\"Late Fees and Net terms: Payment terms are Net-30, however alternate payment terms are offered under revised pricing structure. This must be communicated to us prior to signing of this Letter of Agreement and invoicing. Late fees scale with payment terms at 10%, 20%, and 30%.\"\nThat means that if they are a big company that demands net 90, the initial pricing is higher per item AND if they are late on their 90 payment terms it is ALSOE a 30% late fee. A lot of big companies try to push around small companies, and a lot of small companies allow it.",
+         "date": "2026-12-13T13:50:57.000Z"
+        },
+        {
+         "by": "other",
+         "text": "The chasing feels awkward because it's personal, you're the one doing it every time. So take yourself out of it. Put automatic reminders on every invoice: a friendly one a few days before it's due, one on the due date, and one a week after. Same schedule for every customer, so it's never \"you singled me out,\" it's just how invoices work here.\nFor this customer I'd have one short, friendly conversation: \"You're one of our favorite customers, and to keep things simple on our end we're moving regulars to card on file, charged when the job's done.\" A lot of good customers who pay late aren't…",
+         "date": "2026-12-13T14:38:36.000Z"
+        },
+        {
+         "by": "other",
+         "text": "100% up front payment after the first issue. I have quite a few of those good customers.\nI'm not a bank.",
+         "date": "2026-12-13T13:56:55.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Offer a 2% discount for paying within 10 days.",
+         "date": "2026-12-13T14:22:54.000Z"
+        },
+        {
+         "by": "other",
+         "text": "90 dagen is niet toegestaan. Niets besproken is 30 dagen, maximaal toegestaan 60 dagen.\nVerder zou ik zelf gewoon 7 dagen hanteren en vooruitbetaling eisen als het stelselmatig te laat wordt betaald.",
+         "date": "2026-12-13T16:16:51.000Z"
+        }
+       ]
+      },
+      {
+       "id": "r45",
+       "source": "reddit",
+       "title": "What's your unpaid invoice strategy when polite reminders stop working?",
+       "text": "I wish chasing payments didn't take up so much of my working week. Between checking bank transactions, sending follow-up emails and calling customers who promised to pay last Friday, it's getting exhausting.\nWhat I'd really like is something that sends a friendly reminder when payment is due, follows up a few days later and gradually becomes firmer the longer the invoice remains outstanding.\nHaving to decide what to say each time is the part I hate most, especially with regular customers I'd rather not fall out with.\nDoes anyone have a system that handles this automatically? I'd also be interested to know how frequently you send reminders before picking up the phone.\nThere must be a better way to get paid without constantly feeling like a debt collector.",
+       "url": "https://www.reddit.com/r/Invoice/comments/1ygpwjq/",
+       "community": "r/Invoice",
+       "date": "2026-12-09T13:21:34.000Z",
+       "score": 1,
+       "comments": 13,
+       "replies": [
+        {
+         "by": "other",
+         "text": "Once a polite reminder has been ignored, stop writing firmer reminders and start naming dates. A fixed order, not a mood:\nThree days past due: same email thread, three lines. Project, invoice number, the date it went out, the amount, and one sentence naming what happens next and when. No apology, no \"just checking in\", no question mark.\nSeven days: send it to whoever processes the invoice, not only the person who hired you, still in the same thread so the history stays in one place.\nFourteen days: a phone call, then one email that records it. What was agreed, and the date they agreed to. The…",
+         "date": "2026-12-09T20:08:53.000Z"
+        },
+        {
+         "by": "other",
+         "text": "I'd set up a reminder schedule with clear stages instead of deciding what to write every time. For example, send a short reminder on the due date, follow up 3–5 days later, send a firmer notice after 7–10 days, and then move to a personal email or phone call if there's still no response.\nOne thing that really helps is separating late payments into different situations. A client who simply forgot needs a friendly nudge, someone waiting for internal approval may need you to contact their accounts department, and someone disputing an invoice needs the issue resolved before another payment…",
+         "date": "2026-12-09T20:17:24.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Automated reminders are fine for the first couple, but I'd stop letting them do the firm part. Once it's past due, a short call does more than three firmer emails. I just ask if there's a holdup on their end or if it got stuck somewhere, that usually gets me a real date instead of silence.\nFor regulars I try to call before it gets awkward, not after. Like hey, this one's a week over, can you tell me when it'll land? Then I write that date down and follow up on that date, not a week later.\nAnd one thing I learned the hard way, don't start the next job for someone who hasn't paid the last one.…",
+         "date": "2026-12-09T22:14:49.000Z"
+        },
+        {
+         "by": "other",
+         "text": "If you already use accounting software, I'd check its built-in reminders before paying for another tool.\nQuickBooks Online: Settings > Account and settings > Sales > Reminders. You can schedule up to three reminders before or after the due date and customize each message.\nFreshBooks also supports three reminders with separate messages. Xero has scheduled invoice reminders you can switch off for particular customers or invoices.\nI'd start with a friendly reminder on the due date, a more direct one at +7 days, then a firmer one at +14 before calling.\nOne thing to watch: date-based reminders may…",
+         "date": "2026-12-10T12:42:40.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Is your business dealing with digital assets? Our solution would lock files or URLs until payment is complete",
+         "date": "2026-12-10T13:53:26.000Z"
+        }
+       ]
+      },
+      {
+       "id": "r4",
+       "source": "reddit",
+       "title": "Client late paying invoices",
+       "text": "I have a client who is already showing that they view the payment terms in the contract to be merely suggestions.\nThe only invoice they paid on time was my first biweekly invoice.\nThey are late on my second invoice, and as of Tuesday will be late on the third invoice. Meaning, two out of three invoices will be late paid unless by a miracle they pay both of them by Tuesday.\nI bill them biweekly with a 30 day payment term per our contract. I am a minimally part-time adjunct to their internal legal department, i.e. a CW.\nAt what point would you simply start turning down new work, or otherwise minimizing your exposure.\nThe unfortunate thing is that the person who hired me into this consultant role is someone I worked for 10 years ago.\nIf I were a betting person, she is embarrassed, but she probably also wants to avoid confrontation.\nThank you.",
+       "url": "https://www.reddit.com/r/Lawyertalk/comments/1yj2p8o/",
+       "community": "r/Lawyertalk",
+       "date": "2026-12-12T12:23:28.000Z",
+       "score": 2,
+       "comments": 6,
+       "replies": [
+        {
+         "by": "author",
+         "text": "It isn't actually about cash flow. It's about respect.\nI'm not even billing that much. It's just supremely irritating that something I did two months ago was still outstanding.\nAnyway, we did talk and she has been trying to get AP to step up so hopefully by tomorrow or Wednesday we will have both invoices paid",
+         "date": "2026-12-14T17:33:37.000Z"
+        },
+        {
+         "by": "other",
+         "text": "The longer it goes on, the worse it will get. You have a hard choice to make, one I had to make many times while I was in practice.",
+         "date": "2026-12-12T12:42:22.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Issues like this don’t get better on their own. There is something underlying this behavior: cash flow problems, respect problems, intracompany political problems, and who knows what else.\nThose are not OP’s problem. You have one problem only, and that is getting yourself paid.\nTime to get real and get clear with the client. Otherwise this pattern will recur, you will get mad, but the bill won’t get paid.\nDon’t be embarrassed to advocate — and to act for yourself. Your only connection to this work is their promise to pay you. The discussion will likely be unpleasant, the outcome may not be…",
+         "date": "2026-12-12T12:44:40.000Z"
+        },
+        {
+         "by": "other",
+         "text": "I would set an internal limit. For example 2 invoices being unpaid, or 30 days after the original due date, and once they cross that. Have the conversation.\nUnless you have cash flow problems yourself I would give the cushion if they are consistently late, but paying.",
+         "date": "2026-12-14T17:17:29.000Z"
+        }
+       ]
+      },
+      {
+       "id": "r52",
+       "source": "reddit",
+       "title": "How do you chase late invoices without making things awkward?",
+       "text": "Curious how other UK freelancers handle this. When a client goes past the due date, do you:\nsend reminders manually?\nuse your accounting software's reminders?\never add late payment interest? (UK law lets you charge business clients 8% plus the Bank of England base rate, plus a fixed fee, but I rarely hear of anyone actually doing it)\nWhat's worked, and what's made it worse?",
+       "url": "https://www.reddit.com/r/smallbusinessuk/comments/1yf43vr/",
+       "community": "r/smallbusinessuk",
+       "date": "2026-12-07T14:10:02.000Z",
+       "score": 0,
+       "comments": 1,
+       "replies": [
+        {
+         "by": "other",
+         "text": "Mod hat on.\nWe've had a bunch of threads on this lately. Anyone would think it's the current flavour of the month for SaaS.\nPlease refer to the earlier threads for answers. There's a Search bar at the top of the screen.",
+         "date": "2026-12-07T14:16:03.000Z"
+        }
+       ]
+      },
+      {
+       "id": "r20",
+       "source": "reddit",
+       "title": "Agency owners, how do you keep track of recurring client invoices?",
+       "text": "Running a small marketing agency and one thing that gets surprisingly messy is recurring invoices. Some clients pay on time some need two reminder and a few somehow forget every single month. We currently maintain a separate sheet for pending payments, but updating it regularly is becoming another task on its own. I have been looking at ways to manage invoicing and payment tracking together came across giddh accounting software recently which seems to have recurring invoices and due date tracking. For those running agencies or service businesses do you use accounting software for this or still manage everything through spreadsheets? Would love to know what actually works",
+       "url": "https://www.reddit.com/r/IndiaBusiness/comments/1ym3ha2/",
+       "community": "r/IndiaBusiness",
+       "date": "2026-12-16T07:11:11.000Z",
+       "score": 1,
+       "comments": 4,
+       "replies": [
+        {
+         "by": "other",
+         "text": "A sheet works fine if the tool or the habit does the updating for you. A few things that cut the chasing:\nInvoice on a fixed date with the retainer, and make payment a link in the invoice itself.\nSet reminders to go out automatically: a few days before due, on the due date, then a short firm one a week later.\nPut payment terms in the contract (late fee or pausing work after a set number of days), so the reminder isn't a personal favour.\nCheck one ageing view every week, not daily: under 30, 30 to 60, over 60 days. Most accounting tools handle 1, 2 and 4. The contract part matters more than…",
+         "date": "2026-12-16T08:31:37.000Z"
+        },
+        {
+         "by": "other",
+         "text": "What's worked for agencies I've seen:\nOne sheet as the master list: client, amount, billing date, due date, status (sent / paid / overdue). Even if your invoicing tool has this, one simple view you check every Monday helps.\nRecurring invoices in your billing tool (Zoho Books, QuickBooks and most others support this), so they go out automatically on the same date each month.\nReminders on the due date, then day 3 and day 7, with the invoice attached. Email + WhatsApp gets much faster replies than email alone for Indian clients.\nMark paid the same day the money comes in, so nobody gets a…",
+         "date": "2026-12-18T13:42:37.000Z"
+        }
+       ]
+      },
+      {
+       "id": "r26",
+       "source": "reddit",
+       "title": "Client says the invoice has been paid. Is it rude to ask for proof?",
+       "text": "A regular customer told me they settled an outstanding invoice about two weeks ago. I've gone through my bank transactions twice, including deposits that might have been combined with other payments, and nothing matches.\nI'm open to the possibility that I've missed something, but there's only so much time I can spend digging through bank statements.\nWould it be reasonable to ask them to forward their payment confirmation or transaction reference so I can trace it?\nI don't want the email to sound like I'm questioning their honesty, especially since we've had a good working relationship.\nHow would you word the request? Something casual enough that it doesn't create unnecessary tension but clear enough that they understand I need more than verbal confirmation.",
+       "url": "https://www.reddit.com/r/Invoice/comments/1yj3xuo/",
+       "community": "r/Invoice",
+       "date": "2026-12-12T13:32:53.000Z",
+       "score": 3,
+       "comments": 16,
+       "replies": [
+        {
+         "by": "other",
+         "text": "I don't think it's rude at all, especially if you keep the wording friendly. I'd first ask them to confirm the payment date, amount and account name it was sent from. Sometimes payments arrive under a different business or personal name, which makes them harder to match. You could say you're just trying to reconcile your records and ask for a remittance advice or payment confirmation if they have one. That way it feels like a normal accounting check rather than questioning their honesty.",
+         "date": "2026-12-12T16:05:09.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Beste,\nUw betaling is zoekgeraak in onze systemen, kunt u ons het transactienummer toesturen zodat wij dit kunnen herstellen.\nMet vriendelijke groet,",
+         "date": "2026-12-12T14:23:49.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Not rude at all. Asking for a payment reference is completely normal, and good clients send it without a second thought. The trick is to make it about matching your records, not about doubting them, and to send your statement alongside so it's a two-way check.\nSomething like:\n\"Hi [name], thanks for letting me know it's been paid. I'm doing my reconciliation and can't find it on my side yet, which usually means it came through under a different name or reference. Could you send me the payment date, amount and reference (a screenshot of the confirmation is perfect)? I've attached your statement…",
+         "date": "2026-12-12T16:15:15.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Not rude at all, payment missing all the time. I will keep it light:\nHey, thanks! I can't spot it on my end yet, probably missing it. Could you forward the confirmation or transaction reference so I can match it up?",
+         "date": "2026-12-12T21:29:43.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Not rude. Two weeks is long enough that \"trust me\" isn't something you can reconcile against.\nI'd keep it boring and specific: \"Hey, I checked again and I still can't match it to a deposit. Can you send the confirmation, or just the date, amount and how it was sent? If it went out under a different name that would explain it.\"\nThat gives them an easy out if it was bundled or sent from another account. If they can't produce any of that, I wouldn't close the invoice. I'd just say it's staying open on your end until the money shows up.",
+         "date": "2026-12-12T22:07:50.000Z"
+        },
+        {
+         "by": "other",
+         "text": "Not rude at all. It's normal to ask when and how a client paid. You could write: \"Thanks for letting me know. It hasn't reached my account yet, so could you send me the date you paid, the amount, the bank account you paid into and the reference number your bank shows for the payment? Then I can ask my bank to look for it.\" While you wait, check the bank details on that invoice are for the account you've been checking, and look for an amount a little lower than the invoice total, because banks sometimes take a fee out of a transfer. The payment may also show under the client's company name…",
+         "date": "2026-12-14T08:04:49.000Z"
+        }
+       ]
+      },
+      {
+       "id": "r64",
+       "source": "reddit",
+       "title": "Did the work and not paid for it",
+       "text": "Does anyones business ever do work for someone and they just dont pay? Or they pay extremely extremely late?",
+       "url": "https://www.reddit.com/r/smallbusiness/comments/1ykzrhx/",
+       "community": "r/smallbusiness",
+       "date": "2026-12-14T22:14:47.000Z",
+       "score": 1,
+       "comments": 20,
+       "replies": []
+      },
+      {
+       "id": "r1",
+       "source": "reddit",
+       "title": "How do you chase late invoice payments without damaging the client relationship?",
+       "text": "Hi everyone — I work in trade operations, so contracts and invoices are part of my daily work. I'm comparing notes on where the payment process usually breaks down.\nIn my world, the recurring problems are: contract terms and the invoice not matching, payment due dates falling on holidays nobody noticed, and having to chase clients for payment without sounding like you're accusing them of something.\nWhat's the one contract or payment problem that keeps happening in your work? I'd love a specific example if you have one: what went wrong, how was it caught (or not caught), and how did you handle chasing the payment?\nCurious whether it's the same in other industries, or completely different. Thanks!",
+       "url": "https://www.reddit.com/r/Invoice/comments/1ym2ual/",
+       "community": "r/Invoice",
+       "date": "2026-12-16T06:32:06.000Z",
+       "score": 3,
+       "comments": 27
+      },
+      {
+       "id": "r2",
+       "source": "reddit",
+       "title": "24 hours with out a clear status update for a business critical tool is unacceptable.",
+       "text": "Is their data loss?\nWere you hacked?\nIs our data safe?\nIf its not a hack, why isn't there a fail over scenario?\nI left quickbooks because i needed something simple - but that doesn't mean fragile.\nI'm literally signing contracts before the end of the year, and I can't send the invoices - I'm staring at a $50k project that I can get paid on now, IF I COULD SEND AN INVOICE.\nI'm screaming in to the darkness - I know - but what's the alternative here?\nWhat are people using ? Are there any valid self hosted tools?\n-- update --\nThey posted an update : https://status.freshbooks.com/incidents/dt5v35rvyq3f\nThis reads to me that they're compromised at a very high level, and at the least - they have to verify nothing across all of their systems are compromised, or at worst - theres a ransom attack happening, and our data is being held hostage. or just even worse, things have been blown up, and we all lost a lot of data.\nI'm absolutely speculating - cause they're not actually tell…",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1ynxlcl/",
+       "community": "r/freshbooks",
+       "date": "2026-12-18T15:02:26.000Z",
+       "score": 9,
+       "comments": 18
+      },
+      {
+       "id": "r3",
+       "source": "reddit",
+       "title": "I’m done with manual invoicing. What's the best invoice software for small business?",
+       "text": "I'm about five months into running a mobile car detailing business and have been making invoices using a Word template. It was fine when I only had a handful of customers, but editing the same document over and over is getting tedious.\nI'd like something I can use from my phone to create invoices, save customer details and see who's paid without digging through old emails.\nFree would be lovely, but I wouldn't mind paying a small monthly fee for something reliable.\nWhat are you using these days? Anything you'd recommend to someone who doesn't need a full accounting package?",
+       "url": "https://www.reddit.com/r/Invoice/comments/1yl6qar/",
+       "community": "r/Invoice",
+       "date": "2026-12-15T03:47:44.000Z",
+       "score": 11,
+       "comments": 65
+      },
+      {
+       "id": "r6",
+       "source": "reddit",
+       "title": "What to do when your client still doesn’t pay your invoice?",
+       "text": "Hi! What can I do kung ayaw pa rin magbayad ng client ko? It’s been over a month and still the same reply “can you send your invoice again?” Then after ko isend mawawala na naman.. it’s getting frustrating na lalo na December and they owe me around 3k usd na",
+       "url": "https://www.reddit.com/r/Overemployed_PH/comments/1ygczr0/",
+       "community": "r/Overemployed_PH",
+       "date": "2026-12-09T00:37:21.000Z",
+       "score": 4,
+       "comments": 14
+      },
+      {
+       "id": "r7",
+       "source": "reddit",
+       "title": "How do you handle invoicing and chasing late payments? Anyone paying for automation?",
+       "text": "Chasing unpaid invoices is my biggest bug bear. I hate sending the chasers, and it costs me a LOT of time\nCurious what everyone else does:\nWhat do you use to create and send invoices? (Word/Google Docs, an accounting tool, something else?)\nHow do you chase late payers? Manual emails, built-in reminders, or just wait it out?\nIs anyone actually paying for a tool that chases automatically? Was it worth it?\nI'm thinking of trying something that sutomates it, but I'm not sure whether automated chasing would annoy clients or actually get me paid faster.\nWould love to hear what's worked (or backfired) for you.",
+       "url": "https://www.reddit.com/r/smallbusiness/comments/1ycuu1y/",
+       "community": "r/smallbusiness",
+       "date": "2026-12-04T18:00:44.000Z",
+       "score": 3,
+       "comments": 92
+      },
+      {
+       "id": "r8",
+       "source": "reddit",
+       "title": "It’s been 12 hours",
+       "text": "Without an explanation of what the problem is that they identify. It’s unprofessional for a company to not keep its customers informed of this major downtime. Has their security been breached? Should I worry about my information? Clients contacts, banking info? Let alone this couldn’t happen at the worst time. Are my books going to disappear and won’t be recovered? I guess it’s a great time to switch to a new accounting software for the new year.",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1ynv0kw/",
+       "community": "r/freshbooks",
+       "date": "2026-12-18T13:03:36.000Z",
+       "score": 17,
+       "comments": 27
+      },
+      {
+       "id": "r9",
+       "source": "reddit",
+       "title": "Are there any small business invoice programs that just do invoicing?",
+       "text": "Every time I search for invoicing software, I end up looking at some enormous business management platform with features we'll never touch.\nWe're moving away from an older desktop billing program that has served us well for years. All we need is somewhere to store customer details, create invoices, edit them when necessary and pull up previous billing records.\nOur accountant handles the financial side separately, so there's no need for book keeping, bank connections, inventory management or payroll.\nThe only improvement we'd like over our old software is the ability to access and update invoices from different computers in the office.\nSurely there are still programs built specifically for this? Paid software is fine, provided we're not paying for a dozen things we don't need.\nRecommendations would be much appreciated, especially lesser-known programs that tend to get overlooked.",
+       "url": "https://www.reddit.com/r/Invoice/comments/1yjvtei/",
+       "community": "r/Invoice",
+       "date": "2026-12-13T14:10:43.000Z",
+       "score": 10,
+       "comments": 49
+      },
+      {
+       "id": "r10",
+       "source": "reddit",
+       "title": "How to get payments from clients?",
+       "text": "For those who are working with international clients how do you receive your payments? I can't make wise account😔",
+       "url": "https://www.reddit.com/r/developersPak/comments/1yg7av8/",
+       "community": "r/developersPak",
+       "date": "2026-12-08T20:21:31.000Z",
+       "score": 3,
+       "comments": 15
+      },
+      {
+       "id": "r11",
+       "source": "reddit",
+       "title": "Would you pay $29 month for a tool that automatically chases your overdue invoices? (beta, honest opinions wanted)",
+       "text": "I'm building Recover (https://www.recoverunpaid.com). You drop in an invoice CSV, it shows how much money is stuck in overdue invoices and unanswered quotes, and the paid version sends follow-ups on day 3, 7, 14 and 30. It stops the moment the client pays.\nIt's in beta and payments aren't live yet, so I'm not selling anything. I want to know if the idea makes sense.\nDo you think small service businesses (contractors, agencies, consultants, freelancers) would actually want this?\nIs $29/month too high, too low, or about right?\nWould you rather have the audit only, or automatic follow-ups too?\nWhat would stop you from using it?",
+       "url": "https://www.reddit.com/r/SideProject/comments/1yobclk/",
+       "community": "r/SideProject",
+       "date": "2026-12-19T01:07:21.000Z",
+       "score": 0,
+       "comments": 8
+      },
+      {
+       "id": "r12",
+       "source": "reddit",
+       "title": "The latest status update from FreshBooks is saying they're hoping to get the platform up over the weekend??",
+       "text": "How does a company that people rely on to run their own businesses not have redundancy and the ability to build from scratch if necessary at short notice in 2026?\nUpdate - We’ve identified the cause of today’s disruption, and our team continues to work to restore service as quickly and safely as possible. Service will not be available on December 18, 2026. We’re working around the clock to bring it back online over the weekend and will share a more specific timeline here as soon as we can.\nWe know how much you rely on FreshBooks to run your business and we appreciate your patience as we take the time needed to do this thoroughly.\nDec 17, 2026 - 18:12 EST",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1yngtnb/",
+       "community": "r/freshbooks",
+       "date": "2026-12-17T23:29:48.000Z",
+       "score": 14,
+       "comments": 33
+      },
+      {
+       "id": "r13",
+       "source": "reddit",
+       "title": "What free invoice software is good enough to use long-term?",
+       "text": "I'd rather not add another monthly subscription to my expenses unless there's a good reason to.\nI'm based in New Zealand and need a simple invoicing tool that can automatically remind customers when payments are overdue. Being able to include a payment link would be great too, since the easier it is for customers to pay, the better.\nI'm open to paying eventually, but it would be nice to start with something free that doesn't hide every useful feature behind an upgrade.\nWhat are people using these days? If you started with a free invoicing app and eventually moved to a paid plan, what made the upgrade worthwhile?",
+       "url": "https://www.reddit.com/r/Invoice/comments/1y5qw8i/",
+       "community": "r/Invoice",
+       "date": "2026-11-26T03:34:29.000Z",
+       "score": 9,
+       "comments": 47
+      },
+      {
+       "id": "r14",
+       "source": "reddit",
+       "title": "Experience with clients not paying invoices",
+       "text": "I was wondering if any consultants here have experience with clients paying their invoices extremely late (not sure at what point I have to assume they won’t pay at all). I’m just looking to compare experience - at what point did alarm bells go off? At what point did you engage a lawyer? Thanks so much!",
+       "url": "https://www.reddit.com/r/foodscience/comments/1yneks8/",
+       "community": "r/foodscience",
+       "date": "2026-12-17T21:46:52.000Z",
+       "score": 4,
+       "comments": 5
+      },
+      {
+       "id": "r15",
+       "source": "reddit",
+       "title": "How do you protect yourself from not getting paid by clients? Or in case they don't pay what do you do?",
+       "text": "Basically what the title says. I had one situation and now dealing with another. The first I took the client to small claims and won the case but good luck collecting. The second they are being difficult and hopefully they pay. So what do you guys do to protect yourself in case a customer decides not to pay? I'm taking about jobs in the $1k-$2k range. The issue is it costs time and money to sue someone and even if you win it's not easy to get the money.\nEdit: I'm a plumber\nEdit: I am licensed\nEdit: location San Diego California",
+       "url": "https://www.reddit.com/r/Contractor/comments/1yobqcd/",
+       "community": "r/Contractor",
+       "date": "2026-12-19T01:27:38.000Z",
+       "score": 8,
+       "comments": 39
+      },
+      {
+       "id": "r16",
+       "source": "reddit",
+       "title": "What's helped you get customers to pay their invoices faster?",
+       "text": "You deliver the order on time, send the invoice, and somehow still end up chasing payment 60 days later.\nWhat's interesting is how often late payments come down to something relatively simple. A missing PO number, an invoice sent to the wrong person, or a customer who only processes payments on certain days.\nFor smaller manufacturers, I imagine this gets particularly frustrating when suppliers still expect to be paid on time.\nFor those who've managed to reduce late payments, what made the biggest difference?\nStricter payment terms, deposits, automated reminders, or simply getting better at following up?\nI'm curious about what actually works without damaging customer relationships.",
+       "url": "https://www.reddit.com/r/smallbusiness/comments/1y96p2m/",
+       "community": "r/smallbusiness",
+       "date": "2026-11-30T12:15:43.000Z",
+       "score": 7,
+       "comments": 71
+      },
+      {
+       "id": "r17",
+       "source": "reddit",
+       "title": "Overdue payments and no reaction",
+       "text": "So, I have two clients here in Belgium, in the Flemish region, who haven’t paid their latest invoices. I’ve tried contacting them, but they don’t answer my calls or WhatsApp messages. I’ve also tried calling them through WhatsApp and their regular mobile numbers, but still no response.\nI honestly don’t know what the problem might be. What would your approach be in this situation? Considering that I’ve tried calling and messaging them several times without getting any response, what would you suggest I do next?\nOne of these clients is already two months overdue with their invoices.",
+       "url": "https://www.reddit.com/r/BEFreelance/comments/1y7u53k/",
+       "community": "r/BEFreelance",
+       "date": "2026-11-28T19:21:04.000Z",
+       "score": 9,
+       "comments": 13
+      },
+      {
+       "id": "r18",
+       "source": "reddit",
+       "title": "Freshbooks has been offline for nearly 24 hours. Then I got this...",
+       "text": "\"Across businesses and platforms of all kinds, cyber issues have risen sharply this holiday season. We simply want to let you know what happened recently at FreshBooks and how we responded. First and most importantly: no action is needed on your part at this time.\nWhat happened?\nOn December 17, 2026, we identified a security threat attempting to target our system. We took action to isolate the systems as a precaution and our team is working around the clock to restore service. We are also completing a full review of what happened.\nWe recognize that you rely on FreshBooks to run your business, and the inconvenience this disruption may have caused.\nWhat we know so far\nThe security of your data is our top priority. When we identify a potential threat, we act quickly, including taking FreshBooks offline to secure our systems. Based on what we’ve confirmed to date, we have no indication that information on your account was impacted.\nWhat are we doing?\nWe continue to monitor our syst…",
+       "url": "https://www.reddit.com/r/cybersecurity/comments/1yo240m/",
+       "community": "r/cybersecurity",
+       "date": "2026-12-18T18:06:08.000Z",
+       "score": 52,
+       "comments": 19
+      },
+      {
+       "id": "r19",
+       "source": "reddit",
+       "title": "What tools do freelancers and small businesses use to create invoices and quotations?",
+       "text": "I've noticed that many freelancers and small businesses don't need a complete accounting or ERP system. Sometimes they just need a quick way to create a professional invoice, quotation, payment receipt or purchase order.\nAs a developer from India, I started building a free browser-based tool to solve this problem.\nSome things I focused on:\nCreate GST invoices and quotations.\nGenerate payment and receipt vouchers.\nCreate proforma invoices and purchase orders.\nDownload professional-looking documents as PDFs.\nNo registration or login required.\nI'm trying to keep it simple for people who don't need complicated accounting software just to prepare a business document.\nI'd love to hear from freelancers, small business owners and accountants:\nWhich business documents do you create most frequently?\nWhat frustrates you about existing invoice generators?\nWhat features would make a free document generator genuinely useful?\nDisclosure: I'm the developer building this tool. Happy to sh…",
+       "url": "https://www.reddit.com/r/IndiaBusiness/comments/1xz7xay/",
+       "community": "r/IndiaBusiness",
+       "date": "2026-11-18T06:13:06.000Z",
+       "score": 1,
+       "comments": 4
+      },
+      {
+       "id": "r21",
+       "source": "reddit",
+       "title": "How long do your invoices actually sit unpaid, and what finally gets them paid?",
+       "text": "For owners here: how long do invoices really sit past their terms, and when one goes stale, what is the thing that actually gets it paid: the reminder, the phone call, late fees, something else?",
+       "url": "https://www.reddit.com/r/smallbusiness/comments/1yhyual/",
+       "community": "r/smallbusiness",
+       "date": "2026-12-11T01:09:41.000Z",
+       "score": 0,
+       "comments": 41
+      },
+      {
+       "id": "r22",
+       "source": "reddit",
+       "title": "Small business owners in India, how do you manage pending customer payments?",
+       "text": "I'm a software developer exploring a potential solution for small businesses.\nI'm curious about how you currently manage outstanding payments, monthly fees, invoice reminders and customer follow-ups.\nDo you use Excel, WhatsApp, accounting software or something else? Is manually following up with customers a significant problem for your business?\nI'm not selling anything right now. Just trying to understand whether this is a problem worth solving.",
+       "url": "https://www.reddit.com/r/IndiaBusiness/comments/1y7f8t5/",
+       "community": "r/IndiaBusiness",
+       "date": "2026-11-28T06:31:37.000Z",
+       "score": 3,
+       "comments": 12
+      },
+      {
+       "id": "r23",
+       "source": "reddit",
+       "title": "I spent 11 years chasing late payments. Now I'm building a tool to deal with them.",
+       "text": "I worked in accounts receivable and collections for 11+ years. Every company handled late payments the same way: spreadsheets, copy pasted emails, and reminders that got forgotten when the month got busy.\nI'm building ClearLedger, a SaaS product for late payments. It's early and still in progress, so I won't pretend it's finished.\nSite: https://clearledgernow.in/\nTwo questions for the founders here:\nWhat would make you trust a tool to handle your customers who pay late?\nIs it clear from the site who this is for?",
+       "url": "https://www.reddit.com/r/saasbuild/comments/1yieutx/",
+       "community": "r/saasbuild",
+       "date": "2026-12-11T15:54:25.000Z",
+       "score": 0,
+       "comments": 3
+      },
+      {
+       "id": "r24",
+       "source": "reddit",
+       "title": "FreshBooks down?",
+       "text": "Just me? Can’t login.",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1yn55fe/",
+       "community": "r/freshbooks",
+       "date": "2026-12-17T15:19:24.000Z",
+       "score": 8,
+       "comments": 20
+      },
+      {
+       "id": "r25",
+       "source": "reddit",
+       "title": "Would you pay for a simple invoicing tool for small businesses? Looking for honest feedback before we build",
+       "text": "Hey everyone,\nMy friend and I are university students planning our first startup, and we want to validate the idea before building anything.\nThe idea: a simple subscription website that helps small businesses and freelancers:\n- Create professional invoices in seconds\n- Send automatic reminders to clients who pay late\n- See who's paid and who hasn't at a glance\nThe goal is something much simpler than full accounting software like QuickBooks or Xero, just for invoicing and getting paid.\nWe'd love your honest thoughts:\nWould you (or businesses you know) actually use this?\nWhat would make it worth paying for monthly?\nWhat would make you NOT use it?\nAny tools we should know about that already do this well?\nWe're not selling anything yet, there's no link. Just trying to learn. Roasts welcome!",
+       "url": "https://www.reddit.com/r/SideProject/comments/1y5svyk/",
+       "community": "r/SideProject",
+       "date": "2026-11-26T05:22:12.000Z",
+       "score": 0,
+       "comments": 21
+      },
+      {
+       "id": "r27",
+       "source": "reddit",
+       "title": "My client isn't paying me money and comes up with new excuses everyday",
+       "text": "I delivered my client project he was looking for but now he comes up with new excuses everytime since 2 weeks+ like i am out of town , i am busy due to lot of customer or this or that.\ni ask him to just pay then he gave me a bug (with no proof) i couldn't reproduce and now just dont care replying.\nI hate Indian clients man. What can I do tho to get my money now he seems to care least. I setup everything as he asked and all business he asked for. Also do note he is repetitive client did pay me for small low ticket tasks previously on time only on large task he is playing these games.",
+       "url": "https://www.reddit.com/r/TwentiesIndia/comments/1ybr3cn/",
+       "community": "r/TwentiesIndia",
+       "date": "2026-12-03T10:47:53.000Z",
+       "score": 2,
+       "comments": 10
+      },
+      {
+       "id": "r28",
+       "source": "reddit",
+       "title": "How do you get clients to pay before everyone disappears for holidays?",
+       "text": "Every December the same story repeats itself. Work gets done, invoices sent out and the client goes quiet until \"after New Year\". Meanwhile, our own bills don't take a holiday!\nSo I'm curious what actually works for you?\nDo you send invoices earlier in December?\nOffer a small discount for paying early? or add a late payment fee?\nAsk for deposits upfront for December works?\nOr like me, just accept the January a month when money comes in?\nWould love to hear the good practices specially from services businesses",
+       "url": "https://www.reddit.com/r/smallbusiness/comments/1ychmbs/",
+       "community": "r/smallbusiness",
+       "date": "2026-12-04T06:55:49.000Z",
+       "score": 10,
+       "comments": 79
+      },
+      {
+       "id": "r29",
+       "source": "reddit",
+       "title": "When does chasing unpaid invoices cross the line into small claims territory?",
+       "text": "Running a small service business and had a client go silent on a $2,400 invoice. We've sent three follow-ups over six weeks, been polite, tried calling. No response. At what point do other business owners here escalate? Does filing small claims make sense before you've hit a certain threshold? And is there a step between sending reminders and filing a claim that actually works?",
+       "url": "https://www.reddit.com/r/Ask_SmallBiz/comments/1yauw0d/",
+       "community": "r/Ask_SmallBiz",
+       "date": "2026-12-02T10:07:44.000Z",
+       "score": 1,
+       "comments": 5
+      },
+      {
+       "id": "r30",
+       "source": "reddit",
+       "title": "So what's everybody moving to after this is all sorted out?",
+       "text": "I've done trials of pretty much all of the cloud ones and Freshbooks (until a couple of days ago) sucked the least.\nXero, Wave, QBO...Anything better?",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1yo41cv/",
+       "community": "r/freshbooks",
+       "date": "2026-12-18T19:26:50.000Z",
+       "score": 3,
+       "comments": 19
+      },
+      {
+       "id": "r31",
+       "source": "reddit",
+       "title": "Invoicing Software for Film Freelancers",
+       "text": "Hey folks. Curious what you’re all using for your invoicing and expense tracking needs, and if you’re happy with it?\nI’ve been using Wave for a few years and generally happy with it but the price is going up again next year ($249 USD/year) so I’m keeping my eyes peeled for reliable alternatives. Main features I’m interested in are automated follow up emails for late payments and receipt scanning/sorting of daily expenses.\nThanks!",
+       "url": "https://www.reddit.com/r/LocationSound/comments/1ynxqwp/",
+       "community": "r/LocationSound",
+       "date": "2026-12-18T15:08:37.000Z",
+       "score": 3,
+       "comments": 29
+      },
+      {
+       "id": "r32",
+       "source": "reddit",
+       "title": "Unresponsive buyer with unpaid invoice",
+       "text": "Location: Ontario, Canada\nIn April 2025 I entered into a lease-to-own agreement with a buyer for two brand-new, custom-built portable washroom trailers. He paid a $20,000 deposit into my bank account as the initial security/contract deposit.\nWe met in person and I handed him a set of keys so he could pick up the trailers and begin the six-month lease-to-own term under the agreement. The trailers were parked in Windsor at the time; he picked them up and relocated them to Kingston.\nThe agreement states that this is a final sale on a lease-to-own basis. Once the agreement is signed and delivery is made, the equipment is not subject to return, refund, or cancellation. The buyer is required to inspect the equipment upon delivery and has five business days to report any defects. Failure to notify the seller within that period constitutes acceptance of the equipment in its current condition.\nAbout a week after pickup, the buyer contacted me claiming the equipment was broken and asked why I h…",
+       "url": "https://www.reddit.com/r/legaladvicecanada/comments/1yocpqh/",
+       "community": "r/legaladvicecanada",
+       "date": "2026-12-19T02:19:57.000Z",
+       "score": 5,
+       "comments": 8
+      },
+      {
+       "id": "r33",
+       "source": "reddit",
+       "title": "How would I,16 year old,receive payment from clients without involving my parents?",
+       "text": "I'm a 16 year old guy and I wanna make some easy money on the side.\nAlthough I am interested in getting a job,I've had no luck finding one in my area that would be willing to hire me.\nI'm fairly decent at traditional art, okayish at digital and I suck at animation (for now) ,so I think profiting of that would be a good idea.\nI have the necessary tools,as well as skills,but I am lacking a way to get paid by potential clients.\nMy parents are good people,they just borrow some money from me at times,and I wanted some money that wouldn't risk getting borrowed and allowed me to spend it as I wish\nAre there any apps that would allow me to receive money without involving my parents?",
+       "url": "https://www.reddit.com/r/teenagers4real/comments/1ynbhv9/",
+       "community": "r/teenagers4real",
+       "date": "2026-12-17T19:36:13.000Z",
+       "score": 3,
+       "comments": 11
+      },
+      {
+       "id": "r34",
+       "source": "reddit",
+       "title": "UK client has gone silent and won't pay an overdue invoice. What would you do next?",
+       "text": "I run a small marketing consultancy in the UK (limited company) and have been on a monthly retainer with a financial services firm for most of this year. Email campaigns, templates, strategy work, lead generation.\nSince early November the client has gone quiet. The CEO, who has always been my main contact, stopped replying to my WhatsApps, even though I can see he's active elsewhere. I did no work for them in November because nothing was coming back from his side.\nThe October invoice was emailed on 30 October to their admin contact with the CEO in CC. I chased it at the end of November and heard nothing. On 1 December I emailed them both, asking directly whether they want to pause or end the retainer and asking for the invoice to be paid. No reply.\nNobody else at the company is engaging either. They hired an operations manager in October who was meant to handle marketing with me, but we were never introduced. There's also a new COO who I emailed about the situation and he’s also ignor…",
+       "url": "https://www.reddit.com/r/smallbusinessuk/comments/1ycnlz9/",
+       "community": "r/smallbusinessuk",
+       "date": "2026-12-04T13:02:59.000Z",
+       "score": 41,
+       "comments": 74
+      },
+      {
+       "id": "r35",
+       "source": "reddit",
+       "title": "Has anyone automated the process of chasing unpaid invoices?",
+       "text": "Checking which clients have paid and following up with those who haven't feels like something that should be automated by now.\nI'm thinking about setting up a workflow where Claude checks incoming payments against outstanding invoices and drafts follow-up emails when a payment is overdue.\nI'd use Meow MCP for the banking side so Claude can access transaction data and check which payments have come in.\nHas anyone built something similar?\nDo you let the reminders go out automatically or still review them before sending?",
+       "url": "https://www.reddit.com/r/AiAutomations/comments/1yb4rnq/",
+       "community": "r/AiAutomations",
+       "date": "2026-12-02T17:28:08.000Z",
+       "score": 2,
+       "comments": 12
+      },
+      {
+       "id": "r36",
+       "source": "reddit",
+       "title": "New fear for those us with the Late Payment glitch",
+       "text": "I have the glitch where I’m being told that my Sep, Oct, and Nov payments were late. I didn’t make an August payment because Mohela said my payment that month was $0 as they were recalculating my payment amount. On FSA it says August was a missed payment (not strictly true) and Sep, Oct and Nov were late…..but what if for some reason FSA thought my Sep payment was a late Aug payment? And my Oct payment a late Sep payment?? Etc. Could this be the source of the problem? Do other people in this situation have a month with a missed payment immediately prior?\nI stayed on the phone line for two hours to speak to a Mohela advanced agent, and he told me that my account is in good standing and he checked the national database and said all my payments were reported.",
+       "url": "https://www.reddit.com/r/PSLF/comments/1yksv9c/",
+       "community": "r/PSLF",
+       "date": "2026-12-14T17:33:47.000Z",
+       "score": 11,
+       "comments": 22
+      },
+      {
+       "id": "r37",
+       "source": "reddit",
+       "title": "Built an invoicing tool for freelancers — looking for feedback from the community",
+       "text": "Hey everyone,\nI’ve been working on WalletPay, an invoicing and payment management platform designed for freelancers, independent contractors, and service professionals.\nThe idea came from wanting to make the invoicing process simpler without adding another monthly software subscription.\nWith WalletPay, you can:\nCreate and send invoices\nManage clients\nTrack invoice statuses and payments\nReceive payments online\nKeep up with your revenue\nWe’re currently in beta, and I’m looking to get feedback from people who regularly invoice clients.\nI’d especially love to hear what features you find most useful, what’s missing from existing invoicing platforms, and what would make you switch to something new.\nIf anyone is interested in trying it out, here’s the website:\nhttps://walletpayapp.com\nAppreciate any honest feedback!",
+       "url": "https://www.reddit.com/r/Invoice/comments/1y9f68r/",
+       "community": "r/Invoice",
+       "date": "2026-11-30T18:08:23.000Z",
+       "score": 1,
+       "comments": 7
+      },
+      {
+       "id": "r38",
+       "source": "reddit",
+       "title": "Contractor paid in full but won't send the invoice, what to do?",
+       "text": "A contractor has recently carried out works on my garden (tiling). The works were completed on 27 November, and I have paid the full amount by bank transfer. He has stated on several occasions since that he would send me an invoice, but I haven't received it.\nThe quotation, which was sent to me via WhatsApp, states that I would receive a \"full invoice on completion with 10 years guarantee on all our works\". However he has just sent me a voice message stating that there was no VAT charged on my job. Like what the f*?\nI just want it closed out properly. Thanks",
+       "url": "https://www.reddit.com/r/AskIreland/comments/1ylbyc9/",
+       "community": "r/AskIreland",
+       "date": "2026-12-15T09:06:14.000Z",
+       "score": 19,
+       "comments": 61
+      },
+      {
+       "source": "reddit",
+       "title": "Price Increase again",
+       "text": "Just got the email. Was paying 250.00 / year and now it’s going to be 324.00 / year.\nFreshBooks say it’s so they can continue to innovate but in the past 5 years they haven’t changed anything!\nI am looking for alternatives.",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1ym4h6h/",
+       "community": "r/freshbooks",
+       "date": "2026-12-16T08:14:58.000Z",
+       "score": 6,
+       "comments": 12,
+       "id": "r65"
+      },
+      {
+       "source": "reddit",
+       "title": "QuickBooks Online for freelancers: when is Simple Start worth $38 a month?",
+       "text": "For a freelancer with a few clients, QuickBooks Online is worth paying for when it makes keeping the books and working with an accountant easier. If you only need somewhere to record income and send occasional invoices, start cheaper.\nThis is a researched comparison of the US plans and USD prices checked on November 16, 2026, not a hands-on review. Other countries have different plans and terms.\nYou might not need Simple Start\nQuickBooks now has a permanent Free plan, separate from its paid-plan trial. It connects one bank account and normally allows two invoices a month. Intuit says qualifying users who enable QuickBooks Payments can send unlimited invoices, but Payments requires approval and has processing fees. Don't choose a payment processor just to remove an invoice limit without checking those costs.\nFree has no accountant access. Intuit's pricing page also says it doesn't include mobile app access or third-party integrations. Those restrictions matter more than the subscri…",
+       "url": "https://www.reddit.com/r/softwaresworthpaying/comments/1xxfcna/",
+       "community": "r/softwaresworthpaying",
+       "date": "2026-11-16T03:46:25.000Z",
+       "score": 2,
+       "comments": 2,
+       "id": "r66"
+      },
+      {
+       "source": "reddit",
+       "title": "FreshBooks raising rates yet again",
+       "text": "How many damn times do they have to raise their rates and or credit card fees. So dang frustrating. Gonna cost me $150-$200 per month just because they want to. Been with them about 12 years, definitely looking for other options. I use to love FreshBooks, but WTF are they getting so greedy? Were they bought by PE?",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1toud82/",
+       "community": "r/freshbooks",
+       "date": "2026-05-27T04:06:40.000Z",
+       "score": 15,
+       "comments": 26,
+       "id": "r67"
+      },
+      {
+       "source": "reddit",
+       "title": "How much do you actually charge per client per month for full service bookkeeping? Nobody talks about this openly",
+       "text": "I feel like pricing is this weird taboo in our industry where everyone has a number but nobody shares it. So I'll go first and hopefully other people will too because I genuinely want to know if I'm in the right range.\nI charge between $400 and $800 per month depending on transaction volume and complexity. Ecommerce clients are on the higher end because they have way more transactions and inventory to deal with. Service businesses like consultants and law firms are on the lower end because their books are simpler. I manage about 20 clients total as a solo bookkeeper with one part time contractor who helps with data entry.\nThe thing that prompted this post is I keep seeing people in this sub mention they do full bookkeeping for like $200 a month and I genuinely cannot figure out how that's sustainable. When I say full bookkeeping I mean categorization, reconciliation, monthly close, financial statements, and at least some level of client communication. That takes me about 5 to 6 hour…",
+       "url": "https://www.reddit.com/r/QuickBooksHacks/comments/1tjljqs/",
+       "community": "r/QuickBooksHacks",
+       "date": "2026-05-21T14:04:37.000Z",
+       "score": 16,
+       "comments": 13,
+       "id": "r68"
+      },
+      {
+       "source": "reddit",
+       "title": "How much do you pay for bookkeeping services",
+       "text": "Curious what anyone else pays for bookkeeping services. In my area I've seen $300 per month for basic services including a QBO subscription. I have paid as much as $250 but service was lacking - not timely, didn't do basic things like file sales tax. What does anyone else pay and what do they expect to receive? What additional services could I contract my bookkeeper for that may be worthwhile... in their pervue and could unload me as a solopreneur?",
+       "url": "https://www.reddit.com/r/smallbusinessowner/comments/1ylm9fy/",
+       "community": "r/smallbusinessowner",
+       "date": "2026-12-15T17:40:10.000Z",
+       "score": 0,
+       "comments": 29,
+       "id": "r69"
+      },
+      {
+       "source": "reddit",
+       "title": "\"QuickBooks Free\" for solo businesses. Anyone using it?",
+       "text": "I have been recommending QB Ledger to my basic clients. I am just now learning about QB Free. Has anyone been using it? What is your experience with it?\nYou can only connect 1 bank account and it says no accountant user access. The 1 bank account rules out pretty much everyone I work with, though.\nhttps://quickbooks.intuit.com/oa/online/free/",
+       "url": "https://www.reddit.com/r/Bookkeeping/comments/1xi7jmy/",
+       "community": "r/Bookkeeping",
+       "date": "2026-10-29T02:04:19.000Z",
+       "score": 12,
+       "comments": 18,
+       "id": "r70"
+      },
+      {
+       "source": "reddit",
+       "title": "[Hiring]: Experienced QuickBooks Bookkeeper (Flat Monthly Fee)",
+       "text": "I recently started a small service business and am looking for an experienced, reliable QuickBooks bookkeeper to help clean up, organize, and maintain my books on a long-term basis.\nWe're still a small operation with 1 W-2 employee and several 1099 contractors, so this is not a full-time position. I'm looking for someone affordable and dependable who can work independently for a flat monthly fee.\nWhat I need help with:\nClean up and organize my existing QuickBooks accounts.\nReconcile bank accounts, credit cards, and transactions to ensure everything is accurate.\nIntegrate/sync our CRM with QuickBooks and make sure transactions are recorded correctly without duplicates.\nTrack income, expenses, materials, and subcontractor costs by individual project/job in QuickBooks.\nMake sure project profitability and job costing are tracked accurately.\nCategorize transactions properly and keep financial records organized.\nKeep books updated at least once a week.\nPerform monthly reconciliati…",
+       "url": "https://www.reddit.com/r/VirtualAssistant/comments/1xtl57p/",
+       "community": "r/VirtualAssistant",
+       "date": "2026-11-11T15:47:32.000Z",
+       "score": 0,
+       "comments": 22,
+       "id": "r71"
+      },
+      {
+       "source": "reddit",
+       "title": "FreshBooks for freelancers: when is Plus worth $43 a month?",
+       "text": "FreshBooks makes the most sense when client billing involves more than sending an invoice. If you regularly agree on a scope, log hours, collect reimbursable expenses and assemble the bill, keeping that work together could justify paying. For a few fixed-price invoices, the case is much weaker.\nThis is a researched assessment of the current US plans and documentation, not a hands-on review.\nThe proposal changes the price\nThe regular US month-to-month prices, before tax, are:\nLite: $23 a month, with 5 billable clients.\nPlus: $43 a month, with 50 billable clients.\nPremium: $70 a month, with unlimited billable clients.\nThe pricing page currently displays both those regular prices and a Black Friday offer: 90% off for four months, bringing them to $2.30, $4.30 and $7 a month during the offer. Judge the subscription at the regular price. Payment-processing fees are separate.\nLite already includes unlimited time tracking, expenses, estimates and invoices. Plus adds proposals, e-sign…",
+       "url": "https://www.reddit.com/r/softwaresworthpaying/comments/1xz7s9g/",
+       "community": "r/softwaresworthpaying",
+       "date": "2026-11-18T06:04:51.000Z",
+       "score": 1,
+       "comments": 4,
+       "id": "r72"
+      },
+      {
+       "source": "reddit",
+       "title": "How much should Indian freelance bookkeepers actually charge US clients in 2026?",
+       "text": "I see this constantly — someone learns QBO, goes on Upwork, and charges $5-8/hour because \"that's what other Indian bookkeepers charge.\" They get a client, work 30-40 hours a month, earn $150-200 after platform cuts and conversion fees. That's less than a decent job in India. And now the client thinks that's what bookkeeping costs. Good luck raising that rate later.\nMeanwhile US-based freelance bookkeepers charge $25-75/hour for the same work. Monthly retainers for US small businesses run $300-$2,500 depending on complexity. Even at the low end — $300/month for a simple client — that's ₹25,000 for maybe 5-6 hours of work.\nThe difference isn't skill. It's positioning.\nThe $5/hour person's profile says \"I will do your bookkeeping at affordable rates.\" The $25/hour person says \"I specialize in ecommerce bookkeeping for Shopify sellers on QBO — Stripe reconciliation, inventory tracking, monthly close, CPA-ready books.\"\nOne sounds like cheap labor. The other sounds like someone who und…",
+       "url": "https://www.reddit.com/r/LearnUSAccounting/comments/1ug6xbd/",
+       "community": "r/LearnUSAccounting",
+       "date": "2026-06-26T13:30:17.000Z",
+       "score": 12,
+       "comments": 14,
+       "id": "r73"
+      },
+      {
+       "source": "reddit",
+       "title": "Do I really need QuickBooks as a freelancer",
+       "text": "A lot of freelancers think they need full accounting software, but most actually just need a clear profit and loss to understand income and expenses. If you are not managing inventory or payroll, complex tools can add stress without much benefit. Starting simple often gives more clarity than trying to do everything at once.",
+       "url": "https://www.reddit.com/r/smallbusiness/comments/1r4mwr7/",
+       "community": "r/smallbusiness",
+       "date": "2026-02-14T15:06:30.000Z",
+       "score": 1,
+       "comments": 27,
+       "id": "r74"
+      },
+      {
+       "source": "reddit",
+       "title": "Price raise again!?",
+       "text": "Was 33$ / month as intro. Then went to 38. Now they say they are raising it to 43.\nI’m running bc a very small and low revenue business on there. This feels ridiculous.\nThoughts? Alternatives? Feel like I’m a captured client at this point. The software isn’t really that good.\nWondering if there are cheaper alternatives. All I do is track expenses and email a small amount of invoices. It is a SMALL business and I’m feeling hijacked.",
+       "url": "https://www.reddit.com/r/freshbooks/comments/1r1cwga/",
+       "community": "r/freshbooks",
+       "date": "2026-02-10T20:55:28.000Z",
+       "score": 5,
+       "comments": 12,
+       "id": "r75"
+      },
+      {
+       "source": "reddit",
+       "title": "Is quickbooks job costing worth it for a small business like me",
+       "text": "Background: I’m a general contractor working on a “cost plus” model. I keep everything pretty transparent with my clients. I save all receipts in a folder, and at the end of a job I total up materials, my labor, and subcontractor labor hours, then mark everything up 15%. Pretty simple system.\nUsually I have 1–5 jobs running at a time, ranging from full house additions to smaller bathroom remodels.\nRight now I run QuickBooks Simple Start, and it works well for the bookkeeping side of things. The only reason I’m considering upgrading to QuickBooks Plus is for the job costing feature.\nI know that would take more work on my end to set up and maintain compared to my current “shoebox of receipts” method.\nFor other contractors or small construction businesses: do you actually use the job costing feature in QuickBooks Plus, and has it been worth it for you? Or do you stick with something simpler?",
+       "url": "https://www.reddit.com/r/Contractor/comments/1rooj5g/",
+       "community": "r/Contractor",
+       "date": "2026-03-09T02:48:57.000Z",
+       "score": 11,
+       "comments": 43,
+       "id": "r76"
+      },
+      {
+       "source": "reddit",
+       "title": "7 FreshBooks Alternatives for Small Businesses",
+       "text": "These FreshBooks alternatives are some of the best accounting software on the market. Each provides accounting and bookkeeping features that help small businesses. Here’s a list of the top seven picks:\n1. Invoice Simple\nWhy Choose Invoice Simple? It’s great for freelancers, entrepreneurs, and small businesses that want easy invoicing software. This platform creates elegant, customized invoices and estimates that are quick and easy to access from any device.\nWith its user-friendly interface, Invoice Simple lets users add photos, set payment terms, and apply discounts with ease. It’s the standout choice for those wanting to manage their invoicing on the go.\nInvoice Simple Pricing:\nEssentials Plan. $4.99 per month or $69.99 per year.\nPlus Plan. $13.49 per month or $134.99 per year.\nPremium Plan. $19.99 per month or $199.99 per year.\nCore Features:\nEasy Customization. Tailor invoices and estimates and add custom payment terms.\nUser-Friendly. The interface is straightforward, a…",
+       "url": "https://www.reddit.com/r/invoice_simple_app/comments/1xke4im/",
+       "community": "r/invoice_simple_app",
+       "date": "2026-10-31T16:09:09.000Z",
+       "score": 2,
+       "comments": 2,
+       "id": "r77"
+      },
+      {
+       "source": "reddit",
+       "title": "Moving 50 Clients from QBD to QBO. Worth the Cost?",
+       "text": "I had an interesting conversation yesterday with someone who operates an established bookkeeping and tax practice, and I’m curious how other firms have approached this.\nThey’re currently using QuickBooks Desktop to manage approximately 50 client companies, with remote access through a VPN when needed. It’s not the most convenient setup, but it works, and they’re not paying for 50 individual QBO subscriptions.\nThey’re considering transitioning to QuickBooks Online, but the subscription costs are giving them pause.\nAssuming approximately $38/month for Simple Start, that’s $1,900/month or $22,800 annually just to maintain those 50 companies. A handful of clients also carry inventory, so they’d likely need a higher-tier subscription.\nThe other consideration is client access. Under their current setup, the firm maintains control of the books, and most clients don’t access the accounting software themselves. They handle both bookkeeping and tax preparation for many of these businesses a…",
+       "url": "https://www.reddit.com/r/Bookkeeping/comments/1xynw7x/",
+       "community": "r/Bookkeeping",
+       "date": "2026-11-17T15:49:58.000Z",
+       "score": 28,
+       "comments": 97,
+       "id": "r78"
+      },
+      {
+       "source": "reddit",
+       "title": "What are the best FreshBooks alternatives for small businesses?",
+       "text": "I’ve been using FreshBooks, but I’m thinking about switching and wanted to see what other people recommend.\nI’m looking for software that offers invoicing, expense tracking, reporting, and basic accounting without getting too expensive or complicated. Good customer support and an easy to use interface are also important.\nIf you’ve moved away from FreshBooks, what did you switch to and why? Have you found an alternative that works better for your business?",
+       "url": "https://www.reddit.com/r/Invoice/comments/1uifs9f/",
+       "community": "r/Invoice",
+       "date": "2026-06-29T02:20:46.000Z",
+       "score": 4,
+       "comments": 18,
+       "id": "r79"
+      },
+      {
+       "source": "reddit",
+       "title": "I replaced my $30/month QuickBooks bill (and 3 other apps) with a free iPhone app for solo photographers & videographers",
+       "text": "If you run a solo photography or videography business, you're probably paying for an accounting subscription you barely touch, plus juggling separate apps for golden hour, maps, shot lists, and client prep.\nI built Umbra so solo creatives can run their entire booking-to-tax-time workflow from their iPhone with zero monthly SaaS overhead:\n- Quotes that invoice themselves: Build a quote with a deposit and scheduled instalments (e.g., deposit on acceptance, instalment 60 days out, balance 14 days before). Each stage automatically turns into a clean PDF invoice when it's due.\n- Camera receipt scanning & tax packs: Snap receipts directly into your expense log, track revenue and profit against your financial year goal, and export a tidy tax-time pack for your accountant.\n- Pre-configured for 6 regions: Currency, tax names (GST/VAT), tax rates, and financial years are built in for the US, Canada, UK, Ireland, Australia, and New Zealand.\n- Shoot-day execution: Also includes offline golde…",
+       "url": "https://www.reddit.com/r/Solopreneur/comments/1xxzshv/",
+       "community": "r/Solopreneur",
+       "date": "2026-11-16T20:10:15.000Z",
+       "score": 1,
+       "comments": 5,
+       "id": "r80"
+      }
+     ]
+    },
+    {
+     "t": "build"
+    }
+   ],
+   "patch": "root = Hunt(\"Invoice reminders for freelancers\", [lenses, talk, money, fresh, next])\n$view = \"money\"\nmoney = View(\"money\", $view, [money1_root])\nmoney1_root = Money([money1_b1, money1_b2, money1_b3], [money1_s1, money1_s2, money1_s3, money1_s4, money1_s5, money1_s6], [money1_f1, money1_f2, money1_f3, money1_f4], \"Nobody states what a late invoice actually costs them in hours or money, and nobody says what they would pay for chasing alone, separate from invoicing software.\", \"How many hours did you spend chasing overdue invoices last month, and what is that worth to you?\")\nmoney1_b1 = Proof(\"r11\", \"Would you pay $29 month for a tool that automatically chases your overdue invoices?\", \"A founder testing $29/month for automated chasing, with no verdict in the thread.\")\nmoney1_b2 = Proof(\"r72\", \"Plus: $43 a month, with 50 billable clients.\", \"The ceiling: full invoicing software with reminders built in costs $43/month.\")\nmoney1_b3 = Proof(\"r66\", \"QuickBooks Online Simple Start worth $38 a month\", \"Another anchor for what a freelancer pays for invoicing plus books.\")\nmoney1_s1 = Proof(\"r31\", \"the price is going up again next year ($249 USD/year)\", \"A film freelancer paying $249/year for Wave, mainly wanting automated follow-up emails.\")\nmoney1_s2 = Proof(\"r65\", \"Was paying 250.00 / year and now it's going to be 324.00 / year.\", \"FreshBooks users pay $250-324/year and resent every increase.\")\nmoney1_s3 = Proof(\"r67\", \"Gonna cost me $150-$200 per month just because they want to.\", \"Long-time FreshBooks user paying $150-200/month, actively looking to leave.\")\nmoney1_s4 = Proof(\"r75\", \"Was 33$ / month as intro. Then went to 38. Now they say they are raising it to 43.\", \"A very small business paying $43/month just to track expenses and email a few invoices.\")\nmoney1_s5 = Proof(\"r69\", \"I have paid as much as $250 but service was lacking\", \"Some pay $250/month for bookkeeping that includes invoicing, and still chase.\")\nmoney1_s6 = Proof(\"r68\", \"I charge between $400 and $800 per month\", \"Bookkeepers charge $400-800/month, the top of what service businesses pay for money admin.\")\nmoney1_f1 = Proof(\"r45\", \"QuickBooks Online: Settings > Account and settings > Sales > Reminders.\", \"The free option to beat: accounting tools already ship scheduled reminders.\")\nmoney1_f2 = Proof(\"r43\", \"Put automatic reminders on every invoice: a friendly one a few days before it's due, one on the due date, and one a week after.\", \"The workflow people want is described in detail, and it is free inside their existing tools.\")\nmoney1_f3 = Proof(\"r13\", \"I'd rather not add another monthly subscription to my expenses unless there's a good reason.\", \"Freelancers start with free invoicing apps that already remind overdue customers.\")\nmoney1_f4 = Proof(\"r7\", \"Is anyone actually paying for a tool that chases automatically? Was it worth it?\", \"The demand question is asked directly, and the thread never answers with a price.\")"
   }
  ]
 }
