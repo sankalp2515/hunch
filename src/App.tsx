@@ -223,8 +223,14 @@ export function App() {
 
   useEffect(() => {
     const id = location.hash.slice(1);
+    const asked = new URLSearchParams(location.search).get("q")?.trim();
     if (id === "sample") void start("", true);
     else if (id) reopen(id);
+    else if (asked) {
+      history.replaceState(null, "", location.pathname);
+      setInput(asked);
+      void start(asked);
+    }
     return () => abort.current?.abort();
     // Runs once, on load.
   }, []);
@@ -280,7 +286,7 @@ export function App() {
     <HuntCtx.Provider value={ctx}>
       <div className={`app${started ? " started" : ""}`}>
         <header className="top">
-          <a className="brand" href="./" onClick={(e) => { e.preventDefault(); history.replaceState(null, "", location.pathname); location.reload(); }}>hunch</a>
+          <a className="brand" href="/">hunch</a>
           {!started && <span className="tagline">Who to ask before you build it</span>}
         </header>
 
