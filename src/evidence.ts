@@ -132,34 +132,58 @@ export const says = (text: string, word: string) => {
 };
 
 /**
- * Leaving a tool is not complaining about it. "We switched from Jira", "we cancelled our Jira subscription" and
+ * Leaving a tool is not complaining about it. "We switched from Jira", "we dumped Jira", "we're off Jira" and
  * "we don't use Jira" say the writer is not a user. "I hate updating Jira" and "we never fill in Jira" are users in pain,
- * often the best people to ask, so they count as mentions.
+ * often the best people to ask, so they count. Each pattern sits next to the name, so a "not" elsewhere in the sentence
+ * never turns a user into a leaver, and each mention in a sentence is judged on its own.
  */
-const LEFT_VERB = "(?:stopped|quit|ditched|dropped|abandoned|got rid of|cancell?ed|left|replaced|outgrew|moved on from|instead of|used to use|(?:switched|moved|migrated|went|came over)\\s+(?:off|away from|from|out of)|no longer (?:use|using|need|want|pay for)?|(?:don['’]?t|do not|doesn['’]?t|does not|never|won['’]?t|wouldn['’]?t|not)\\s+(?:even\\s+)?(?:use|using|used|want|need|touch|pay for|want to use|need to use))";
-/** Up to three words between the verb and the name, but never "to" or "with": "switched from Linear to Jira" left Linear, not Jira. */
-const FILL = "(?:(?!(?:to|with|by|into|onto|for|and|but)\\s)[\\p{L}\\p{N}'’]+\\s+){0,3}?";
 const esc = (w: string) => w.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const leftOf = (w: string) => new RegExp(`(?<!\\b(?:never|not|didn['’]?t|hasn['’]?t|haven['’]?t)\\s)\\b${LEFT_VERB}\\s+${FILL}${esc(w)}(?:e?s)?(?![\\p{L}\\p{N}])`, "iu");
-const goneOf = (w: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(w)}(?:e?s)?\\W{0,4}\\b(?:is |was |['’]s )?(?:gone|dead to (?:me|us)|history)\\b`, "iu");
-/** The sentence says the writer left this tool, or never used it. */
-const leaves = (s: string, w: string, all: string) => leftOf(w).test(s) || goneOf(w).test(all);
+/** The name itself, never its possessive: "we don't use Jira's AI features" is about a feature, not Jira. */
+const NAME = (w: string) => `${esc(w)}(?:e?s)?(?![\\p{L}\\p{N}'’])`;
+/** Up to three words between a verb and the name, but never "to" or "with": "replaced Linear with Jira" kept Jira. */
+const FILL = "(?:(?!(?:to|with|by|into|onto|for|and|but|from)\\s)[\\p{L}\\p{N}'’]+\\s+){0,3}?";
+/** "We haven't stopped using Jira" and "I never left Jira" are users. */
+const NOT_BEFORE = "(?<!\\b(?:never|not|haven['’]?t|hasn['’]?t|didn['’]?t|can['’]?t|let (?:us|me))\\s)";
+/** "Our clients don't use Jira" says nothing about the writer. */
+const SOMEONE_ELSE = "(?<!\\b(?:clients|customers|devs|developers|engineers|they|management|boss|wish we|wish i|if we|if i)\\s)";
+const LEAVES = (w: string) => [
+  `${NOT_BEFORE}\\b(?:stopped|quit|ditched|dumped|dropped|abandoned|killed|uninstalled|cancell?ed|left|leaving|replaced|outgrew|got rid of|moved on from|instead of|used to use|refuse to use|refused to use|no longer (?:use|using|on|need|pay for))\\s+${FILL}(?:our |the |my )?${NAME(w)}`,
+  `${NOT_BEFORE}\\b(?:switch\\w*|mov\\w*|migrat\\w*|went|came|got|get|getting)\\s+(?:[\\p{L}'’]+\\s+){0,3}?(?:off|away from|from|out of)\\s+(?:our |the |my )?${NAME(w)}`,
+  `(?:['’]re|\\bare|\\bam|\\bwere|\\bwas)\\s+(?:not on|off|done with|no longer on)\\s+${NAME(w)}`,
+  `${SOMEONE_ELSE}\\b(?:don['’]?t|do not|doesn['’]?t|does not|never|won['’]?t|will never|have never|not)\\s+(?:even\\s+|had to\\s+|been\\s+)?(?:use|using|used|want|need|touch|on)\\s+(?:our |the |any )?${NAME(w)}(?!\\s+(?:properly|correctly|right|well|enough|much))`,
+  `\\b${NAME(w)}[^.!?]{0,60}?\\b(?:so|and|but)\\s+(?:we|i)\\s+(?:dropped|ditched|dumped|killed|left|cancell?ed|uninstalled|replaced|got rid of|stopped using)\\s+it\\b`,
+  `\\bused\\s+${NAME(w)}\\s+(?:before|until)\\b`,
+].map((src) => new RegExp(src, "giu"));
+/** "Jira? Never again." splits into two sentences, so these short forms are read across the author's whole text. */
+const GONE = (w: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${NAME(w)}\\W{0,4}\\b(?:is |was |['’]s )?(?:gone|dead to (?:me|us)|history|never again)\\b`, "iu");
+
+/** Whether one sentence uses the name, only leaves it, or doesn't name it. Each mention is judged on its own. */
+function sentenceStance(s: string, w: string): "uses" | "against" | null {
+  const at = [...s.matchAll(new RegExp(`(?:^|[^\\p{L}\\p{N}])(${esc(w)}(?:e?s)?)(?![\\p{L}\\p{N}])`, "giu"))].map((m) => (m.index ?? 0) + m[0].length - m[1].length);
+  if (!at.length) return null;
+  const spans = LEAVES(w).flatMap((re) => [...s.matchAll(re)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length] as const));
+  return at.some((i) => !spans.some(([a, b]) => i >= a && i < b)) ? "uses" : "against";
+}
 
 /**
  * How the author's own words stand on a word: they use or want it, they left or refuse it, or they never name it.
- * A user who complains still counts as a user.
+ * A user who complains still counts as a user. A sentence where the author leaves wins over a passing mention,
+ * and a title never outweighs the body: "Jira alternatives?" over "We dropped Jira last month" is a leaver.
  */
 export function stanceOn(post: Post, words: string[]): { uses?: string; against?: string } {
+  const body = [post.text, ...(post.replies ?? []).filter((r) => r.by === "author").map((r) => r.text)].filter(Boolean);
+  const all = [post.title, ...body].join(" ");
+  const gone = words.find((w) => GONE(w).test(all));
+  let uses: string | undefined;
   let against: string | undefined;
-  // "Jira? Gone." splits into two sentences, so the short form is read across the author's whole text.
-  const all = ownWords(post).join(" ");
-  for (const s of ownWords(post).flatMap(sentences)) {
-    const named = words.filter((w) => says(s, w));
-    if (!named.length) continue;
-    if (named.some((w) => !leaves(s, w, all))) return { uses: s };
-    against ??= s;
+  for (const s of [...body.flatMap(sentences), ...sentences(post.title ?? "")]) {
+    for (const w of words) {
+      const st = sentenceStance(s, w);
+      if (st === "against" || (st && gone === w)) against ??= s;
+      else if (st === "uses") uses ??= s;
+    }
   }
-  return { against };
+  return against ? { against } : { uses };
 }
 
 /**
@@ -178,11 +202,16 @@ export function meets(post: Post, only: Only): { proof?: string; against?: strin
  */
 export function named(idea: string, extra: string[] = []): string[] {
   // A capital inside the idea is a name. At the start, or typed in lowercase, only a known tool counts, so "Sync" or "notes" never do.
-  const capitals = (idea.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).filter((w) => w.length > 2 && !/^(AI|API|SDK|UI|UX|LLM|App|Apps)$/.test(w));
+  // An idea typed in Title Case ("A Tool That Turns Meeting Notes Into Jira Tickets") has no telling capitals: only known names count.
+  const long = (idea.match(/\p{L}{4,}/gu) ?? []);
+  const titled = long.length >= 4 && long.filter((w) => /^\p{Lu}/u.test(w)).length / long.length >= 0.75;
+  // Short all-caps words are roles or acronyms ("PMs", "GPT"), not the product the idea depends on.
+  const capitals = titled ? [] : (idea.match(/(?<=\S\s+)[A-Z][\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).filter((w) => w.length > 2 && !/^[A-Z]{2,4}s?$/.test(w) && !/^(App|Apps)$/.test(w) && !NOT_A_TOOL.test(w) && !NOT_A_NAME.test(w));
   const known = (idea.match(/[\p{L}\p{N}+#.-]+/gu) ?? []).map((w) => w.replace(/[.]+$/, "")).flatMap((w) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? []);
   // Names the plan step read in the idea, such as "linear" in "notes into linear issues". Kept only when the idea really says them.
   // A product name is written as a name: "Linear", not "meeting". Ordinary words the plan step sometimes returns never count.
-  const read = extra.map((w) => w.trim()).filter((w) => w.length > 2 && w.length < 40 && /^[\p{Lu}\p{N}]/u.test(w) && says(idea, w) && !NOT_A_TOOL.test(w));
+  // One word, written as a name, never a plural like "Standups" or "Refunds" unless it is a known tool.
+  const read = extra.map((w) => w.trim()).filter((w) => w.length > 2 && w.length < 40 && /^[\p{Lu}\p{N}][\p{L}\p{N}.+#-]*$/u.test(w) && (!/[^s]s$/i.test(w) || KNOWN.some((k) => k.toLowerCase() === w.toLowerCase())) && says(idea, w) && !NOT_A_TOOL.test(w));
   const order = (w: string) => idea.toLowerCase().indexOf(w.toLowerCase());
   const fix = (w: string) => KNOWN.find((k) => k.toLowerCase() === w.toLowerCase()) ?? w;
   // What the idea itself shows comes first, so the plan step's reading can never push "Jira" aside.
@@ -191,7 +220,7 @@ export function named(idea: string, extra: string[] = []): string[] {
   return [...once([...known, ...capitals]).sort((a, b) => order(a) - order(b)), ...once(read).sort((a, b) => order(a) - order(b))];
 }
 /** Words an idea uses that are never a product, whatever a model says. */
-const NOT_A_TOOL = /^(ai|api|sdk|ui|ux|llm|apps?|tools?|notes?|tickets?|tasks?|issues?|meetings?|turns?|into|onto|from|with|for|team|people|users?|founders?|teams? of|data|email|emails|chat|calls?|docs?|files?|reports?|invoices?|clients?|customers?|projects?|items?|actions?|summaries|summary|platform|software|service|dashboard|assistant|agent|bot)$/i;
+const NOT_A_TOOL = /^(ai|api|sdk|ui|ux|llm|apps?|tools?|notes?|tickets?|tasks?|issues?|meetings?|turns?|into|onto|from|with|for|team|people|users?|founders?|teams? of|data|email|emails|chat|calls?|docs?|files?|reports?|invoices?|clients?|customers?|projects?|items?|actions?|summaries|summary|platform|software|service|dashboard|assistant|agent|bot|gen|wrapper|standups?|refunds?|budgeting|tool that)$/i;
 
 /** Tools a founder may type in lowercase or first, as in "jira tickets from notes". Words that are also ordinary English (Linear, Teams, Zoom) count only when capitalised mid-idea. */
 const KNOWN = ["Jira", "Asana", "Trello", "Notion", "Slack", "Confluence", "ClickUp", "Airtable", "GitHub", "GitLab", "Salesforce", "HubSpot", "Shopify", "Stripe", "QuickBooks", "Xero", "Zapier", "Figma", "Excel", "Discord", "WhatsApp", "Gmail", "Outlook", "Calendly", "Monday.com", "Basecamp", "Webflow", "WordPress"];

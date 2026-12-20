@@ -13,9 +13,9 @@ Paste these yourself. Nothing here has been posted or submitted.
 
 > Built Hunch for #BurnTheChat: type a startup idea, and instead of a chat answer you get the screen you need.
 >
-> It searches Reddit and HN through @monid_ai, reads the threads, and code checks every quote. Then OpenUI draws who to ask, whether your idea's premise holds (it separates "people have the problem" from "people want your tool"), and whether anyone already pays.
+> It searches Reddit and HN through @monid_ai, reads the threads, and code checks every quote. Then OpenUI draws who to ask, whether the tool your idea depends on shows up in their own words (it keeps "people have the problem" apart from "people use your tool"), and whether anyone already pays.
 >
-> Every follow-up is a new screen, every quote links to its thread, and a hunt costs about a cent.
+> Every follow-up is a new screen and every quote links to its thread. Our recorded hunt cost $0.0134 of Monid.
 >
 > @openuidev  [video link]  [repo link]
 

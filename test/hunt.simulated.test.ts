@@ -247,7 +247,7 @@ describe("a hunt, with Monid and the model simulated", () => {
       return before(input, init);
     });
     const out = await run({ hunch: "Invoices" });
-    expect(out.fail).toMatch(/took too long, so it stopped before anything more was spent/);
+    expect(out.fail).toMatch(/took too long, so it stopped starting new searches/);
   });
 
   it("keeps the Monid tool behind every post and every read thread, and only a well-formed one comes back from the browser", async () => {
@@ -259,6 +259,14 @@ describe("a hunt, with Monid and the model simulated", () => {
     const req = parseRequest({ hunch: "x", posts: [{ ...posts[0], via: "<script>" }, { ...posts[0], id: "r9" }] });
     expect(req.posts?.[0].via).toBeUndefined();
     expect(req.posts?.[1].via).toBe("sft /free/reddit/search");
+  });
+
+  it.each(["abc", "-5", ""])("ignores an unreadable deadline setting (%j) instead of failing every hunt", async (bad) => {
+    vi.stubEnv("HUNT_DEADLINE_MS", bad);
+    fake({ screens: [FIRST] });
+    const out = await run({ hunch: "Invoices" });
+    expect(out.status).toBe(200);
+    expect(out.fail).toBeUndefined();
   });
 
   it("needs keys for a live hunt, but not for the recording", async () => {

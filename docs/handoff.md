@@ -26,7 +26,7 @@ Codex found the first screen saying teams want action items "sent to Jira" when 
 4. **Phone.** At 390 px: no sideways scroll, and the three counts stack.
 
 ## Verified
-- 180 tests, typecheck and production build pass. Evidence probes: 0 differences in 12.
+- 237 tests, typecheck and production build pass. They include 37 stance sentences and the title-case premise cases from the independent review at db90c5e (`test/stance.review.test.ts`).
 - Clean copy with no `node_modules`: `npm run demo` installed, built and served the page. Sample worked, live correctly refused without keys. Windows only.
 - Live hunts through the page, including the money question (13 s) and reopening a saved hunt after refresh at no cost.
 - Real failover: the free Reddit tool hit its limit mid-hunt and a paid one finished the job.
@@ -51,12 +51,12 @@ Record on your own machine with keys in `.env` (`npm run demo`), so the hunt is 
 | Time | Show | Say (your own words) |
 |---|---|---|
 | 0–6 | Landing. Type "A tool that turns meeting notes into Jira tickets" in the hero box, Find who to ask | "I have an idea. Before I build it, who should I talk to?" |
-| 6–16 | The hunt streams: status lines, then the screen draws while the answer arrives. Open "Where this came from" for a second | "Monid finds and runs the Reddit and Hacker News tools. Every post says which Monid tool fetched it." |
+| 6–16 | The hunt streams: status lines, then the screen draws while the answer arrives. Open "Where this came from" for a second | "Monid finds and runs the Reddit and Hacker News tools." On a live hunt, point at a thread's "via Monid" line: "Each post says which Monid tool fetched it." The recording predates that line, so skip it if you use the replay. |
 | 16–26 | The Decision: the problem in their words, then Check Jira fit, and the count strikes to 0 | "Three people have the problem. None of them uses Jira: the problem is real, my premise isn't proven." |
 | 26–36 | Ask about their current workflow, pick one person, edit the question, Ask this, Copy question | "So I ask where the work goes today, in their words, without pitching." |
 | 36–46 | Could I charge for this? A new OpenUI view: what they already pay, what's free, money claims that were dropped | "A different question gets a different screen, not a longer chat." |
 | 46–56 | Back to conversations: the filter and draft are still there. Copy research note | "I leave with evidence, the open premise, the next question and every source." |
-| 56–60 | The receipt line: posts, threads read, AI steps on the OpenUI Gateway, Monid cost | "About a cent of Monid. Hunch never posts for you." |
+| 56–60 | The receipt line: posts, threads read, AI steps on the OpenUI Gateway, Monid cost | Read the cost off the screen ("about a cent" held for the recorded hunt). "Hunch never posts for you." |
 
 Read numbers off the screen; a live hunt's counts differ from the recording's (54 found, 32 kept, 8 read, 5 AI steps, $0.0118).
 

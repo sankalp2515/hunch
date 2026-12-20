@@ -7,7 +7,7 @@ import { ask, chain as chainOf, firstObject, modelLine, modelReady, note, quick,
 import { meets, named, pastQuestion, threadKey } from "../src/evidence.js";
 import { graft, statementsOf, withoutExtraViews } from "./graft.js";
 import { HN, REDDIT, REPLIES, findTools, monidReady, readThread, search, type SearchResult, type Source, type Span } from "./monid.js";
-import { forPrompt, interleave, number, reachable } from "./posts.js";
+import { DATA_RULE, forPrompt, interleave, number, reachable } from "./posts.js";
 
 /** Marks a line of the stream as an event instead of program text. */
 export const EVENT = "\u001e";
@@ -72,8 +72,9 @@ function readPost(v: unknown): Post | null {
     score: typeof p.score === "number" ? p.score : undefined,
     comments: typeof p.comments === "number" ? p.comments : undefined,
     closed: p.closed === true ? true : undefined,
-    via: typeof p.via === "string" && /^[\w.-]{1,40} \/[\w./-]{1,60}$/.test(p.via) ? p.via : undefined,
-    repliesVia: typeof p.repliesVia === "string" && /^[\w.-]{1,40} \/[\w./-]{1,60}$/.test(p.repliesVia) ? p.repliesVia : undefined,
+    // A label the browser sends back, not proof: it is shape-checked here, and the screen calls it what the hunt recorded.
+    via: typeof p.via === "string" && /^[\w.~-]{1,40} \/[\w./~:?=&-]{1,80}$/.test(p.via) ? p.via : undefined,
+    repliesVia: typeof p.repliesVia === "string" && /^[\w.~-]{1,40} \/[\w./~:?=&-]{1,80}$/.test(p.repliesVia) ? p.repliesVia : undefined,
     replies: Array.isArray(p.replies) ? p.replies.slice(0, 12).map((r) => ({ by: r?.by === "author" ? "author" as const : "other" as const, text: text(r?.text, 700), date: typeof r?.date === "string" ? r.date.slice(0, 30) : undefined })) : undefined,
   };
 }
@@ -366,7 +367,7 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
         emit({ t: "build" });
         const mode: Mode = !req.program || !req.followup ? "first" : aboutMoney(req.followup) ? "money" : "edit";
         const messages = [
-          { role: "system" as const, content: systemPrompt(mode) },
+          { role: "system" as const, content: `${systemPrompt(mode)}\n\n${DATA_RULE}` },
           { role: "user" as const, content: userMessage(req, posts) },
         ];
         // A first answer streams to the page as it is written. A change is checked and grafted whole, then sent.
@@ -455,7 +456,7 @@ export function hunt(req: HuntRequest, signal?: AbortSignal): ReadableStream<Uin
         if (signal?.aborted && !late) return controller.error(e);
         if (late) {
           if (wrote) write("\n");
-          emit({ t: "fail", text: "This hunt took too long, so it stopped before anything more was spent. Monid or the model was slow. Try again in a minute." });
+          emit({ t: "fail", text: "This hunt took too long, so it stopped starting new searches and model steps. Monid or the model was slow. Try again in a minute." });
           return controller.close();
         }
         if (wrote) write("\n");
@@ -531,7 +532,9 @@ export async function handle(request: Request, route: "hunt" | "fresh" | "status
   if (!req.sample && (!modelReady() || !monidReady())) return new Response("Live hunts are off on this server: it has no model or Monid key yet. The recorded hunt still works.", { status: 503 });
   if (!req.sample && !allow(ip)) return new Response("That's the limit of live hunts for now. Try again later, or open the recorded hunt.", { status: 429, headers: { "Retry-After": "600" } });
   // One overall deadline, under the platform's 300 seconds, so a slow provider ends in words instead of a cut stream.
-  const deadline = AbortSignal.timeout(Number(process.env.HUNT_DEADLINE_MS ?? 270_000));
+  // A typo in the setting must not break every hunt: anything unreadable or out of range falls back to 270 seconds.
+  const set = Number(process.env.HUNT_DEADLINE_MS);
+  const deadline = AbortSignal.timeout(Number.isFinite(set) && set >= 20 && set <= 290_000 ? set : 270_000);
   return new Response(hunt(req, AbortSignal.any([request.signal, deadline])), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
   });

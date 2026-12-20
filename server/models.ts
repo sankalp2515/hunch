@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import type { ReceiptLine } from "../src/openui/types.js";
+import { DATA_RULE } from "./posts.js";
 
 /** Small steps plan searches, pick threads and write questions. The screen step writes OpenUI Lang. */
 export type Step = "small" | "screen";
@@ -92,7 +93,7 @@ export function note(model: string, u: { prompt_tokens?: number; completion_toke
 /** One plain model call that returns text. `log` puts it on the receipt. */
 export async function ask(system: string, user: string, signal?: AbortSignal, job = "", log?: (l: ReceiptLine) => void): Promise<string> {
   let who: Answered | undefined;
-  const res = await withModel("small", (client, model) => client.chat.completions.create({ model, temperature: 0.2, ...quick(model), messages: [{ role: "system", content: system }, { role: "user", content: user }] }, { signal }), 0, (a) => (who = a));
+  const res = await withModel("small", (client, model) => client.chat.completions.create({ model, temperature: 0.2, ...quick(model), messages: [{ role: "system", content: `${system}\n\n${DATA_RULE}` }, { role: "user", content: user }] }, { signal }), 0, (a) => (who = a));
   note(res.model, res.usage);
   if (who && job) log?.(modelLine(job, who, res.usage?.total_tokens));
   return res.choices[0]?.message?.content ?? "";
