@@ -330,6 +330,8 @@ export function App() {
       <div className={`app${started ? " started" : ""}${busy && !program ? " streaming" : ""}`}>
         <header className="top">
           <a className="brand" href="/">hunch</a>
+          {/* One page title for screen readers, saying what is on screen now. */}
+          <h1 className="sr-only">{started && idea ? `Hunch: who to ask about “${idea}”` : "Hunch: who to ask before you build it"}</h1>
           {!started && <span className="tagline">Who to ask before you build it</span>}
         </header>
 

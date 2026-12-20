@@ -308,3 +308,6 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
 
 /* Before a hunt the form stands alone: a readable line, not the full width the results use. */
 .app:not(.started) .ask { max-width: 980px; }
+
+/* Links that stand on their own, not inside a sentence, are at least 24px tall to tap. */
+.source a, .fresh li a, .foot a { display: inline-block; padding-block: 4px; }
