@@ -26,7 +26,7 @@ Codex found the first screen saying teams want action items "sent to Jira" when 
 4. **Phone.** At 390 px: no sideways scroll, and the three counts stack.
 
 ## Verified
-- 179 tests, typecheck and production build pass. Evidence probes: 0 differences in 12.
+- 180 tests, typecheck and production build pass. Evidence probes: 0 differences in 12.
 - Clean copy with no `node_modules`: `npm run demo` installed, built and served the page. Sample worked, live correctly refused without keys. Windows only.
 - Live hunts through the page, including the money question (13 s) and reopening a saved hunt after refresh at no cost.
 - Real failover: the free Reddit tool hit its limit mid-hunt and a paid one finished the job.
@@ -45,17 +45,20 @@ Codex found the first screen saying teams want action items "sent to Jira" when 
 ## Story the evidence supports
 We had evidence for the problem. We still needed evidence for Jira. Three people describe losing track of who agreed to what, and none of them writes Jira. Two name what they use: Bluedot and Ninety. Jira threads in the same search are about backlog noise and AI bloat. That is about these posts only. It doesn't show nobody wants the product, and it gives no build-or-pass verdict. It says what to ask next.
 
-## 45-second recording (the shipped replay)
+## 60-second recording (live first, replay as fallback)
+Record on your own machine with keys in `.env` (`npm run demo`), so the hunt is live. If a live hunt is slow or thin, use the replay for 8–45 and say "recorded".
+
 | Time | Show | Say (your own words) |
 |---|---|---|
-| 0–6 | Landing, choose Replay the Jira hunt | "My idea: meeting notes into Jira tickets. This is a recorded hunt." |
-| 6–15 | The answer streams in: three posts, the highlighted quote, "None of the 3 mentions Jira" | "Three people have the problem. None of them says Jira." |
-| 15–24 | Check Jira fit. Let "Worth asking 3 → 0" and the three reasons stand | "My idea's premise fails the check. That's these posts, not everyone." |
-| 24–32 | Ask about their current workflow, edit the question, Ask this | "So I ask where the work goes today, without naming my answer." |
-| 32–39 | Show everyone, Could I charge for this?, Back to conversations | "Pricing is a new OpenUI view. My filter and drafts are still here." |
-| 39–45 | Copy research note | "Evidence, the open premise, the next question and the sources. Real posts through Monid, about a cent." |
+| 0–6 | Landing. Type "A tool that turns meeting notes into Jira tickets" in the hero box, Find who to ask | "I have an idea. Before I build it, who should I talk to?" |
+| 6–16 | The hunt streams: status lines, then the screen draws while the answer arrives. Open "Where this came from" for a second | "Monid finds and runs the Reddit and Hacker News tools. Every post says which Monid tool fetched it." |
+| 16–26 | The Decision: the problem in their words, then Check Jira fit, and the count strikes to 0 | "Three people have the problem. None of them uses Jira: the problem is real, my premise isn't proven." |
+| 26–36 | Ask about their current workflow, pick one person, edit the question, Ask this, Copy question | "So I ask where the work goes today, in their words, without pitching." |
+| 36–46 | Could I charge for this? A new OpenUI view: what they already pay, what's free, money claims that were dropped | "A different question gets a different screen, not a longer chat." |
+| 46–56 | Back to conversations: the filter and draft are still there. Copy research note | "I leave with evidence, the open premise, the next question and every source." |
+| 56–60 | The receipt line: posts, threads read, AI steps on the OpenUI Gateway, Monid cost | "About a cent of Monid. Hunch never posts for you." |
 
-Say "recorded" on screen. Opening receipt: 54 posts found, 32 kept, 8 threads read, 5 AI steps on the OpenUI Gateway, $0.0118 Monid. The pricing view runs its own searches, so the receipt grows after it. Quote what is on screen.
+Read numbers off the screen; a live hunt's counts differ from the recording's (54 found, 32 kept, 8 read, 5 AI steps, $0.0118).
 
 ## What changes state, and how
 | Action | What happens | Model calls |
