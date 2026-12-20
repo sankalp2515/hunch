@@ -104,7 +104,7 @@ describe("running tools", () => {
   it("returns posts without handles and keeps the author on the server", async () => {
     monid(() => ok({ posts: [hit] }));
     const r = await go();
-    expect(r.posts).toEqual([{ source: "reddit", title: "Late invoice", text: "They never pay.", url: "https://www.reddit.com/r/freelance/comments/abc/", community: "r/freelance", date: "2026-12-17T00:00:00.000Z", score: 3, comments: 7 }]);
+    expect(r.posts).toEqual([{ source: "reddit", title: "Late invoice", text: "They never pay.", url: "https://www.reddit.com/r/freelance/comments/abc/", community: "r/freelance", date: "2026-12-17T00:00:00.000Z", score: 3, comments: 7, via: "sft /free/reddit/search" }]);
     expect(r.authors.get("reddit:abc")).toBe("someone");
   });
 

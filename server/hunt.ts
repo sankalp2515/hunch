@@ -72,6 +72,8 @@ function readPost(v: unknown): Post | null {
     score: typeof p.score === "number" ? p.score : undefined,
     comments: typeof p.comments === "number" ? p.comments : undefined,
     closed: p.closed === true ? true : undefined,
+    via: typeof p.via === "string" && /^[\w.-]{1,40} \/[\w./-]{1,60}$/.test(p.via) ? p.via : undefined,
+    repliesVia: typeof p.repliesVia === "string" && /^[\w.-]{1,40} \/[\w./-]{1,60}$/.test(p.repliesVia) ? p.repliesVia : undefined,
     replies: Array.isArray(p.replies) ? p.replies.slice(0, 12).map((r) => ({ by: r?.by === "author" ? "author" as const : "other" as const, text: text(r?.text, 700), date: typeof r?.date === "string" ? r.date.slice(0, 30) : undefined })) : undefined,
   };
 }
@@ -177,14 +179,15 @@ export async function investigate(hunch: string, first: Post[], emit: Emit, auth
   const picked = pick.read.flatMap((id) => byId.get(id) ?? []);
   const open = picked.filter((p) => p.source === "reddit" && p.comments !== 0);
   const replies = new Map<string, Post["replies"]>();
+  const readBy = new Map<string, string>();
   if (open.length) {
     emit({ t: "status", text: `Reading the replies in ${open.length} thread${open.length === 1 ? "" : "s"}` });
     const tools = await findTools(REPLIES, line, signal);
-    await Promise.all(open.map(async (p) => replies.set(p.id, await readThread(tools, p, authors.get(threadKey(p)) ?? "", line, signal))));
+    await Promise.all(open.map(async (p) => replies.set(p.id, await readThread(tools, p, authors.get(threadKey(p)) ?? "", line, signal, (via) => readBy.set(p.id, via)))));
     const unread = open.filter((p) => !replies.get(p.id)).length;
     if (unread) emit({ t: "partial", text: `The replies in ${unread} of ${open.length} threads couldn't be read. Those threads say "Replies not checked": read them before you write, in case it's already solved.` });
   }
-  const read = (p: Post): Post => (p.comments === 0 ? { ...p, replies: [] } : replies.get(p.id) ? { ...p, replies: replies.get(p.id) } : p);
+  const read = (p: Post): Post => (p.comments === 0 ? { ...p, replies: [] } : replies.get(p.id) ? { ...p, replies: replies.get(p.id), repliesVia: readBy.get(p.id) } : p);
   // Threads that were read go first, so the answer is built on them. The rest is capped to keep the prompt small.
   const chosen = new Set(picked.map((p) => p.id));
   return [...picked, ...posts.filter((p) => !chosen.has(p.id)).slice(0, 24)].map(read);

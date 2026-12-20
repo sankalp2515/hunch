@@ -176,7 +176,7 @@ async function finish(run: Json, signal?: AbortSignal): Promise<Json> {
 }
 
 /** Runs the first tool that answers. `answered` is false only when every tool failed, so "nothing found" and "search broke" stay different. */
-async function run(tools: Tool[], want: Want, label: string, count: (output: unknown) => number, unit: string, emit: Emit, signal?: AbortSignal): Promise<{ answered: boolean; output?: unknown }> {
+async function run(tools: Tool[], want: Want, label: string, count: (output: unknown) => number, unit: string, emit: Emit, signal?: AbortSignal): Promise<{ answered: boolean; output?: unknown; via?: string }> {
   for (const tool of tools) {
     if ((tool.price > 0 && Date.now() < brokeUntil) || Date.now() < (tool.restUntil ?? 0)) continue;
     const t0 = Date.now();
@@ -205,7 +205,7 @@ async function run(tools: Tool[], want: Want, label: string, count: (output: unk
     const n = ok && !empty ? count(record.output) : 0;
     const why = status === 402 ? "no Monid credit for this tool" : status === 429 || http === 429 ? "limit reached" : record.status === "COMPLETED" ? `tool error ${http}` : String(record.status ?? `error ${status}`).toLowerCase();
     emit({ step: "run", provider: tool.provider, endpoint: tool.endpoint, detail: `${label}: ${ok ? `${n} ${n === 1 ? unit.replace(/ies$/, "y").replace(/s$/, "") : unit}` : why}`, cost: costOf(record), ms: Date.now() - t0, ok });
-    if (ok) return { answered: true, output: empty ? undefined : record.output };
+    if (ok) return { answered: true, output: empty ? undefined : record.output, via: `${tool.provider} ${tool.endpoint}` };
     // A run still going may yet be billed; starting another would pay twice.
     if (unsure || /^(RUNNING|PENDING|QUEUED)$/.test(String(record.status))) break;
   }
@@ -224,11 +224,13 @@ export async function search(src: Source, tools: Tool[], query: string, span: Sp
     });
   // The same words run for this week and this month. Their labels differ, so one failing is never read as a switch to another tool.
   const r = await run(tools, { query, span, limit: 25 }, span === "week" ? `"${query}", this week` : `"${query}"`, (o) => read(o).length, "posts", emit, signal);
-  return { answered: r.answered, posts: r.answered ? read(r.output) : [] };
+  // Each post keeps the Monid tool that returned it, so the screen can say where every quote came from.
+  return { answered: r.answered, posts: r.answered ? read(r.output).map((p) => ({ ...p, via: r.via })) : [] };
 }
 
 /** Opens one thread and returns its replies, or undefined when no tool could read it. */
-export async function readThread(tools: Tool[], post: Post, author: string, emit: Emit, signal?: AbortSignal): Promise<Reply[] | undefined> {
+export async function readThread(tools: Tool[], post: Post, author: string, emit: Emit, signal?: AbortSignal, via?: (tool: string) => void): Promise<Reply[] | undefined> {
   const r = await run(tools, { url: post.url, limit: 25 }, `replies to "${post.title.slice(0, 60).replace(/:/g, "")}"`, (o) => rowsOf(o).length, "replies", emit, signal);
+  if (r.answered && r.via) via?.(r.via);
   return r.answered ? repliesOf(r.output, author) : undefined;
 }

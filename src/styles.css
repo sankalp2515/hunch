@@ -311,3 +311,4 @@ textarea { display: block; width: 100%; font: inherit; font-size: 15.5px; line-h
 
 /* Links that stand on their own, not inside a sentence, are at least 24px tall to tap. */
 .source a, .fresh li a, .foot a { display: inline-block; padding-block: 4px; }
+.source .via { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }

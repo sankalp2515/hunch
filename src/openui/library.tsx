@@ -65,6 +65,7 @@ function Source({ post }: { post: Post }) {
     <p className="source">
       <a href={post.url} target="_blank" rel="noreferrer">{post.title}</a>
       <span>{post.community} · <time dateTime={post.date} title={post.date?.slice(0, 10)}>{age(post, asOf)}</time></span>
+      {post.via && <span className="via" title="The Monid tool that returned this post">via Monid · {post.via}</span>}
     </p>
   );
 }
@@ -165,7 +166,7 @@ const Thread = defineComponent({
 
         <details className="read">
           <summary>
-            {post.replies ? `Thread read: ${post.replies.length ? `${many(post.replies.length, "reply", "replies")} kept${authorReplies ? `, ${authorReplies} from the author` : ", none from the author"}` : "no replies yet"}` : "Replies not checked. Read the thread before you write."}
+            {post.replies ? `Thread read: ${post.replies.length ? `${many(post.replies.length, "reply", "replies")} kept${authorReplies ? `, ${authorReplies} from the author` : ", none from the author"}` : "no replies yet"}` : "Replies not checked. Read the thread before you write."}{post.repliesVia ? `, via Monid · ${post.repliesVia}` : ""}
           </summary>
           {post.text && <p>{post.text}</p>}
           {list(post.replies).map((r, i) => (
@@ -279,7 +280,7 @@ function researchNote(idea: string, rows: Row[], days: number, asOf: number, thr
     ...(left.length && !lifted ? [`After the ${term ?? "founder's"} check, ${many(left.length, "post")} moved to research and nobody is left to ask on that condition.`] : []),
     "",
     "Evidence:",
-    ...pool.map((r) => `- ${r.p.who}: “${quote(r)}” ${r.post.url}`),
+    ...pool.map((r) => `- ${r.p.who}: “${quote(r)}” ${r.post.url}${r.post.via ? ` (fetched through Monid: ${r.post.via})` : ""}`),
     ...(challenges.length ? ["", "Challenges:", ...challenges.map((r) => `- ${r.p.who}: “${quote(r)}” ${r.post.url}`)] : []),
     "",
     ...(pool[0] ? [`Next question, for ${pool[0].p.who}:`, draft(pool[0]) || "(write one)", pool[0].post.url] : ["Next question: none yet. Describe the problem the way someone stuck with it would."]),

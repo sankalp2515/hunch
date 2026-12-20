@@ -29,6 +29,10 @@ export interface Post {
   replies?: Reply[];
   /** The id of an earlier post with the same text: one announcement posted twice, not two pieces of evidence. */
   sameAs?: string;
+  /** The Monid tool that returned this post, as "provider /endpoint". Unset in recordings made before it was kept. */
+  via?: string;
+  /** The Monid tool that read the replies. */
+  repliesVia?: string;
 }
 
 /** One line of the Monid receipt. Costs come from Monid's run record, never from the model. */

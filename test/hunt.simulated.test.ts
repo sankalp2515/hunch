@@ -1,6 +1,6 @@
 import { mergeStatements } from "@openuidev/lang-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENT, complete, handle } from "../server/hunt";
+import { EVENT, complete, handle, parseRequest } from "../server/hunt";
 import { forgetTools } from "../server/monid";
 import type { HuntEvent, Post } from "../src/openui/types";
 
@@ -248,6 +248,17 @@ describe("a hunt, with Monid and the model simulated", () => {
     });
     const out = await run({ hunch: "Invoices" });
     expect(out.fail).toMatch(/took too long, so it stopped before anything more was spent/);
+  });
+
+  it("keeps the Monid tool behind every post and every read thread, and only a well-formed one comes back from the browser", async () => {
+    fake({ screens: [FIRST] });
+    const out = await run({ hunch: "Invoices" });
+    const posts = out.events.flatMap((e) => (e.t === "posts" ? e.posts : []));
+    expect(posts.every((p) => p.via === "sft /free/reddit/search")).toBe(true);
+    expect(posts[0].repliesVia).toBe("sft /free/reddit/comments");
+    const req = parseRequest({ hunch: "x", posts: [{ ...posts[0], via: "<script>" }, { ...posts[0], id: "r9" }] });
+    expect(req.posts?.[0].via).toBeUndefined();
+    expect(req.posts?.[1].via).toBe("sft /free/reddit/search");
   });
 
   it("needs keys for a live hunt, but not for the recording", async () => {
