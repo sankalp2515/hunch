@@ -50,7 +50,7 @@ The overnight run stalled at about 03:50 IST and resumed at 12:54 IST. Submissio
    - `npx vercel env add THESYS_API_KEY production`
    - `npx vercel env add MONID_API_KEY production`
    - and set a Monid budget cap.
-2. **Push and deploy** the six commits.
+2. **Push and deploy** the nine local commits (`cd82257` to the latest).
 3. **A few live hunts** on different ideas, about $0.01 each, so there is evidence beyond the one recording. Re-recording the sample would add provenance to the replay, but needs your OK.
 4. **Video:** record the 60-second video from `docs/handoff.md`, live on your machine with `npm run demo`.
 5. **Post and submit:**
