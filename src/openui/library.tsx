@@ -704,13 +704,27 @@ const Lenses = defineComponent({
       ...(streaming && !given.some((l) => l.id === "money") ? [] : [{ id: "money", label: MONEY_ASK, ask: MONEY_ASK }]),
     ].filter((l) => l.id && l.label && (views.has(l.id) || streaming || !asks || asks.includes(l.ask)));
     return (
-      <div className="lenses" role="tablist" aria-label="Ask this evidence a question">
+      <div
+        className="lenses"
+        role="tablist"
+        aria-label="Ask this evidence a question"
+        onKeyDown={(e) => {
+          // Arrows move between tabs; Enter or Space opens one. Focus alone never starts a search, which can cost money.
+          const tabs = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]:not(:disabled)")];
+          const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
+          const to = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+          if (to === null || at < 0 || !tabs.length) return;
+          e.preventDefault();
+          tabs[(to + tabs.length) % tabs.length].focus();
+        }}
+      >
         {items.map((l) => (
           <button
             key={l.id}
             id={`lens-${l.id}`}
             type="button"
             role="tab"
+            tabIndex={(field.value ?? "talk") === l.id ? 0 : -1}
             aria-selected={(field.value ?? "talk") === l.id}
             disabled={(streaming || busy) && !views.has(l.id)}
             onClick={() => (views.has(l.id) ? field.setValue(l.id) : trigger(l.ask))}
