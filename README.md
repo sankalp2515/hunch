@@ -63,30 +63,40 @@ You have a free weekend and an idea. A chatbot tells you it's promising. A searc
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   U([Founder types an idea]) --> APP
 
   subgraph Browser["Browser · React 19 + OpenUI Renderer"]
-    APP[App.tsx<br/>stream reader] --> R[OpenUI Renderer<br/>14 custom components]
-    R --> EV{{evidence.ts<br/>rules decide what the<br/>screen may claim}}
+    direction LR
+    APP[App.tsx<br/>reads the stream] --> R[OpenUI Renderer<br/>14 custom components]
+    R --> EV{{evidence.ts<br/>decides what the<br/>screen may claim}}
     APP <--> LS[(localStorage<br/>hunts · drafts · replies)]
   end
 
-  APP -- "POST /api/hunt (NDJSON stream)" --> H
+  APP -- "POST /api/hunt · streamed" --> P
 
   subgraph Server["Vercel functions · server/hunt.ts"]
-    H[Hunt pipeline] --> P[1. Plan searches]
-    P --> S[2. Search]
-    S --> T[3. Choose threads]
-    T --> RD[4. Read replies]
-    RD --> W[5. Write the screen<br/>in OpenUI Lang]
-    H --> G[graft.ts<br/>follow-up patches]
+    direction LR
+    P[1 · Plan<br/>searches] --> S[2 · Search] --> T[3 · Choose<br/>threads] --> RD[4 · Read<br/>replies] --> W[5 · Write the screen<br/>in OpenUI Lang]
+    G[graft.ts<br/>follow-up patches]
   end
 
-  P & T & W & G -. AI steps .-> GW[[OpenUI Gateway<br/>free Gemini models]]
-  GW -. "over limit / failed twice" .-> NB[[Nebius backup]]
-  S & RD -. discover · inspect · run .-> MO[[Monid]]
-  MO --> RE[(Reddit)] & HN[(Hacker News)]
+  W -- "OpenUI Lang, streamed" --> R
+  G -- "one panel" --> R
+
+  subgraph AI["AI steps"]
+    direction LR
+    GW[[OpenUI Gateway<br/>free Gemini models]] -. "over limit" .-> NB[[Nebius backup]]
+  end
+
+  subgraph Data["Data"]
+    direction LR
+    MO[[Monid<br/>discover · inspect · run]] --> RE[(Reddit)]
+    MO --> HN[(Hacker News)]
+  end
+
+  P & T & W & G -.-> GW
+  S & RD -.-> MO
 ```
 
 1. **Plan:** a Gateway model turns the idea into the words people with the problem would write, plus any tool the idea depends on ("names").
