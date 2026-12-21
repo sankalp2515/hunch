@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://hunch-rho.vercel.app"><img src="docs/media/banner.jpg" alt="Hunch: don't build on a guess. Find the people who already have your problem." width="100%"></a>
+<a href="https://youtu.be/6LGf7p_IHMY"><img src="docs/media/banner.jpg" alt="Watch the Hunch demo: don't build on a guess. Find the people who already have your problem." width="100%"></a>
 
 # Hunch
 
@@ -8,7 +8,7 @@
 
 Type an idea. Hunch searches Reddit and Hacker News through [Monid](https://monid.ai), reads the threads, checks every quote against the original post, and answers with a working screen built in [OpenUI](https://www.openui.com), not a chat reply.
 
-[**Try it live →**](https://hunch-rho.vercel.app) &nbsp;·&nbsp; [Replay a recorded hunt (no wait)](https://hunch-rho.vercel.app/hunt#sample) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Evaluation](#evaluation)
+[**▶ Watch the 1-minute demo**](https://youtu.be/6LGf7p_IHMY) &nbsp;·&nbsp; [**Try it live →**](https://hunch-rho.vercel.app) &nbsp;·&nbsp; [Replay a recorded hunt (no wait)](https://hunch-rho.vercel.app/hunt#sample) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Evaluation](#evaluation)
 
 ![Tests](https://img.shields.io/badge/tests-237%20passing-2f6b45) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![OpenUI](https://img.shields.io/badge/OpenUI-Lang%20%2B%20Gateway-1a1814) ![Monid](https://img.shields.io/badge/Monid-discover%20%C2%B7%20inspect%20%C2%B7%20run-ffd23f) ![License](https://img.shields.io/badge/license-MIT-857d71)
 
@@ -62,42 +62,7 @@ You have a free weekend and an idea. A chatbot tells you it's promising. A searc
 
 ## How it works
 
-```mermaid
-flowchart TB
-  U([Founder types an idea]) --> APP
-
-  subgraph Browser["Browser · React 19 + OpenUI Renderer"]
-    direction LR
-    APP[App.tsx<br/>reads the stream] --> R[OpenUI Renderer<br/>14 custom components]
-    R --> EV{{evidence.ts<br/>decides what the<br/>screen may claim}}
-    APP <--> LS[(localStorage<br/>hunts · drafts · replies)]
-  end
-
-  APP -- "POST /api/hunt · streamed" --> P
-
-  subgraph Server["Vercel functions · server/hunt.ts"]
-    direction LR
-    P[1 · Plan<br/>searches] --> S[2 · Search] --> T[3 · Choose<br/>threads] --> RD[4 · Read<br/>replies] --> W[5 · Write the screen<br/>in OpenUI Lang]
-    G[graft.ts<br/>follow-up patches]
-  end
-
-  W -- "OpenUI Lang, streamed" --> R
-  G -- "one panel" --> R
-
-  subgraph AI["AI steps"]
-    direction LR
-    GW[[OpenUI Gateway<br/>free Gemini models]] -. "over limit" .-> NB[[Nebius backup]]
-  end
-
-  subgraph Data["Data"]
-    direction LR
-    MO[[Monid<br/>discover · inspect · run]] --> RE[(Reddit)]
-    MO --> HN[(Hacker News)]
-  end
-
-  P & T & W & G -.-> GW
-  S & RD -.-> MO
-```
+<img src="docs/media/architecture.png" alt="Architecture: the browser renders OpenUI Lang and applies evidence rules; the server plans, searches through Monid, chooses and reads threads, and writes the screen through the OpenUI Gateway" width="100%">
 
 1. **Plan:** a Gateway model turns the idea into the words people with the problem would write, plus any tool the idea depends on ("names").
 2. **Search:** Monid `/discover` finds a Reddit search, a Hacker News search and a thread reader at run time. `/inspect` returns each tool's input schema and price, and `/run` executes in parallel under a per-call cost cap ($0.004). If a tool hits a limit, the next one takes over, and the receipt shows both.
@@ -109,24 +74,7 @@ flowchart TB
 
 ### User flow
 
-```mermaid
-flowchart TD
-  A[Type an idea] --> B[Hunt streams in<br/>searches · threads read · cost]
-  B --> C{Decision screen}
-  C --> D[Who to ask<br/>own words · age · what they tried]
-  C --> E[Challenges your idea]
-  C --> F[Check your assumption<br/>e.g. Check Jira fit]
-  F --> G[0 of 3 mention it?<br/>see who they name instead]
-  D --> H[Pick one person]
-  G --> H
-  H --> I[Edit one question<br/>about their last time]
-  I --> J[Copy · open thread · post it yourself]
-  J --> K[Mark 'I replied']
-  C --> L[Could I charge for this?<br/>new searches → money view]
-  K --> M[(Saved in this browser)]
-  M --> N[Come back: reopen free,<br/>pull latest posts]
-  N --> C
-```
+<img src="docs/media/user-flow.png" alt="User flow: type an idea, Hunch hunts, see who to ask, test your assumption, ask one question, come back" width="100%">
 
 ## What the model decides, and what the app enforces
 
